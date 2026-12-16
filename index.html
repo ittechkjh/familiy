@@ -1857,17 +1857,30 @@
       const [recommendedGradeFilter, setRecommendedGradeFilter] = useState('all'); // 'all', 'low', 'mid', 'high', 'month'
       const [recommendedSearchQuery, setRecommendedSearchQuery] = useState('');
 
-      // 선택 가능한 연도 목록 (기록이 있는 모든 연도 + 올해 + 내년)
+      // 선택 가능한 연도 목록 (올해 ~ 최소 2035년 + 기록/선택된 연도 자동 포함)
       const availableReadingYears = useMemo(() => {
-        const yearSet = new Set([currentSystemYear, currentSystemYear + 1]);
+        let minYear = Math.min(2025, currentSystemYear);
+        let maxYear = Math.max(2035, currentSystemYear + 10);
+        if (selectedReadingYear !== 'all') {
+          const sel = Number(selectedReadingYear);
+          if (!isNaN(sel)) {
+            if (sel - 1 < minYear) minYear = sel - 1;
+            if (sel + 2 > maxYear) maxYear = sel + 2;
+          }
+        }
         readingLogs.forEach(l => {
           if (l.date && l.date.length >= 4) {
             const y = Number(l.date.slice(0, 4));
-            if (!isNaN(y) && y >= 2020 && y <= 2100) yearSet.add(y);
+            if (!isNaN(y) && y >= 2020 && y <= 2100) {
+              if (y < minYear) minYear = y;
+              if (y > maxYear) maxYear = y;
+            }
           }
         });
-        return Array.from(yearSet).sort((a, b) => a - b);
-      }, [readingLogs, currentSystemYear]);
+        const years = [];
+        for (let y = minYear; y <= maxYear; y++) years.push(y);
+        return years;
+      }, [readingLogs, currentSystemYear, selectedReadingYear]);
 
       // 연도 선택 핸들러 (월별 그래프 연도도 자연스럽게 연동)
       const handleSelectReadingYear = (yearVal) => {
@@ -2369,24 +2382,60 @@
           {/* 연도별 독서 기록 선택 바 (매년 1월 1일부터 연속일 및 연도별 기록 새롭게 시작) */}
           <div className="flex flex-wrap items-center justify-between gap-2 bg-black/25 rounded-2xl px-3.5 py-2.5 border border-white/10">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-extrabold text-amber-200 flex items-center space-x-1 mr-1">
+              <span className="text-xs font-extrabold text-amber-200 flex items-center space-x-1 mr-0.5">
                 <span>🗓️</span>
                 <span>연도별 기록:</span>
               </span>
-              {availableReadingYears.map((yr) => (
+
+              {/* 이전 연도 / 연도 드롭다운 / 다음 연도 */}
+              <div className="inline-flex items-center rounded-xl bg-black/35 border border-white/15 p-0.5">
                 <button
-                  key={yr}
                   type="button"
-                  onClick={() => handleSelectReadingYear(yr)}
-                  className={`px-3 py-1 rounded-xl text-xs font-black transition ${
-                    selectedReadingYear === yr
-                      ? 'bg-amber-500 text-white shadow-sm'
-                      : 'bg-white/10 text-slate-300 hover:bg-white/20 hover:text-white'
-                  }`}
+                  onClick={() => handleSelectReadingYear(selectedReadingYear === 'all' ? currentSystemYear - 1 : Number(selectedReadingYear) - 1)}
+                  className="px-2 py-1 rounded-lg text-xs font-black text-slate-300 hover:bg-white/15 hover:text-white transition"
+                  title="이전 연도"
                 >
-                  {yr}년{yr === currentSystemYear ? ' (올해)' : ''}
+                  ◀
                 </button>
-              ))}
+                <select
+                  value={selectedReadingYear === 'all' ? '' : selectedReadingYear}
+                  onChange={(e) => {
+                    if (e.target.value) handleSelectReadingYear(Number(e.target.value));
+                  }}
+                  className={`px-2 py-1 rounded-lg text-xs font-black bg-transparent focus:outline-none cursor-pointer ${
+                    selectedReadingYear === 'all' ? 'text-slate-400' : 'text-amber-300'
+                  }`}
+                  title="연도 선택"
+                >
+                  {selectedReadingYear === 'all' && (
+                    <option value="" className="bg-slate-900 text-slate-300">연도 선택</option>
+                  )}
+                  {availableReadingYears.map((yr) => (
+                    <option key={yr} value={yr} className="bg-slate-900 text-white">
+                      {yr}년{yr === currentSystemYear ? ' (올해)' : ''}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => handleSelectReadingYear(selectedReadingYear === 'all' ? currentSystemYear + 1 : Number(selectedReadingYear) + 1)}
+                  className="px-2 py-1 rounded-lg text-xs font-black text-slate-300 hover:bg-white/15 hover:text-white transition"
+                  title="다음 연도"
+                >
+                  ▶
+                </button>
+              </div>
+
+              {selectedReadingYear !== currentSystemYear && (
+                <button
+                  type="button"
+                  onClick={() => handleSelectReadingYear(currentSystemYear)}
+                  className="px-2.5 py-1 rounded-xl text-xs font-black bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/35 transition"
+                >
+                  올해 ({currentSystemYear}년) ↩
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => handleSelectReadingYear('all')}
