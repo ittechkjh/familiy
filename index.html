@@ -260,12 +260,13 @@
       return 3 + (k - 1) * 2;
     };
 
-    // 신규: 독서 20분 이상 연속일(Streak) 및 10일 단위 마일스톤(10일, 20일, 30일 등) 산출 헬퍼 함수
-    const calculateReadingStreakMilestones = (kidLogs) => {
+    // 신규: 독서 20분 이상 연속일(Streak) 및 10일 단위 마일스톤(10일, 20일, 30일 등) 산출 헬퍼 함수 (연도별 독립 초기화)
+    const calculateReadingStreakMilestones = (kidLogs, targetYear = null) => {
       // 1. 날짜별 총 독서 시간 집계 (하루에 여러 번 나눠 읽어도 합산 20분 이상이면 인정)
       const dailyTotalMinutesMap = {};
       (kidLogs || []).forEach(l => {
         if (l.date && Number(l.minutes) > 0) {
+          if (targetYear !== null && !l.date.startsWith(`${targetYear}-`)) return;
           dailyTotalMinutesMap[l.date] = (dailyTotalMinutesMap[l.date] || 0) + Number(l.minutes);
         }
       });
@@ -275,9 +276,10 @@
         .filter(d => dailyTotalMinutesMap[d] >= 20)
         .sort();
 
-      // 3. 연속일 구간(streak chunks) 탐색 및 10일 단위 마일스톤 수집
+      // 3. 연속일 구간(streak chunks) 탐색 및 10일 단위 마일스톤 수집 (연도가 바뀌면 1일차부터 새롭게 시작)
       const milestones = [];
       let currentRun = 0;
+      let bestStreak = 0;
       let prevDate = null;
 
       for (let i = 0; i < validDates.length; i++) {
@@ -292,11 +294,15 @@
           const prevD = new Date(prevParts[0], prevParts[1] - 1, prevParts[2]);
           const diffDays = Math.round((curD - prevD) / (1000 * 60 * 60 * 24));
 
-          if (diffDays === 1) {
+          if (diffDays === 1 && curParts[0] === prevParts[0]) {
             currentRun++;
           } else {
             currentRun = 1;
           }
+        }
+
+        if (currentRun > bestStreak) {
+          bestStreak = currentRun;
         }
 
         // 10일, 20일, 30일 등 10의 배수일 때 마일스톤 기록 (10일: 3개, 20일: 5개, 30일: 7개...)
@@ -311,32 +317,36 @@
         prevDate = curDateStr;
       }
 
-      // 4. 오늘 기준 현재 활성 스트릭(연속일) 계산
+      // 4. 오늘 기준 현재 활성 스트릭(연속일) 계산 (당해 연도 1월 1일 이후만 인정)
       const now = new Date();
+      const currentYear = now.getFullYear();
+      const activeYear = targetYear !== null ? Number(targetYear) : currentYear;
       const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       const todayStr = fmt(now);
       const validSet = new Set(validDates);
-      const readToday = validSet.has(todayStr);
+      const readToday = activeYear === currentYear && validSet.has(todayStr);
 
       let currentStreak = 0;
-      let checkD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      if (activeYear === currentYear) {
+        let checkD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
-      if (readToday) {
-        currentStreak = 1;
-        checkD.setDate(checkD.getDate() - 1);
-        while (validSet.has(fmt(checkD))) {
-          currentStreak++;
-          checkD.setDate(checkD.getDate() - 1);
-        }
-      } else {
-        // 오늘 아직 20분 미달성이면 어제까지의 연속 기록 유지 여부 확인
-        checkD.setDate(checkD.getDate() - 1);
-        if (validSet.has(fmt(checkD))) {
+        if (readToday) {
           currentStreak = 1;
           checkD.setDate(checkD.getDate() - 1);
-          while (validSet.has(fmt(checkD))) {
+          while (checkD.getFullYear() === activeYear && validSet.has(fmt(checkD))) {
             currentStreak++;
             checkD.setDate(checkD.getDate() - 1);
+          }
+        } else {
+          // 오늘 아직 20분 미달성이면 같은 해 어제까지의 연속 기록 유지 여부 확인 (1월 1일은 전년도 이어받지 않음)
+          checkD.setDate(checkD.getDate() - 1);
+          if (checkD.getFullYear() === activeYear && validSet.has(fmt(checkD))) {
+            currentStreak = 1;
+            checkD.setDate(checkD.getDate() - 1);
+            while (checkD.getFullYear() === activeYear && validSet.has(fmt(checkD))) {
+              currentStreak++;
+              checkD.setDate(checkD.getDate() - 1);
+            }
           }
         }
       }
@@ -347,6 +357,7 @@
 
       return {
         currentStreak,
+        bestStreak,
         readToday,
         validDates,
         milestones,
@@ -1822,6 +1833,8 @@
         }));
       };
 
+      const currentSystemYear = new Date().getFullYear();
+      const [selectedReadingYear, setSelectedReadingYear] = useState(currentSystemYear); // 연도(숫자) 또는 'all'
       const [selectedWeekOffset, setSelectedWeekOffset] = useState(0);
       const [chartPeriodMode, setChartPeriodMode] = useState('daily'); // 'daily' | 'weekly' | 'monthly'
       const [dailyRangeType, setDailyRangeType] = useState('14'); // '7' | '14' | '30' | 'custom'
@@ -1844,6 +1857,35 @@
       const [recommendedGradeFilter, setRecommendedGradeFilter] = useState('all'); // 'all', 'low', 'mid', 'high', 'month'
       const [recommendedSearchQuery, setRecommendedSearchQuery] = useState('');
 
+      // 선택 가능한 연도 목록 (기록이 있는 모든 연도 + 올해 + 내년)
+      const availableReadingYears = useMemo(() => {
+        const yearSet = new Set([currentSystemYear, currentSystemYear + 1]);
+        readingLogs.forEach(l => {
+          if (l.date && l.date.length >= 4) {
+            const y = Number(l.date.slice(0, 4));
+            if (!isNaN(y) && y >= 2020 && y <= 2100) yearSet.add(y);
+          }
+        });
+        return Array.from(yearSet).sort((a, b) => a - b);
+      }, [readingLogs, currentSystemYear]);
+
+      // 연도 선택 핸들러 (월별 그래프 연도도 자연스럽게 연동)
+      const handleSelectReadingYear = (yearVal) => {
+        setSelectedReadingYear(yearVal);
+        if (yearVal !== 'all') {
+          setSelectedYearOffset(Number(yearVal) - currentSystemYear);
+        } else {
+          setSelectedYearOffset(0);
+        }
+      };
+
+      // 선택된 연도 기준 독서 로그 필터링
+      const scopedReadingLogs = useMemo(() => {
+        if (selectedReadingYear === 'all') return readingLogs;
+        const prefix = `${selectedReadingYear}-`;
+        return readingLogs.filter(l => l.date && l.date.startsWith(prefix));
+      }, [readingLogs, selectedReadingYear]);
+
       // 기준 주의 월요일 ~ 일요일 7일 계산
       const weekDays = useMemo(() => {
         const now = new Date();
@@ -1863,10 +1905,11 @@
 
       const weekDatesSet = useMemo(() => new Set(weekDays.map(w => w.dateStr)), [weekDays]);
 
-      // 주원·주아 통계 계산 (누적 시간, 레벨, 스트릭, 완독 권수 등)
+      // 주원·주아 통계 계산 (선택 연도 기준 누적 시간, 레벨, 연도별 독립 스트릭, 완독 권수 등)
       const kidStats = useMemo(() => {
+        const streakTargetYear = selectedReadingYear === 'all' ? currentSystemYear : Number(selectedReadingYear);
         return KIDS_MEMBERS.map(kid => {
-          const kidLogs = readingLogs.filter(l => l.childId === kid.id);
+          const kidLogs = scopedReadingLogs.filter(l => l.childId === kid.id);
           const totalMinutes = kidLogs.reduce((acc, l) => acc + (Number(l.minutes) || 0), 0);
           const levelInfo = getReadingLevelInfo(totalMinutes);
 
@@ -1901,9 +1944,10 @@
           // 최근 읽은 책 로그 (최대 5건)
           const recentLogs = [...kidLogs].sort((a, b) => b.createdAt - a.createdAt).slice(0, 5);
 
-          // 1. 연속 독서 스트릭 (하루 20분 이상 완독 기준, 10일마다 스티커 차등 보상: 10일 3개, 20일 5개, 30일 7개...)
-          const streakInfo = calculateReadingStreakMilestones(kidLogs);
+          // 1. 연속 독서 스트릭 (연도별 독립 계산: 매년 1월 1일부터 새롭게 시작, 10일마다 스티커 차등 보상)
+          const streakInfo = calculateReadingStreakMilestones(kidLogs, streakTargetYear);
           const streak = streakInfo.currentStreak;
+          const bestStreak = streakInfo.bestStreak;
           const readToday = streakInfo.readToday;
           const daysUntilNextMilestone = streakInfo.daysUntilNextMilestone;
           const nextMilestone = streakInfo.nextMilestone;
@@ -1925,6 +1969,7 @@
             dailyMap,
             recentLogs,
             streak,
+            bestStreak,
             readToday,
             daysUntilNextMilestone,
             nextMilestone,
@@ -1933,7 +1978,7 @@
             completedCount: completedLogs.length
           };
         });
-      }, [readingLogs, weekDatesSet, weekDays]);
+      }, [scopedReadingLogs, weekDatesSet, weekDays, selectedReadingYear, currentSystemYear]);
 
       const child1 = kidStats.find(k => k.id === 'child1') || kidStats[0];
       const child2 = kidStats.find(k => k.id === 'child2') || kidStats[1];
@@ -2217,9 +2262,9 @@
 
       const totalFamilyWeekMinutes = (child1.weekMinutes || 0) + (child2.weekMinutes || 0);
 
-      // 필터 및 검색이 적용된 독서 로그 목록
+      // 필터 및 검색이 적용된 독서 로그 목록 (선택 연도 기준)
       const filteredReadingLogs = useMemo(() => {
-        let list = [...readingLogs].sort((a, b) => b.createdAt - a.createdAt);
+        let list = [...scopedReadingLogs].sort((a, b) => b.createdAt - a.createdAt);
         if (readingKidFilter !== 'all') {
           list = list.filter(l => l.childId === readingKidFilter);
         }
@@ -2232,7 +2277,7 @@
           );
         }
         return list;
-      }, [readingLogs, readingKidFilter, readingSearchQuery]);
+      }, [scopedReadingLogs, readingKidFilter, readingSearchQuery]);
 
       return (
         <section className="bg-gradient-to-br from-amber-950 via-stone-900 to-amber-950 text-white rounded-3xl p-4 sm:p-6 shadow-xl border border-amber-500/20 space-y-5">
@@ -2296,7 +2341,7 @@
                 title="완독한 책 서재 보기"
               >
                 <span>📚</span>
-                <span>완독 서재 ({readingLogs.filter(l => l.isCompleted && l.bookTitle).length}권)</span>
+                <span>완독 서재 ({scopedReadingLogs.filter(l => l.isCompleted && l.bookTitle).length}권)</span>
               </button>
               {isParent && (
                 <button
@@ -2319,6 +2364,44 @@
                 </button>
               )}
             </div>
+          </div>
+
+          {/* 연도별 독서 기록 선택 바 (매년 1월 1일부터 연속일 및 연도별 기록 새롭게 시작) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-black/25 rounded-2xl px-3.5 py-2.5 border border-white/10">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs font-extrabold text-amber-200 flex items-center space-x-1 mr-1">
+                <span>🗓️</span>
+                <span>연도별 기록:</span>
+              </span>
+              {availableReadingYears.map((yr) => (
+                <button
+                  key={yr}
+                  type="button"
+                  onClick={() => handleSelectReadingYear(yr)}
+                  className={`px-3 py-1 rounded-xl text-xs font-black transition ${
+                    selectedReadingYear === yr
+                      ? 'bg-amber-500 text-white shadow-sm'
+                      : 'bg-white/10 text-slate-300 hover:bg-white/20 hover:text-white'
+                  }`}
+                >
+                  {yr}년{yr === currentSystemYear ? ' (올해)' : ''}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => handleSelectReadingYear('all')}
+                className={`px-3 py-1 rounded-xl text-xs font-black transition ${
+                  selectedReadingYear === 'all'
+                    ? 'bg-indigo-500 text-white shadow-sm'
+                    : 'bg-white/10 text-slate-300 hover:bg-white/20 hover:text-white'
+                }`}
+              >
+                📚 전체 누적
+              </button>
+            </div>
+            <span className="text-[11px] text-amber-200/75 font-medium">
+              ✨ 연속 독서일은 매년 1월 1일부터 새롭게 기록됩니다 (26년 → 27년 리셋)
+            </span>
           </div>
 
           {/* 독서 & 공부 집중 타이머 인터랙티브 카드 (자녀별 독립 동시 가동) */}
@@ -2577,11 +2660,21 @@
 
                       {/* 트로피 / 왕관 & 연속 독서 스트릭 뱃지 */}
                       <div className="flex flex-col items-end space-y-1">
-                        {kid.streak > 0 ? (
+                        {selectedReadingYear !== 'all' && Number(selectedReadingYear) !== currentSystemYear ? (
+                          <div className="flex flex-col items-end space-y-0.5">
+                            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-200 border border-amber-400/40 flex items-center space-x-0.5">
+                              <span>🔥</span>
+                              <span>{selectedReadingYear}년 최고 {kid.bestStreak}일 연속</span>
+                            </span>
+                            <span className="text-[9px] text-slate-400 font-medium">
+                              {Number(selectedReadingYear) > currentSystemYear ? `${selectedReadingYear}년 1월 1일부터 새롭게 시작!` : `${selectedReadingYear}년 연속 독서 기록 마감`}
+                            </span>
+                          </div>
+                        ) : kid.streak > 0 ? (
                           <div className="flex flex-col items-end space-y-0.5">
                             <span className={`text-[10px] font-black px-2 py-0.5 rounded-full shadow-xs flex items-center space-x-0.5 ${kid.readToday ? 'bg-orange-500 text-white animate-pulse' : 'bg-orange-400/30 text-orange-200 border border-orange-400/40'}`}>
                               <span>🔥</span>
-                              <span>{kid.streak}일 연속 독서 {kid.readToday ? '달성!' : '유지 중'}</span>
+                              <span>{currentSystemYear}년 {kid.streak}일 연속 독서 {kid.readToday ? '달성!' : '유지 중'}</span>
                             </span>
                             <span className="text-[9px] text-amber-300 font-bold">
                               🎁 다음 {kid.nextMilestone}일 달성 시 스티커 {kid.nextMilestoneReward}개 (+{kid.daysUntilNextMilestone}일 남음)
@@ -2591,7 +2684,7 @@
                           <div className="flex flex-col items-end space-y-0.5">
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-slate-300 flex items-center space-x-0.5">
                               <span>🌱</span>
-                              <span>오늘 독서 도전!</span>
+                              <span>{currentSystemYear}년 오늘 독서 도전!</span>
                             </span>
                             <span className="text-[9px] text-slate-400 font-medium">
                               매일 20분 이상 시 10일마다 스티커 차등 보상(10일 3개, 20일 5개...) 🎁
@@ -2624,7 +2717,7 @@
                       <div>
                         <div className="text-[10px] sm:text-xs text-slate-300 font-bold flex items-center justify-center space-x-0.5">
                           <span>📚</span>
-                          <span>총 누적 독서</span>
+                          <span>{selectedReadingYear === 'all' ? '총 누적 독서' : `${selectedReadingYear}년 누적`}</span>
                         </div>
                         <div className="text-xs sm:text-base font-black text-amber-300 mt-0.5 truncate">
                           {kid.totalFormatted}
@@ -3336,7 +3429,7 @@
                   <span>독서 기록 피드</span>
                 </h3>
                 <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-slate-300 border border-white/15">
-                  총 {readingLogs.length}권의 소중한 기록 📖
+                  {selectedReadingYear === 'all' ? '전체' : `${selectedReadingYear}년`} 총 {scopedReadingLogs.length}건의 소중한 기록 📖
                 </span>
               </div>
 
@@ -3579,10 +3672,10 @@
                       bookshelfFilter === 'all' ? 'bg-amber-500 text-slate-950 shadow-xs' : 'text-slate-400 hover:text-white'
                     }`}
                   >
-                    전체 보기 ({readingLogs.filter(l => l.isCompleted && l.bookTitle).length}권)
+                    전체 보기 ({scopedReadingLogs.filter(l => l.isCompleted && l.bookTitle).length}권)
                   </button>
                   {KIDS_MEMBERS.map(kid => {
-                    const count = readingLogs.filter(l => l.childId === kid.id && l.isCompleted && l.bookTitle).length;
+                    const count = scopedReadingLogs.filter(l => l.childId === kid.id && l.isCompleted && l.bookTitle).length;
                     return (
                       <button
                         key={kid.id}
@@ -3601,7 +3694,7 @@
 
                 {/* 완독 책장 목록 */}
                 <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
-                  {readingLogs.filter(l => l.isCompleted && l.bookTitle && (bookshelfFilter === 'all' || l.childId === bookshelfFilter)).length === 0 ? (
+                  {scopedReadingLogs.filter(l => l.isCompleted && l.bookTitle && (bookshelfFilter === 'all' || l.childId === bookshelfFilter)).length === 0 ? (
                     <div className="text-center py-12 bg-slate-800/40 rounded-2xl border border-dashed border-slate-700 text-slate-400 text-xs space-y-2">
                       <div className="text-3xl">📖</div>
                       <div className="font-bold text-slate-300">아직 완독으로 기록된 책이 없습니다.</div>
@@ -3609,7 +3702,7 @@
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {readingLogs
+                      {scopedReadingLogs
                         .filter(l => l.isCompleted && l.bookTitle && (bookshelfFilter === 'all' || l.childId === bookshelfFilter))
                         .sort((a, b) => b.createdAt - a.createdAt)
                         .map((log, idx) => {
