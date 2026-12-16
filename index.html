@@ -1823,6 +1823,9 @@
       };
 
       const [selectedWeekOffset, setSelectedWeekOffset] = useState(0);
+      const [chartPeriodMode, setChartPeriodMode] = useState('daily'); // 'daily' | 'weekly' | 'monthly'
+      const [selectedWeeklyPageOffset, setSelectedWeeklyPageOffset] = useState(0); // 주별 그래프 6주 단위 오프셋
+      const [selectedYearOffset, setSelectedYearOffset] = useState(0); // 월별 그래프 연도 단위 오프셋
       const [isLevelGuideOpen, setIsLevelGuideOpen] = useState(false);
       const [isBookshelfOpen, setIsBookshelfOpen] = useState(false);
       const [bookshelfFilter, setBookshelfFilter] = useState('all');
@@ -1925,6 +1928,126 @@
 
       const child1 = kidStats.find(k => k.id === 'child1') || kidStats[0];
       const child2 = kidStats.find(k => k.id === 'child2') || kidStats[1];
+
+      // 주별 독서 시간 그래프 데이터 (6주 단위, 월~일 기준)
+      const weeklyChartData = useMemo(() => {
+        const now = new Date();
+        const todayDay = now.getDay();
+        const diffToCurrentMon = todayDay === 0 ? -6 : 1 - todayDay;
+        const currentWeekMon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToCurrentMon);
+        const currentWeekKey = `${currentWeekMon.getFullYear()}-${String(currentWeekMon.getMonth() + 1).padStart(2, '0')}-${String(currentWeekMon.getDate()).padStart(2, '0')}`;
+
+        // 주차별 집계 맵 (child1, child2)
+        const weekMap1 = {};
+        const weekMap2 = {};
+        readingLogs.forEach(l => {
+          if (!l.date) return;
+          const parts = l.date.split('-').map(Number);
+          if (parts.length !== 3) return;
+          const d = new Date(parts[0], parts[1] - 1, parts[2]);
+          const day = d.getDay();
+          const diff = day === 0 ? -6 : 1 - day;
+          const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diff);
+          const wKey = `${mon.getFullYear()}-${String(mon.getMonth() + 1).padStart(2, '0')}-${String(mon.getDate()).padStart(2, '0')}`;
+          const mins = Number(l.minutes) || 0;
+          if (l.childId === 'child1') weekMap1[wKey] = (weekMap1[wKey] || 0) + mins;
+          else if (l.childId === 'child2') weekMap2[wKey] = (weekMap2[wKey] || 0) + mins;
+        });
+
+        const weeks = [];
+        let total1 = 0;
+        let total2 = 0;
+        let maxMinutes = 60;
+        // selectedWeeklyPageOffset=0 이면 [5주전, 4주전, 3주전, 2주전, 1주전, 이번주]
+        for (let i = 5; i >= 0; i--) {
+          const offsetWeeks = (selectedWeeklyPageOffset * 6) - i;
+          const mon = new Date(currentWeekMon.getFullYear(), currentWeekMon.getMonth(), currentWeekMon.getDate() + (offsetWeeks * 7));
+          const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+          const wKey = `${mon.getFullYear()}-${String(mon.getMonth() + 1).padStart(2, '0')}-${String(mon.getDate()).padStart(2, '0')}`;
+          const m1 = weekMap1[wKey] || 0;
+          const m2 = weekMap2[wKey] || 0;
+          total1 += m1;
+          total2 += m2;
+          if (m1 > maxMinutes) maxMinutes = m1;
+          if (m2 > maxMinutes) maxMinutes = m2;
+          weeks.push({
+            key: wKey,
+            startLabel: `${mon.getMonth() + 1}/${mon.getDate()}`,
+            endLabel: `${sun.getMonth() + 1}/${sun.getDate()}`,
+            fullRange: `${String(mon.getMonth() + 1).padStart(2, '0')}-${String(mon.getDate()).padStart(2, '0')} ~ ${String(sun.getMonth() + 1).padStart(2, '0')}-${String(sun.getDate()).padStart(2, '0')}`,
+            isCurrent: wKey === currentWeekKey,
+            m1,
+            m2
+          });
+        }
+        return {
+          weeks,
+          total1,
+          total2,
+          formatted1: formatMinutesToHours(total1),
+          formatted2: formatMinutesToHours(total2),
+          maxMinutes,
+          rangeLabel: `${weeks[0].startLabel} ~ ${weeks[weeks.length - 1].endLabel}`
+        };
+      }, [readingLogs, selectedWeeklyPageOffset]);
+
+      // 월별 독서 시간 그래프 데이터 (연도 기준 1월~12월)
+      const monthlyChartData = useMemo(() => {
+        const now = new Date();
+        const targetYear = now.getFullYear() + selectedYearOffset;
+        const currentYear = now.getFullYear();
+        const currentMonth = now.getMonth() + 1;
+
+        const monthMap1 = {};
+        const monthMap2 = {};
+        readingLogs.forEach(l => {
+          if (!l.date) return;
+          const parts = l.date.split('-').map(Number);
+          if (parts.length !== 3 || parts[0] !== targetYear) return;
+          const m = parts[1];
+          const mins = Number(l.minutes) || 0;
+          if (l.childId === 'child1') monthMap1[m] = (monthMap1[m] || 0) + mins;
+          else if (l.childId === 'child2') monthMap2[m] = (monthMap2[m] || 0) + mins;
+        });
+
+        const months = [];
+        let total1 = 0;
+        let total2 = 0;
+        let maxMinutes = 60;
+        for (let m = 1; m <= 12; m++) {
+          const m1 = monthMap1[m] || 0;
+          const m2 = monthMap2[m] || 0;
+          total1 += m1;
+          total2 += m2;
+          if (m1 > maxMinutes) maxMinutes = m1;
+          if (m2 > maxMinutes) maxMinutes = m2;
+          months.push({
+            month: m,
+            label: `${m}월`,
+            isCurrent: targetYear === currentYear && m === currentMonth,
+            m1,
+            m2
+          });
+        }
+        return {
+          year: targetYear,
+          months,
+          total1,
+          total2,
+          formatted1: formatMinutesToHours(total1),
+          formatted2: formatMinutesToHours(total2),
+          maxMinutes
+        };
+      }, [readingLogs, selectedYearOffset]);
+
+      // 짧은 시간 표기 헬퍼 (주별/월별 막대 하단용)
+      const formatCompactMinutes = (mins) => {
+        if (!mins || mins <= 0) return '-';
+        if (mins < 60) return `${mins}분`;
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        return m > 0 ? `${h}h ${m}m` : `${h}h`;
+      };
 
       // 주간 독서왕 (Weekly Winner)
       const weeklyWinnerId = (child1.weekMinutes > child2.weekMinutes && child1.weekMinutes > 0)
@@ -2422,152 +2545,436 @@
             </div>
           </div>
 
-          {/* 2. 1주일 단위 독서 분석 & 일별 그래프 */}
+          {/* 2. 일별 / 주별 / 월별 독서 분석 & 그래프 */}
           <div className="bg-black/30 backdrop-blur rounded-2xl p-4 sm:p-5 border border-white/10 space-y-4">
-            {/* 주간 네비게이션 & 주원·주아 주간 독서 시간 배지 */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-white/10">
-              {/* 주간 날짜 네비게이션 */}
-              <div className="flex items-center justify-between sm:justify-start space-x-2 w-full lg:w-auto">
+            {/* 일별 / 주별 / 월별 그래프 모드 전환 탭 & 범례 */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
+              <div className="inline-flex rounded-xl bg-black/40 p-1 border border-white/10">
                 <button
                   type="button"
-                  onClick={() => setSelectedWeekOffset(prev => prev - 1)}
-                  className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition active:scale-90"
-                  title="이전 주간"
+                  onClick={() => setChartPeriodMode('daily')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${
+                    chartPeriodMode === 'daily'
+                      ? 'bg-amber-500 text-white shadow-sm'
+                      : 'text-slate-300 hover:text-white hover:bg-white/5'
+                  }`}
                 >
-                  ◀ 이전 주
+                  📅 일별
                 </button>
-                <span className="text-xs sm:text-sm font-extrabold text-white text-center">
-                  📅 {weekDays[0].dateStr.slice(5)} ({weekDays[0].dayName}) ~ {weekDays[6].dateStr.slice(5)} ({weekDays[6].dayName})
+                <button
+                  type="button"
+                  onClick={() => setChartPeriodMode('weekly')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${
+                    chartPeriodMode === 'weekly'
+                      ? 'bg-amber-500 text-white shadow-sm'
+                      : 'text-slate-300 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  📆 주별
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChartPeriodMode('monthly')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${
+                    chartPeriodMode === 'monthly'
+                      ? 'bg-amber-500 text-white shadow-sm'
+                      : 'text-slate-300 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  🗓️ 월별
+                </button>
+              </div>
+
+              <div className="flex items-center space-x-2 text-[10px] sm:text-xs">
+                <span className="flex items-center space-x-1 bg-indigo-500/20 px-2 py-0.5 rounded-md border border-indigo-400/30 text-indigo-200">
+                  <span className="w-2 h-2 rounded-xs bg-indigo-400 inline-block"></span>
+                  <span className="font-extrabold">👦 주원</span>
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setSelectedWeekOffset(prev => prev + 1)}
-                  className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition active:scale-90"
-                  title="다음 주간"
-                >
-                  다음 주 ▶
-                </button>
-                {selectedWeekOffset !== 0 && (
+                <span className="flex items-center space-x-1 bg-rose-500/20 px-2 py-0.5 rounded-md border border-rose-400/30 text-rose-200">
+                  <span className="w-2 h-2 rounded-xs bg-rose-400 inline-block"></span>
+                  <span className="font-extrabold">👧 주아</span>
+                </span>
+              </div>
+            </div>
+
+            {/* 기간 네비게이션 & 주원·주아 기간 합계 독서 시간 배지 */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-white/10">
+              {/* 모드별 기간 날짜 네비게이션 */}
+              {chartPeriodMode === 'daily' && (
+                <div className="flex items-center justify-between sm:justify-start space-x-2 w-full lg:w-auto">
                   <button
                     type="button"
-                    onClick={() => setSelectedWeekOffset(0)}
-                    className="px-2 py-1 bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 text-[11px] font-bold rounded-lg border border-amber-400/30 transition shrink-0"
+                    onClick={() => setSelectedWeekOffset(prev => prev - 1)}
+                    className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition active:scale-90"
+                    title="이전 주간"
                   >
-                    이번 주로 ↩
+                    ◀ 이전 주
                   </button>
-                )}
-              </div>
-
-              {/* 주원·주아 주간 독서 배지 (모바일 가독성 대폭 향상: 큼직한 폰트와 2열 독립 카드) */}
-              <div className="grid grid-cols-2 gap-2 w-full lg:w-auto">
-                <div className="flex items-center justify-between bg-indigo-950/70 border border-indigo-400/40 rounded-xl px-3 py-2 shadow-sm">
-                  <div className="flex items-center space-x-1.5">
-                    <span className="text-base sm:text-lg">👦</span>
-                    <span className="text-xs sm:text-sm font-black text-indigo-200">주원</span>
-                  </div>
-                  <div className="flex items-baseline space-x-1 pl-2">
-                    <span className="text-sm sm:text-base font-black text-white tracking-tight">{child1.weekFormatted}</span>
-                    <span className="text-[11px] sm:text-xs text-indigo-300 font-bold">({child1.weekMinutes}분)</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between bg-rose-950/70 border border-rose-400/40 rounded-xl px-3 py-2 shadow-sm">
-                  <div className="flex items-center space-x-1.5">
-                    <span className="text-base sm:text-lg">👧</span>
-                    <span className="text-xs sm:text-sm font-black text-rose-200">주아</span>
-                  </div>
-                  <div className="flex items-baseline space-x-1 pl-2">
-                    <span className="text-sm sm:text-base font-black text-white tracking-tight">{child2.weekFormatted}</span>
-                    <span className="text-[11px] sm:text-xs text-rose-300 font-bold">({child2.weekMinutes}분)</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* 일별 독서 시간 막대 그래프 (7일간) */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-slate-300 font-bold">
-                <span className="flex items-center space-x-1">
-                  <span>📊</span>
-                  <span className="text-xs sm:text-xs">일별 독서 시간 (주원 & 주아 개별)</span>
-                </span>
-                <div className="flex items-center space-x-2 text-[10px] sm:text-xs">
-                  <span className="flex items-center space-x-1 bg-indigo-500/20 px-2 py-0.5 rounded-md border border-indigo-400/30 text-indigo-200">
-                    <span className="w-2 h-2 rounded-xs bg-indigo-400 inline-block"></span>
-                    <span className="font-extrabold">👦 주원</span>
+                  <span className="text-xs sm:text-sm font-extrabold text-white text-center">
+                    📅 {weekDays[0].dateStr.slice(5)} ({weekDays[0].dayName}) ~ {weekDays[6].dateStr.slice(5)} ({weekDays[6].dayName})
                   </span>
-                  <span className="flex items-center space-x-1 bg-rose-500/20 px-2 py-0.5 rounded-md border border-rose-400/30 text-rose-200">
-                    <span className="w-2 h-2 rounded-xs bg-rose-400 inline-block"></span>
-                    <span className="font-extrabold">👧 주아</span>
-                  </span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-7 gap-1 sm:gap-2 pt-2">
-                {weekDays.map((day) => {
-                  const m1 = child1.dailyMap[day.dateStr] || 0;
-                  const m2 = child2.dailyMap[day.dateStr] || 0;
-                  const maxMinutes = Math.max(60, m1, m2);
-                  const h1 = Math.min(100, Math.round((m1 / maxMinutes) * 100));
-                  const h2 = Math.min(100, Math.round((m2 / maxMinutes) * 100));
-
-                  return (
-                    <div
-                      key={day.dateStr}
-                      className={`rounded-xl p-1.5 sm:p-2 flex flex-col items-center justify-between transition ${
-                        day.isToday ? 'bg-amber-500/20 border border-amber-400/50' : 'bg-white/5 border border-white/10'
-                      }`}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedWeekOffset(prev => prev + 1)}
+                    className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition active:scale-90"
+                    title="다음 주간"
+                  >
+                    다음 주 ▶
+                  </button>
+                  {selectedWeekOffset !== 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedWeekOffset(0)}
+                      className="px-2 py-1 bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 text-[11px] font-bold rounded-lg border border-amber-400/30 transition shrink-0"
                     >
-                      <span className="text-[10px] sm:text-xs font-bold text-slate-300">{day.dayName}</span>
-                      <span className={`text-[11px] sm:text-xs font-black ${day.isToday ? 'text-amber-300' : 'text-slate-400'}`}>
-                        {day.dayNum}
-                      </span>
+                      이번 주로 ↩
+                    </button>
+                  )}
+                </div>
+              )}
 
-                      {/* 막대 바 컨테이너 */}
-                      <div className="w-full h-24 sm:h-28 flex items-end justify-center space-x-1 py-1">
-                        {/* 주원 바 */}
-                        <div className="w-2.5 sm:w-3.5 bg-white/10 rounded-t-sm h-full flex items-end">
-                          <div
-                            className="w-full bg-gradient-to-t from-indigo-600 to-indigo-400 rounded-t-sm transition-all duration-300"
-                            style={{ height: `${Math.max(h1 > 0 ? 8 : 0, h1)}%` }}
-                            title={`주원: ${m1}분`}
-                          ></div>
-                        </div>
+              {chartPeriodMode === 'weekly' && (
+                <div className="flex items-center justify-between sm:justify-start space-x-2 w-full lg:w-auto">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedWeeklyPageOffset(prev => prev - 1)}
+                    className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition active:scale-90"
+                    title="이전 6주"
+                  >
+                    ◀ 이전 6주
+                  </button>
+                  <span className="text-xs sm:text-sm font-extrabold text-white text-center">
+                    📆 {weeklyChartData.rangeLabel} (6주간)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedWeeklyPageOffset(prev => prev + 1)}
+                    className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition active:scale-90"
+                    title="다음 6주"
+                  >
+                    다음 6주 ▶
+                  </button>
+                  {selectedWeeklyPageOffset !== 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedWeeklyPageOffset(0)}
+                      className="px-2 py-1 bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 text-[11px] font-bold rounded-lg border border-amber-400/30 transition shrink-0"
+                    >
+                      최근으로 ↩
+                    </button>
+                  )}
+                </div>
+              )}
 
-                        {/* 주아 바 */}
-                        <div className="w-2.5 sm:w-3.5 bg-white/10 rounded-t-sm h-full flex items-end">
-                          <div
-                            className="w-full bg-gradient-to-t from-rose-600 to-rose-400 rounded-t-sm transition-all duration-300"
-                            style={{ height: `${Math.max(h2 > 0 ? 8 : 0, h2)}%` }}
-                            title={`주아: ${m2}분`}
-                          ></div>
-                        </div>
+              {chartPeriodMode === 'monthly' && (
+                <div className="flex items-center justify-between sm:justify-start space-x-2 w-full lg:w-auto">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedYearOffset(prev => prev - 1)}
+                    className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition active:scale-90"
+                    title="이전 연도"
+                  >
+                    ◀ {monthlyChartData.year - 1}년
+                  </button>
+                  <span className="text-xs sm:text-sm font-extrabold text-white text-center">
+                    🗓️ {monthlyChartData.year}년 (1월 ~ 12월)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedYearOffset(prev => prev + 1)}
+                    className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition active:scale-90"
+                    title="다음 연도"
+                  >
+                    {monthlyChartData.year + 1}년 ▶
+                  </button>
+                  {selectedYearOffset !== 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedYearOffset(0)}
+                      className="px-2 py-1 bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 text-[11px] font-bold rounded-lg border border-amber-400/30 transition shrink-0"
+                    >
+                      올해로 ↩
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* 주원·주아 기간 합계 독서 배지 */}
+              {(() => {
+                const summary1Formatted = chartPeriodMode === 'daily'
+                  ? child1.weekFormatted
+                  : chartPeriodMode === 'weekly'
+                  ? weeklyChartData.formatted1
+                  : monthlyChartData.formatted1;
+                const summary1Minutes = chartPeriodMode === 'daily'
+                  ? child1.weekMinutes
+                  : chartPeriodMode === 'weekly'
+                  ? weeklyChartData.total1
+                  : monthlyChartData.total1;
+                const summary2Formatted = chartPeriodMode === 'daily'
+                  ? child2.weekFormatted
+                  : chartPeriodMode === 'weekly'
+                  ? weeklyChartData.formatted2
+                  : monthlyChartData.formatted2;
+                const summary2Minutes = chartPeriodMode === 'daily'
+                  ? child2.weekMinutes
+                  : chartPeriodMode === 'weekly'
+                  ? weeklyChartData.total2
+                  : monthlyChartData.total2;
+
+                return (
+                  <div className="grid grid-cols-2 gap-2 w-full lg:w-auto">
+                    <div className="flex items-center justify-between bg-indigo-950/70 border border-indigo-400/40 rounded-xl px-3 py-2 shadow-sm">
+                      <div className="flex items-center space-x-1.5">
+                        <span className="text-base sm:text-lg">👦</span>
+                        <span className="text-xs sm:text-sm font-black text-indigo-200">주원</span>
                       </div>
-
-                      {/* 주원·주아 개별 독서 시간 분리 표시 (모바일 글자 크기 및 선명도 강화) */}
-                      <div className="w-full pt-1.5 border-t border-white/10 flex flex-col items-center gap-0.5">
-                        <span
-                          className={`text-[10px] sm:text-[11px] w-full text-center py-0.5 rounded font-black leading-tight ${
-                            m1 > 0 ? 'text-indigo-100 bg-indigo-600/40 ring-1 ring-indigo-400/40 shadow-xs' : 'text-slate-500'
-                          }`}
-                          title={`주원: ${m1}분`}
-                        >
-                          {m1 > 0 ? `${m1}분` : '-'}
-                        </span>
-                        <span
-                          className={`text-[10px] sm:text-[11px] w-full text-center py-0.5 rounded font-black leading-tight ${
-                            m2 > 0 ? 'text-rose-100 bg-rose-600/40 ring-1 ring-rose-400/40 shadow-xs' : 'text-slate-500'
-                          }`}
-                          title={`주아: ${m2}분`}
-                        >
-                          {m2 > 0 ? `${m2}분` : '-'}
-                        </span>
+                      <div className="flex items-baseline space-x-1 pl-2">
+                        <span className="text-sm sm:text-base font-black text-white tracking-tight">{summary1Formatted}</span>
+                        <span className="text-[11px] sm:text-xs text-indigo-300 font-bold">({summary1Minutes}분)</span>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+
+                    <div className="flex items-center justify-between bg-rose-950/70 border border-rose-400/40 rounded-xl px-3 py-2 shadow-sm">
+                      <div className="flex items-center space-x-1.5">
+                        <span className="text-base sm:text-lg">👧</span>
+                        <span className="text-xs sm:text-sm font-black text-rose-200">주아</span>
+                      </div>
+                      <div className="flex items-baseline space-x-1 pl-2">
+                        <span className="text-sm sm:text-base font-black text-white tracking-tight">{summary2Formatted}</span>
+                        <span className="text-[11px] sm:text-xs text-rose-300 font-bold">({summary2Minutes}분)</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
+
+            {/* 1) 일별 독서 시간 막대 그래프 (7일간) */}
+            {chartPeriodMode === 'daily' && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-[11px] text-slate-300 font-bold">
+                  <span className="flex items-center space-x-1">
+                    <span>📊</span>
+                    <span className="text-xs sm:text-xs">일별 독서 시간 (주원 & 주아 개별)</span>
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-7 gap-1 sm:gap-2 pt-2">
+                  {weekDays.map((day) => {
+                    const m1 = child1.dailyMap[day.dateStr] || 0;
+                    const m2 = child2.dailyMap[day.dateStr] || 0;
+                    const maxMinutes = Math.max(60, m1, m2);
+                    const h1 = Math.min(100, Math.round((m1 / maxMinutes) * 100));
+                    const h2 = Math.min(100, Math.round((m2 / maxMinutes) * 100));
+
+                    return (
+                      <div
+                        key={day.dateStr}
+                        className={`rounded-xl p-1.5 sm:p-2 flex flex-col items-center justify-between transition ${
+                          day.isToday ? 'bg-amber-500/20 border border-amber-400/50' : 'bg-white/5 border border-white/10'
+                        }`}
+                      >
+                        <span className="text-[10px] sm:text-xs font-bold text-slate-300">{day.dayName}</span>
+                        <span className={`text-[11px] sm:text-xs font-black ${day.isToday ? 'text-amber-300' : 'text-slate-400'}`}>
+                          {day.dayNum}
+                        </span>
+
+                        {/* 막대 바 컨테이너 */}
+                        <div className="w-full h-24 sm:h-28 flex items-end justify-center space-x-1 py-1">
+                          {/* 주원 바 */}
+                          <div className="w-2.5 sm:w-3.5 bg-white/10 rounded-t-sm h-full flex items-end">
+                            <div
+                              className="w-full bg-gradient-to-t from-indigo-600 to-indigo-400 rounded-t-sm transition-all duration-300"
+                              style={{ height: `${Math.max(h1 > 0 ? 8 : 0, h1)}%` }}
+                              title={`주원: ${m1}분`}
+                            ></div>
+                          </div>
+
+                          {/* 주아 바 */}
+                          <div className="w-2.5 sm:w-3.5 bg-white/10 rounded-t-sm h-full flex items-end">
+                            <div
+                              className="w-full bg-gradient-to-t from-rose-600 to-rose-400 rounded-t-sm transition-all duration-300"
+                              style={{ height: `${Math.max(h2 > 0 ? 8 : 0, h2)}%` }}
+                              title={`주아: ${m2}분`}
+                            ></div>
+                          </div>
+                        </div>
+
+                        {/* 주원·주아 개별 독서 시간 분리 표시 */}
+                        <div className="w-full pt-1.5 border-t border-white/10 flex flex-col items-center gap-0.5">
+                          <span
+                            className={`text-[10px] sm:text-[11px] w-full text-center py-0.5 rounded font-black leading-tight ${
+                              m1 > 0 ? 'text-indigo-100 bg-indigo-600/40 ring-1 ring-indigo-400/40 shadow-xs' : 'text-slate-500'
+                            }`}
+                            title={`주원: ${m1}분`}
+                          >
+                            {m1 > 0 ? `${m1}분` : '-'}
+                          </span>
+                          <span
+                            className={`text-[10px] sm:text-[11px] w-full text-center py-0.5 rounded font-black leading-tight ${
+                              m2 > 0 ? 'text-rose-100 bg-rose-600/40 ring-1 ring-rose-400/40 shadow-xs' : 'text-slate-500'
+                            }`}
+                            title={`주아: ${m2}분`}
+                          >
+                            {m2 > 0 ? `${m2}분` : '-'}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* 2) 주별 독서 시간 막대 그래프 (6주간) */}
+            {chartPeriodMode === 'weekly' && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-[11px] text-slate-300 font-bold">
+                  <span className="flex items-center space-x-1">
+                    <span>📊</span>
+                    <span className="text-xs sm:text-xs">주별 독서 시간 (최근 6주 비교)</span>
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2 pt-2">
+                  {weeklyChartData.weeks.map((wk) => {
+                    const h1 = Math.min(100, Math.round((wk.m1 / weeklyChartData.maxMinutes) * 100));
+                    const h2 = Math.min(100, Math.round((wk.m2 / weeklyChartData.maxMinutes) * 100));
+
+                    return (
+                      <div
+                        key={wk.key}
+                        className={`rounded-xl p-1.5 sm:p-2 flex flex-col items-center justify-between transition ${
+                          wk.isCurrent ? 'bg-amber-500/20 border border-amber-400/50' : 'bg-white/5 border border-white/10'
+                        }`}
+                      >
+                        <span className={`text-[10px] sm:text-xs font-extrabold leading-tight ${wk.isCurrent ? 'text-amber-300' : 'text-slate-300'}`}>
+                          {wk.isCurrent ? '이번 주' : `${wk.startLabel}~`}
+                        </span>
+                        <span className="text-[9px] sm:text-[10px] font-bold text-slate-400">
+                          {wk.isCurrent ? `${wk.startLabel}~${wk.endLabel}` : wk.endLabel}
+                        </span>
+
+                        {/* 막대 바 컨테이너 */}
+                        <div className="w-full h-24 sm:h-28 flex items-end justify-center space-x-1.5 py-1">
+                          {/* 주원 바 */}
+                          <div className="w-3 sm:w-4 bg-white/10 rounded-t-sm h-full flex items-end">
+                            <div
+                              className="w-full bg-gradient-to-t from-indigo-600 to-indigo-400 rounded-t-sm transition-all duration-300"
+                              style={{ height: `${Math.max(h1 > 0 ? 8 : 0, h1)}%` }}
+                              title={`주원 (${wk.fullRange}): ${formatMinutesToHours(wk.m1)} (${wk.m1}분)`}
+                            ></div>
+                          </div>
+
+                          {/* 주아 바 */}
+                          <div className="w-3 sm:w-4 bg-white/10 rounded-t-sm h-full flex items-end">
+                            <div
+                              className="w-full bg-gradient-to-t from-rose-600 to-rose-400 rounded-t-sm transition-all duration-300"
+                              style={{ height: `${Math.max(h2 > 0 ? 8 : 0, h2)}%` }}
+                              title={`주아 (${wk.fullRange}): ${formatMinutesToHours(wk.m2)} (${wk.m2}분)`}
+                            ></div>
+                          </div>
+                        </div>
+
+                        {/* 주원·주아 주별 합계 표시 */}
+                        <div className="w-full pt-1.5 border-t border-white/10 flex flex-col items-center gap-0.5">
+                          <span
+                            className={`text-[10px] sm:text-[11px] w-full text-center py-0.5 rounded font-black leading-tight ${
+                              wk.m1 > 0 ? 'text-indigo-100 bg-indigo-600/40 ring-1 ring-indigo-400/40 shadow-xs' : 'text-slate-500'
+                            }`}
+                            title={`주원: ${formatMinutesToHours(wk.m1)} (${wk.m1}분)`}
+                          >
+                            {formatCompactMinutes(wk.m1)}
+                          </span>
+                          <span
+                            className={`text-[10px] sm:text-[11px] w-full text-center py-0.5 rounded font-black leading-tight ${
+                              wk.m2 > 0 ? 'text-rose-100 bg-rose-600/40 ring-1 ring-rose-400/40 shadow-xs' : 'text-slate-500'
+                            }`}
+                            title={`주아: ${formatMinutesToHours(wk.m2)} (${wk.m2}분)`}
+                          >
+                            {formatCompactMinutes(wk.m2)}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* 3) 월별 독서 시간 막대 그래프 (1월~12월) */}
+            {chartPeriodMode === 'monthly' && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-[11px] text-slate-300 font-bold">
+                  <span className="flex items-center space-x-1">
+                    <span>📊</span>
+                    <span className="text-xs sm:text-xs">{monthlyChartData.year}년 월별 독서 시간 (1월 ~ 12월)</span>
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-1.5 sm:gap-2 pt-2">
+                  {monthlyChartData.months.map((mo) => {
+                    const h1 = Math.min(100, Math.round((mo.m1 / monthlyChartData.maxMinutes) * 100));
+                    const h2 = Math.min(100, Math.round((mo.m2 / monthlyChartData.maxMinutes) * 100));
+
+                    return (
+                      <div
+                        key={mo.month}
+                        className={`rounded-xl p-1.5 flex flex-col items-center justify-between transition ${
+                          mo.isCurrent ? 'bg-amber-500/20 border border-amber-400/50' : 'bg-white/5 border border-white/10'
+                        }`}
+                      >
+                        <span className={`text-[11px] sm:text-xs font-black ${mo.isCurrent ? 'text-amber-300' : 'text-slate-300'}`}>
+                          {mo.label}
+                        </span>
+
+                        {/* 막대 바 컨테이너 */}
+                        <div className="w-full h-24 sm:h-28 flex items-end justify-center space-x-1 py-1">
+                          {/* 주원 바 */}
+                          <div className="w-2.5 sm:w-3 bg-white/10 rounded-t-sm h-full flex items-end">
+                            <div
+                              className="w-full bg-gradient-to-t from-indigo-600 to-indigo-400 rounded-t-sm transition-all duration-300"
+                              style={{ height: `${Math.max(h1 > 0 ? 8 : 0, h1)}%` }}
+                              title={`주원 (${mo.label}): ${formatMinutesToHours(mo.m1)} (${mo.m1}분)`}
+                            ></div>
+                          </div>
+
+                          {/* 주아 바 */}
+                          <div className="w-2.5 sm:w-3 bg-white/10 rounded-t-sm h-full flex items-end">
+                            <div
+                              className="w-full bg-gradient-to-t from-rose-600 to-rose-400 rounded-t-sm transition-all duration-300"
+                              style={{ height: `${Math.max(h2 > 0 ? 8 : 0, h2)}%` }}
+                              title={`주아 (${mo.label}): ${formatMinutesToHours(mo.m2)} (${mo.m2}분)`}
+                            ></div>
+                          </div>
+                        </div>
+
+                        {/* 주원·주아 월별 합계 표시 */}
+                        <div className="w-full pt-1.5 border-t border-white/10 flex flex-col items-center gap-0.5">
+                          <span
+                            className={`text-[9px] sm:text-[10px] w-full text-center py-0.5 rounded font-black leading-tight truncate px-0.5 ${
+                              mo.m1 > 0 ? 'text-indigo-100 bg-indigo-600/40 ring-1 ring-indigo-400/40 shadow-xs' : 'text-slate-500'
+                            }`}
+                            title={`주원: ${formatMinutesToHours(mo.m1)} (${mo.m1}분)`}
+                          >
+                            {formatCompactMinutes(mo.m1)}
+                          </span>
+                          <span
+                            className={`text-[9px] sm:text-[10px] w-full text-center py-0.5 rounded font-black leading-tight truncate px-0.5 ${
+                              mo.m2 > 0 ? 'text-rose-100 bg-rose-600/40 ring-1 ring-rose-400/40 shadow-xs' : 'text-slate-500'
+                            }`}
+                            title={`주아: ${formatMinutesToHours(mo.m2)} (${mo.m2}분)`}
+                          >
+                            {formatCompactMinutes(mo.m2)}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* 3. 독서 기록 피드 (삭제 방지 & 가독성 높은 피드) */}
