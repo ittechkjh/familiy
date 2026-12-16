@@ -1824,8 +1824,17 @@
 
       const [selectedWeekOffset, setSelectedWeekOffset] = useState(0);
       const [chartPeriodMode, setChartPeriodMode] = useState('daily'); // 'daily' | 'weekly' | 'monthly'
-      const [selectedWeeklyPageOffset, setSelectedWeeklyPageOffset] = useState(0); // 주별 그래프 6주 단위 오프셋
-      const [selectedYearOffset, setSelectedYearOffset] = useState(0); // 월별 그래프 연도 단위 오프셋
+      const [dailyRangeType, setDailyRangeType] = useState('14'); // '7' | '14' | '30' | 'custom'
+      const [customStartDate, setCustomStartDate] = useState(() => {
+        const d = new Date();
+        d.setDate(d.getDate() - 13);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      });
+      const [customEndDate, setCustomEndDate] = useState(() => getTodayString());
+      const [weeklyRangeCount, setWeeklyRangeCount] = useState(12); // 6 | 12 | 24
+      const [selectedWeeklyPageOffset, setSelectedWeeklyPageOffset] = useState(0); // 주별 그래프 페이지 오프셋
+      const [monthlyRangeCount, setMonthlyRangeCount] = useState(12); // 6 | 12 | 24
+      const [selectedYearOffset, setSelectedYearOffset] = useState(0); // 월별 그래프 연도/페이지 오프셋
       const [isLevelGuideOpen, setIsLevelGuideOpen] = useState(false);
       const [isBookshelfOpen, setIsBookshelfOpen] = useState(false);
       const [bookshelfFilter, setBookshelfFilter] = useState('all');
@@ -1929,7 +1938,95 @@
       const child1 = kidStats.find(k => k.id === 'child1') || kidStats[0];
       const child2 = kidStats.find(k => k.id === 'child2') || kidStats[1];
 
-      // 주별 독서 시간 그래프 데이터 (6주 단위, 월~일 기준)
+      // 일별 독서 시간 그래프 데이터 (7일 / 14일 / 30일 / 사용자 직접 설정)
+      const dailyChartData = useMemo(() => {
+        const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+        const todayStr = getTodayString();
+        const dayMap1 = {};
+        const dayMap2 = {};
+        readingLogs.forEach(l => {
+          if (!l.date) return;
+          const mins = Number(l.minutes) || 0;
+          if (l.childId === 'child1') dayMap1[l.date] = (dayMap1[l.date] || 0) + mins;
+          else if (l.childId === 'child2') dayMap2[l.date] = (dayMap2[l.date] || 0) + mins;
+        });
+
+        let startDateObj;
+        let endDateObj;
+
+        if (dailyRangeType === 'custom' && customStartDate && customEndDate) {
+          const sp = customStartDate.split('-').map(Number);
+          const ep = customEndDate.split('-').map(Number);
+          const s = new Date(sp[0], sp[1] - 1, sp[2]);
+          const e = new Date(ep[0], ep[1] - 1, ep[2]);
+          if (s <= e) {
+            startDateObj = s;
+            endDateObj = e;
+          } else {
+            startDateObj = e;
+            endDateObj = s;
+          }
+          // 최대 60일 제한 (렌더링 보호)
+          const diffDays = Math.round((endDateObj - startDateObj) / 86400000) + 1;
+          if (diffDays > 60) {
+            startDateObj = new Date(endDateObj.getFullYear(), endDateObj.getMonth(), endDateObj.getDate() - 59);
+          }
+        } else if (dailyRangeType === '7') {
+          const sp = weekDays[0].dateStr.split('-').map(Number);
+          const ep = weekDays[6].dateStr.split('-').map(Number);
+          startDateObj = new Date(sp[0], sp[1] - 1, sp[2]);
+          endDateObj = new Date(ep[0], ep[1] - 1, ep[2]);
+        } else {
+          const count = Number(dailyRangeType) || 14;
+          const now = new Date();
+          endDateObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (selectedWeekOffset * count));
+          startDateObj = new Date(endDateObj.getFullYear(), endDateObj.getMonth(), endDateObj.getDate() - (count - 1));
+        }
+
+        const days = [];
+        let total1 = 0;
+        let total2 = 0;
+        const cur = new Date(startDateObj.getFullYear(), startDateObj.getMonth(), startDateObj.getDate());
+        let prevMonth = -1;
+        while (cur <= endDateObj) {
+          const y = cur.getFullYear();
+          const m = cur.getMonth() + 1;
+          const d = cur.getDate();
+          const dateStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const dayName = dayNames[cur.getDay()];
+          const m1 = dayMap1[dateStr] || 0;
+          const m2 = dayMap2[dateStr] || 0;
+          total1 += m1;
+          total2 += m2;
+          const showMonth = prevMonth !== m;
+          prevMonth = m;
+          days.push({
+            dateStr,
+            dayName,
+            dayNum: d,
+            shortDate: showMonth ? `${m}/${d}` : String(d),
+            isToday: dateStr === todayStr,
+            m1,
+            m2
+          });
+          cur.setDate(cur.getDate() + 1);
+        }
+
+        const first = days[0];
+        const last = days[days.length - 1];
+        return {
+          days,
+          total1,
+          total2,
+          formatted1: formatMinutesToHours(total1),
+          formatted2: formatMinutesToHours(total2),
+          rangeLabel: first && last
+            ? `${first.dateStr.slice(5)} (${first.dayName}) ~ ${last.dateStr.slice(5)} (${last.dayName})`
+            : ''
+        };
+      }, [readingLogs, dailyRangeType, customStartDate, customEndDate, selectedWeekOffset, weekDays]);
+
+      // 주별 독서 시간 그래프 데이터 (6주 / 12주 / 24주 단위, 월~일 기준)
       const weeklyChartData = useMemo(() => {
         const now = new Date();
         const todayDay = now.getDay();
@@ -1937,7 +2034,6 @@
         const currentWeekMon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToCurrentMon);
         const currentWeekKey = `${currentWeekMon.getFullYear()}-${String(currentWeekMon.getMonth() + 1).padStart(2, '0')}-${String(currentWeekMon.getDate()).padStart(2, '0')}`;
 
-        // 주차별 집계 맵 (child1, child2)
         const weekMap1 = {};
         const weekMap2 = {};
         readingLogs.forEach(l => {
@@ -1958,9 +2054,9 @@
         let total1 = 0;
         let total2 = 0;
         let maxMinutes = 60;
-        // selectedWeeklyPageOffset=0 이면 [5주전, 4주전, 3주전, 2주전, 1주전, 이번주]
-        for (let i = 5; i >= 0; i--) {
-          const offsetWeeks = (selectedWeeklyPageOffset * 6) - i;
+        const count = weeklyRangeCount || 12;
+        for (let i = count - 1; i >= 0; i--) {
+          const offsetWeeks = (selectedWeeklyPageOffset * count) - i;
           const mon = new Date(currentWeekMon.getFullYear(), currentWeekMon.getMonth(), currentWeekMon.getDate() + (offsetWeeks * 7));
           const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
           const wKey = `${mon.getFullYear()}-${String(mon.getMonth() + 1).padStart(2, '0')}-${String(mon.getDate()).padStart(2, '0')}`;
@@ -1982,6 +2078,7 @@
         }
         return {
           weeks,
+          count,
           total1,
           total2,
           formatted1: formatMinutesToHours(total1),
@@ -1989,12 +2086,11 @@
           maxMinutes,
           rangeLabel: `${weeks[0].startLabel} ~ ${weeks[weeks.length - 1].endLabel}`
         };
-      }, [readingLogs, selectedWeeklyPageOffset]);
+      }, [readingLogs, selectedWeeklyPageOffset, weeklyRangeCount]);
 
-      // 월별 독서 시간 그래프 데이터 (연도 기준 1월~12월)
+      // 월별 독서 시간 그래프 데이터 (6개월 / 12개월 / 24개월)
       const monthlyChartData = useMemo(() => {
         const now = new Date();
-        const targetYear = now.getFullYear() + selectedYearOffset;
         const currentYear = now.getFullYear();
         const currentMonth = now.getMonth() + 1;
 
@@ -2003,42 +2099,94 @@
         readingLogs.forEach(l => {
           if (!l.date) return;
           const parts = l.date.split('-').map(Number);
-          if (parts.length !== 3 || parts[0] !== targetYear) return;
-          const m = parts[1];
+          if (parts.length !== 3) return;
+          const ymKey = `${parts[0]}-${String(parts[1]).padStart(2, '0')}`;
           const mins = Number(l.minutes) || 0;
-          if (l.childId === 'child1') monthMap1[m] = (monthMap1[m] || 0) + mins;
-          else if (l.childId === 'child2') monthMap2[m] = (monthMap2[m] || 0) + mins;
+          if (l.childId === 'child1') monthMap1[ymKey] = (monthMap1[ymKey] || 0) + mins;
+          else if (l.childId === 'child2') monthMap2[ymKey] = (monthMap2[ymKey] || 0) + mins;
         });
 
         const months = [];
         let total1 = 0;
         let total2 = 0;
         let maxMinutes = 60;
-        for (let m = 1; m <= 12; m++) {
-          const m1 = monthMap1[m] || 0;
-          const m2 = monthMap2[m] || 0;
-          total1 += m1;
-          total2 += m2;
-          if (m1 > maxMinutes) maxMinutes = m1;
-          if (m2 > maxMinutes) maxMinutes = m2;
-          months.push({
-            month: m,
-            label: `${m}월`,
-            isCurrent: targetYear === currentYear && m === currentMonth,
-            m1,
-            m2
-          });
+        const count = monthlyRangeCount || 12;
+
+        if (count === 12) {
+          const targetYear = currentYear + selectedYearOffset;
+          for (let m = 1; m <= 12; m++) {
+            const ymKey = `${targetYear}-${String(m).padStart(2, '0')}`;
+            const m1 = monthMap1[ymKey] || 0;
+            const m2 = monthMap2[ymKey] || 0;
+            total1 += m1;
+            total2 += m2;
+            if (m1 > maxMinutes) maxMinutes = m1;
+            if (m2 > maxMinutes) maxMinutes = m2;
+            months.push({
+              key: ymKey,
+              year: targetYear,
+              month: m,
+              label: `${m}월`,
+              subLabel: '',
+              isCurrent: targetYear === currentYear && m === currentMonth,
+              m1,
+              m2
+            });
+          }
+          return {
+            year: targetYear,
+            count,
+            months,
+            total1,
+            total2,
+            formatted1: formatMinutesToHours(total1),
+            formatted2: formatMinutesToHours(total2),
+            maxMinutes,
+            rangeLabel: `${targetYear}년 (1월 ~ 12월)`
+          };
+        } else {
+          // 6개월 또는 24개월: 현재 월을 끝으로 이동
+          const endMonthTotal = (currentYear * 12 + (currentMonth - 1)) + (selectedYearOffset * count);
+          let prevYear = -1;
+          for (let i = count - 1; i >= 0; i--) {
+            const idxVal = endMonthTotal - i;
+            const y = Math.floor(idxVal / 12);
+            const m = (idxVal % 12) + 1;
+            const ymKey = `${y}-${String(m).padStart(2, '0')}`;
+            const m1 = monthMap1[ymKey] || 0;
+            const m2 = monthMap2[ymKey] || 0;
+            total1 += m1;
+            total2 += m2;
+            if (m1 > maxMinutes) maxMinutes = m1;
+            if (m2 > maxMinutes) maxMinutes = m2;
+            const showYear = prevYear !== y;
+            prevYear = y;
+            months.push({
+              key: ymKey,
+              year: y,
+              month: m,
+              label: `${m}월`,
+              subLabel: showYear ? `${String(y).slice(2)}년` : '',
+              isCurrent: y === currentYear && m === currentMonth,
+              m1,
+              m2
+            });
+          }
+          const first = months[0];
+          const last = months[months.length - 1];
+          return {
+            year: last.year,
+            count,
+            months,
+            total1,
+            total2,
+            formatted1: formatMinutesToHours(total1),
+            formatted2: formatMinutesToHours(total2),
+            maxMinutes,
+            rangeLabel: `${first.year}.${String(first.month).padStart(2, '0')} ~ ${last.year}.${String(last.month).padStart(2, '0')} (${count}개월)`
+          };
         }
-        return {
-          year: targetYear,
-          months,
-          total1,
-          total2,
-          formatted1: formatMinutesToHours(total1),
-          formatted2: formatMinutesToHours(total2),
-          maxMinutes
-        };
-      }, [readingLogs, selectedYearOffset]);
+      }, [readingLogs, selectedYearOffset, monthlyRangeCount]);
 
       // 짧은 시간 표기 헬퍼 (주별/월별 막대 하단용)
       const formatCompactMinutes = (mins) => {
@@ -2603,175 +2751,286 @@
               </div>
             </div>
 
-            {/* 기간 네비게이션 & 주원·주아 기간 합계 독서 시간 배지 */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-white/10">
-              {/* 모드별 기간 날짜 네비게이션 */}
-              {chartPeriodMode === 'daily' && (
-                <div className="flex items-center justify-between sm:justify-start space-x-2 w-full lg:w-auto">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedWeekOffset(prev => prev - 1)}
-                    className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition active:scale-90"
-                    title="이전 주간"
-                  >
-                    ◀ 이전 주
-                  </button>
-                  <span className="text-xs sm:text-sm font-extrabold text-white text-center">
-                    📅 {weekDays[0].dateStr.slice(5)} ({weekDays[0].dayName}) ~ {weekDays[6].dateStr.slice(5)} ({weekDays[6].dayName})
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedWeekOffset(prev => prev + 1)}
-                    className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition active:scale-90"
-                    title="다음 주간"
-                  >
-                    다음 주 ▶
-                  </button>
-                  {selectedWeekOffset !== 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedWeekOffset(0)}
-                      className="px-2 py-1 bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 text-[11px] font-bold rounded-lg border border-amber-400/30 transition shrink-0"
-                    >
-                      이번 주로 ↩
-                    </button>
+            {/* 기간 네비게이션 + X축 기간 설정 + 주원·주아 기간 합계 독서 시간 배지 */}
+            <div className="space-y-2.5 pb-3 border-b border-white/10">
+              {/* X축 표시 기간 선택 바 */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-bold text-slate-400">표시 기간:</span>
+                  {chartPeriodMode === 'daily' && (
+                    <>
+                      {[
+                        { id: '7', label: '7일' },
+                        { id: '14', label: '14일' },
+                        { id: '30', label: '30일' },
+                        { id: 'custom', label: '직접 설정' }
+                      ].map(opt => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setDailyRangeType(opt.id);
+                            setSelectedWeekOffset(0);
+                          }}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${
+                            dailyRangeType === opt.id
+                              ? 'bg-indigo-500 text-white shadow-xs'
+                              : 'bg-white/10 text-slate-300 hover:bg-white/20 hover:text-white'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </>
+                  )}
+                  {chartPeriodMode === 'weekly' && (
+                    <>
+                      {[
+                        { val: 6, label: '6주' },
+                        { val: 12, label: '12주 (3개월)' },
+                        { val: 24, label: '24주 (6개월)' }
+                      ].map(opt => (
+                        <button
+                          key={opt.val}
+                          type="button"
+                          onClick={() => {
+                            setWeeklyRangeCount(opt.val);
+                            setSelectedWeeklyPageOffset(0);
+                          }}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${
+                            weeklyRangeCount === opt.val
+                              ? 'bg-indigo-500 text-white shadow-xs'
+                              : 'bg-white/10 text-slate-300 hover:bg-white/20 hover:text-white'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </>
+                  )}
+                  {chartPeriodMode === 'monthly' && (
+                    <>
+                      {[
+                        { val: 6, label: '6개월' },
+                        { val: 12, label: '12개월 (1년)' },
+                        { val: 24, label: '24개월 (2년)' }
+                      ].map(opt => (
+                        <button
+                          key={opt.val}
+                          type="button"
+                          onClick={() => {
+                            setMonthlyRangeCount(opt.val);
+                            setSelectedYearOffset(0);
+                          }}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${
+                            monthlyRangeCount === opt.val
+                              ? 'bg-indigo-500 text-white shadow-xs'
+                              : 'bg-white/10 text-slate-300 hover:bg-white/20 hover:text-white'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </>
                   )}
                 </div>
-              )}
 
-              {chartPeriodMode === 'weekly' && (
-                <div className="flex items-center justify-between sm:justify-start space-x-2 w-full lg:w-auto">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedWeeklyPageOffset(prev => prev - 1)}
-                    className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition active:scale-90"
-                    title="이전 6주"
-                  >
-                    ◀ 이전 6주
-                  </button>
-                  <span className="text-xs sm:text-sm font-extrabold text-white text-center">
-                    📆 {weeklyChartData.rangeLabel} (6주간)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedWeeklyPageOffset(prev => prev + 1)}
-                    className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition active:scale-90"
-                    title="다음 6주"
-                  >
-                    다음 6주 ▶
-                  </button>
-                  {selectedWeeklyPageOffset !== 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedWeeklyPageOffset(0)}
-                      className="px-2 py-1 bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 text-[11px] font-bold rounded-lg border border-amber-400/30 transition shrink-0"
-                    >
-                      최근으로 ↩
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {chartPeriodMode === 'monthly' && (
-                <div className="flex items-center justify-between sm:justify-start space-x-2 w-full lg:w-auto">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedYearOffset(prev => prev - 1)}
-                    className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition active:scale-90"
-                    title="이전 연도"
-                  >
-                    ◀ {monthlyChartData.year - 1}년
-                  </button>
-                  <span className="text-xs sm:text-sm font-extrabold text-white text-center">
-                    🗓️ {monthlyChartData.year}년 (1월 ~ 12월)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedYearOffset(prev => prev + 1)}
-                    className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition active:scale-90"
-                    title="다음 연도"
-                  >
-                    {monthlyChartData.year + 1}년 ▶
-                  </button>
-                  {selectedYearOffset !== 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedYearOffset(0)}
-                      className="px-2 py-1 bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 text-[11px] font-bold rounded-lg border border-amber-400/30 transition shrink-0"
-                    >
-                      올해로 ↩
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {/* 주원·주아 기간 합계 독서 배지 */}
-              {(() => {
-                const summary1Formatted = chartPeriodMode === 'daily'
-                  ? child1.weekFormatted
-                  : chartPeriodMode === 'weekly'
-                  ? weeklyChartData.formatted1
-                  : monthlyChartData.formatted1;
-                const summary1Minutes = chartPeriodMode === 'daily'
-                  ? child1.weekMinutes
-                  : chartPeriodMode === 'weekly'
-                  ? weeklyChartData.total1
-                  : monthlyChartData.total1;
-                const summary2Formatted = chartPeriodMode === 'daily'
-                  ? child2.weekFormatted
-                  : chartPeriodMode === 'weekly'
-                  ? weeklyChartData.formatted2
-                  : monthlyChartData.formatted2;
-                const summary2Minutes = chartPeriodMode === 'daily'
-                  ? child2.weekMinutes
-                  : chartPeriodMode === 'weekly'
-                  ? weeklyChartData.total2
-                  : monthlyChartData.total2;
-
-                return (
-                  <div className="grid grid-cols-2 gap-2 w-full lg:w-auto">
-                    <div className="flex items-center justify-between bg-indigo-950/70 border border-indigo-400/40 rounded-xl px-3 py-2 shadow-sm">
-                      <div className="flex items-center space-x-1.5">
-                        <span className="text-base sm:text-lg">👦</span>
-                        <span className="text-xs sm:text-sm font-black text-indigo-200">주원</span>
-                      </div>
-                      <div className="flex items-baseline space-x-1 pl-2">
-                        <span className="text-sm sm:text-base font-black text-white tracking-tight">{summary1Formatted}</span>
-                        <span className="text-[11px] sm:text-xs text-indigo-300 font-bold">({summary1Minutes}분)</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between bg-rose-950/70 border border-rose-400/40 rounded-xl px-3 py-2 shadow-sm">
-                      <div className="flex items-center space-x-1.5">
-                        <span className="text-base sm:text-lg">👧</span>
-                        <span className="text-xs sm:text-sm font-black text-rose-200">주아</span>
-                      </div>
-                      <div className="flex items-baseline space-x-1 pl-2">
-                        <span className="text-sm sm:text-base font-black text-white tracking-tight">{summary2Formatted}</span>
-                        <span className="text-[11px] sm:text-xs text-rose-300 font-bold">({summary2Minutes}분)</span>
-                      </div>
-                    </div>
+                {/* 일별 직접 설정 날짜 선택기 */}
+                {chartPeriodMode === 'daily' && dailyRangeType === 'custom' && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                    <input
+                      type="date"
+                      value={customStartDate}
+                      onChange={(e) => setCustomStartDate(e.target.value)}
+                      className="px-2 py-1 rounded-lg bg-black/40 border border-white/20 text-white text-xs font-bold focus:outline-none focus:border-amber-400"
+                    />
+                    <span className="text-slate-400 font-bold">~</span>
+                    <input
+                      type="date"
+                      value={customEndDate}
+                      onChange={(e) => setCustomEndDate(e.target.value)}
+                      className="px-2 py-1 rounded-lg bg-black/40 border border-white/20 text-white text-xs font-bold focus:outline-none focus:border-amber-400"
+                    />
+                    <span className="text-[10px] text-slate-400">(최대 60일)</span>
                   </div>
-                );
-              })()}
+                )}
+              </div>
+
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                {/* 모드별 기간 날짜 네비게이션 */}
+                {chartPeriodMode === 'daily' && dailyRangeType !== 'custom' && (
+                  <div className="flex items-center justify-between sm:justify-start space-x-2 w-full lg:w-auto">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedWeekOffset(prev => prev - 1)}
+                      className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition active:scale-90"
+                      title={`이전 ${dailyRangeType}일`}
+                    >
+                      ◀ 이전 {dailyRangeType}일
+                    </button>
+                    <span className="text-xs sm:text-sm font-extrabold text-white text-center">
+                      📅 {dailyChartData.rangeLabel}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedWeekOffset(prev => prev + 1)}
+                      className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition active:scale-90"
+                      title={`다음 ${dailyRangeType}일`}
+                    >
+                      다음 {dailyRangeType}일 ▶
+                    </button>
+                    {selectedWeekOffset !== 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedWeekOffset(0)}
+                        className="px-2 py-1 bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 text-[11px] font-bold rounded-lg border border-amber-400/30 transition shrink-0"
+                      >
+                        최근으로 ↩
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {chartPeriodMode === 'daily' && dailyRangeType === 'custom' && (
+                  <div className="text-xs sm:text-sm font-extrabold text-amber-200">
+                    📅 선택 기간: {dailyChartData.rangeLabel} ({dailyChartData.days.length}일간)
+                  </div>
+                )}
+
+                {chartPeriodMode === 'weekly' && (
+                  <div className="flex items-center justify-between sm:justify-start space-x-2 w-full lg:w-auto">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedWeeklyPageOffset(prev => prev - 1)}
+                      className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition active:scale-90"
+                      title={`이전 ${weeklyChartData.count}주`}
+                    >
+                      ◀ 이전 {weeklyChartData.count}주
+                    </button>
+                    <span className="text-xs sm:text-sm font-extrabold text-white text-center">
+                      📆 {weeklyChartData.rangeLabel} ({weeklyChartData.count}주간)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedWeeklyPageOffset(prev => prev + 1)}
+                      className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition active:scale-90"
+                      title={`다음 ${weeklyChartData.count}주`}
+                    >
+                      다음 {weeklyChartData.count}주 ▶
+                    </button>
+                    {selectedWeeklyPageOffset !== 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedWeeklyPageOffset(0)}
+                        className="px-2 py-1 bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 text-[11px] font-bold rounded-lg border border-amber-400/30 transition shrink-0"
+                      >
+                        최근으로 ↩
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {chartPeriodMode === 'monthly' && (
+                  <div className="flex items-center justify-between sm:justify-start space-x-2 w-full lg:w-auto">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedYearOffset(prev => prev - 1)}
+                      className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition active:scale-90"
+                      title="이전 기간"
+                    >
+                      {monthlyChartData.count === 12 ? `◀ ${monthlyChartData.year - 1}년` : `◀ 이전 ${monthlyChartData.count}개월`}
+                    </button>
+                    <span className="text-xs sm:text-sm font-extrabold text-white text-center">
+                      🗓️ {monthlyChartData.rangeLabel}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedYearOffset(prev => prev + 1)}
+                      className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition active:scale-90"
+                      title="다음 기간"
+                    >
+                      {monthlyChartData.count === 12 ? `${monthlyChartData.year + 1}년 ▶` : `다음 ${monthlyChartData.count}개월 ▶`}
+                    </button>
+                    {selectedYearOffset !== 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedYearOffset(0)}
+                        className="px-2 py-1 bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 text-[11px] font-bold rounded-lg border border-amber-400/30 transition shrink-0"
+                      >
+                        {monthlyChartData.count === 12 ? '올해로 ↩' : '최근으로 ↩'}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* 주원·주아 기간 합계 독서 배지 */}
+                {(() => {
+                  const summary1Formatted = chartPeriodMode === 'daily'
+                    ? dailyChartData.formatted1
+                    : chartPeriodMode === 'weekly'
+                    ? weeklyChartData.formatted1
+                    : monthlyChartData.formatted1;
+                  const summary1Minutes = chartPeriodMode === 'daily'
+                    ? dailyChartData.total1
+                    : chartPeriodMode === 'weekly'
+                    ? weeklyChartData.total1
+                    : monthlyChartData.total1;
+                  const summary2Formatted = chartPeriodMode === 'daily'
+                    ? dailyChartData.formatted2
+                    : chartPeriodMode === 'weekly'
+                    ? weeklyChartData.formatted2
+                    : monthlyChartData.formatted2;
+                  const summary2Minutes = chartPeriodMode === 'daily'
+                    ? dailyChartData.total2
+                    : chartPeriodMode === 'weekly'
+                    ? weeklyChartData.total2
+                    : monthlyChartData.total2;
+
+                  return (
+                    <div className="grid grid-cols-2 gap-2 w-full lg:w-auto">
+                      <div className="flex items-center justify-between bg-indigo-950/70 border border-indigo-400/40 rounded-xl px-3 py-2 shadow-sm">
+                        <div className="flex items-center space-x-1.5">
+                          <span className="text-base sm:text-lg">👦</span>
+                          <span className="text-xs sm:text-sm font-black text-indigo-200">주원</span>
+                        </div>
+                        <div className="flex items-baseline space-x-1 pl-2">
+                          <span className="text-sm sm:text-base font-black text-white tracking-tight">{summary1Formatted}</span>
+                          <span className="text-[11px] sm:text-xs text-indigo-300 font-bold">({summary1Minutes}분)</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between bg-rose-950/70 border border-rose-400/40 rounded-xl px-3 py-2 shadow-sm">
+                        <div className="flex items-center space-x-1.5">
+                          <span className="text-base sm:text-lg">👧</span>
+                          <span className="text-xs sm:text-sm font-black text-rose-200">주아</span>
+                        </div>
+                        <div className="flex items-baseline space-x-1 pl-2">
+                          <span className="text-sm sm:text-base font-black text-white tracking-tight">{summary2Formatted}</span>
+                          <span className="text-[11px] sm:text-xs text-rose-300 font-bold">({summary2Minutes}분)</span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
             </div>
 
             {/* 일별 / 주별 / 월별 막대 + 합계 추세선 콤보 차트 */}
             {(() => {
               const chartTitle = chartPeriodMode === 'daily'
-                ? '일별 독서 시간 & 합계 추세 (주원 & 주아)'
+                ? `일별 독서 시간 & 합계 추세 (${dailyChartData.days.length}일간)`
                 : chartPeriodMode === 'weekly'
-                ? '주별 독서 시간 & 합계 추세 (최근 6주 비교)'
-                : `${monthlyChartData.year}년 월별 독서 시간 & 합계 추세 (1월 ~ 12월)`;
+                ? `주별 독서 시간 & 합계 추세 (최근 ${weeklyChartData.count}주 비교)`
+                : `월별 독서 시간 & 합계 추세 (${monthlyChartData.rangeLabel})`;
 
               const chartItems = chartPeriodMode === 'daily'
-                ? weekDays.map(day => ({
+                ? dailyChartData.days.map(day => ({
                     key: day.dateStr,
                     label: day.dayName,
-                    subLabel: String(day.dayNum),
+                    subLabel: dailyChartData.days.length > 7 ? day.shortDate : String(day.dayNum),
                     isCurrent: day.isToday,
-                    m1: child1.dailyMap[day.dateStr] || 0,
-                    m2: child2.dailyMap[day.dateStr] || 0,
+                    m1: day.m1,
+                    m2: day.m2,
                     tooltipTitle: `${day.dateStr} (${day.dayName})`
                   }))
                 : chartPeriodMode === 'weekly'
@@ -2785,13 +3044,13 @@
                     tooltipTitle: wk.fullRange
                   }))
                 : monthlyChartData.months.map(mo => ({
-                    key: String(mo.month),
+                    key: mo.key,
                     label: mo.label,
-                    subLabel: '',
+                    subLabel: mo.subLabel,
                     isCurrent: mo.isCurrent,
                     m1: mo.m1,
                     m2: mo.m2,
-                    tooltipTitle: `${monthlyChartData.year}년 ${mo.label}`
+                    tooltipTitle: `${mo.year}년 ${mo.label}`
                   }));
 
               const formatValue = (mins) => chartPeriodMode === 'daily'
@@ -2804,16 +3063,16 @@
               const nonZeroTotals = totals.filter(v => v > 0);
               const minNonZeroTotal = nonZeroTotals.length >= 2 ? Math.min(...nonZeroTotals) : -1;
 
-              const isMonthly = chartPeriodMode === 'monthly';
-              const colW = isMonthly ? 62 : (chartPeriodMode === 'weekly' ? 108 : 96);
+              const isCompact = chartItems.length > 10;
+              const colW = chartItems.length <= 7 ? 96 : (chartItems.length <= 14 ? 64 : 54);
               const svgW = colW * chartItems.length;
               const padTop = 44;
               const plotH = 140;
               const baseY = padTop + plotH;
               const svgH = baseY + 34;
-              const barW = isMonthly ? 14 : 20;
-              const barGap = isMonthly ? 3 : 4;
-              const minContainerWidth = isMonthly ? 'min-w-[680px]' : 'min-w-[460px]';
+              const barW = isCompact ? 13 : 20;
+              const barGap = isCompact ? 3 : 4;
+              const minPxWidth = Math.max(460, chartItems.length * (chartItems.length > 14 ? 50 : 58));
 
               const linePoints = chartItems.map((it, idx) => {
                 const cx = idx * colW + colW / 2;
@@ -2829,13 +3088,16 @@
                       <span>📊</span>
                       <span className="text-xs sm:text-xs">{chartTitle}</span>
                     </span>
-                    {isMonthly && (
-                      <span className="text-[10px] text-slate-400 sm:hidden">← 좌우 스크롤 →</span>
+                    {chartItems.length > 8 && (
+                      <span className="text-[10px] text-slate-400">← 좌우 스크롤 →</span>
                     )}
                   </div>
 
                   <div className="overflow-x-auto pb-1">
-                    <div className={`${minContainerWidth} bg-white/5 border border-white/10 rounded-xl p-2 sm:p-3 space-y-2`}>
+                    <div
+                      className="bg-white/5 border border-white/10 rounded-xl p-2 sm:p-3 space-y-2"
+                      style={{ minWidth: `${minPxWidth}px` }}
+                    >
                       {/* SVG 막대 + 합계 추세선 차트 */}
                       <svg
                         viewBox={`0 0 ${svgW} ${svgH}`}
@@ -2927,7 +3189,7 @@
                                 y={baseY + 15}
                                 textAnchor="middle"
                                 fill={it.isCurrent ? '#fcd34d' : '#cbd5e1'}
-                                fontSize={isMonthly ? '11' : '12'}
+                                fontSize={isCompact ? '10' : '12'}
                                 fontWeight="800"
                               >
                                 {it.label}
@@ -3021,7 +3283,7 @@
                                   y={Math.max(24, ty - 10)}
                                   textAnchor="middle"
                                   fill={isBest ? '#fef08a' : '#fef3c7'}
-                                  fontSize={isMonthly ? '10' : '11'}
+                                  fontSize={isCompact ? '9.5' : '11'}
                                   fontWeight="900"
                                 >
                                   {formatValue(total)}
