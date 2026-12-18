@@ -128,11 +128,27 @@ class SetupActivity : AppCompatActivity() {
         }
         btnLocation = Button(this).apply {
             setOnClickListener {
-                val perms = mutableListOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                )
-                ActivityCompat.requestPermissions(this@SetupActivity, perms.toTypedArray(), 102)
+                if (!LocationHelper.hasLocationPermission(this@SetupActivity)) {
+                    val perms = arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    )
+                    ActivityCompat.requestPermissions(this@SetupActivity, perms, 102)
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !LocationHelper.hasBackgroundLocationPermission(this@SetupActivity)) {
+                    Toast.makeText(this@SetupActivity, "위치 권한을 [항상 허용]으로 선택해 주세요!", Toast.LENGTH_LONG).show()
+                    ActivityCompat.requestPermissions(
+                        this@SetupActivity,
+                        arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION),
+                        103
+                    )
+                } else {
+                    startActivity(
+                        Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:$packageName")
+                        )
+                    )
+                }
             }
         }
 
@@ -197,12 +213,17 @@ class SetupActivity : AppCompatActivity() {
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         } else true
         val hasLoc = LocationHelper.hasLocationPermission(this)
+        val hasBgLoc = LocationHelper.hasBackgroundLocationPermission(this)
 
         btnUsage.text = "${if (hasUsage) "✅" else "⚠️"} 1. 사용 정보 접근 권한 (앱 사용시간 측정)"
         btnOverlay.text = "${if (hasOverlay) "✅" else "⚠️"} 2. 다른 앱 위에 표시 권한 (시간초과 잠금)"
         btnBattery.text = "${if (hasBattery) "✅" else "⚠️"} 3. 배터리 절전 제외 (백그라운드 유지)"
         btnNotif.text = "${if (hasNotif) "✅" else "⚠️"} 4. 알림 권한 (지킴이 상태 표시)"
-        btnLocation.text = "${if (hasLoc) "✅" else "⚠️"} 5. 위치 권한 (부모님 위치 확인용)"
+        btnLocation.text = when {
+            hasLoc && hasBgLoc -> "✅ 5. 위치 권한 (항상 허용 완료)"
+            hasLoc -> "⚠️ 5. 위치 권한 (한 번 더 눌러 '항상 허용' 설정)"
+            else -> "⚠️ 5. 위치 권한 (위치 확인용 필수)"
+        }
 
         val cfg = Prefs.getControlConfig(this)
         val appLimitsCount = Prefs.getAppLimitsMap(this).size

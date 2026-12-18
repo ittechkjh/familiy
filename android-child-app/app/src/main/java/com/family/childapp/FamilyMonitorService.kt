@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -120,13 +121,28 @@ class FamilyMonitorService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
-        startForeground(NOTIF_ID, buildNotification("가족 안전 지킴이 실행 중"))
+        startSafeForeground("가족 안전 지킴이 실행 중")
         mainHandler.post(checkRunnable)
+    }
+
+    private fun startSafeForeground(text: String) {
+        val notif = buildNotification(text)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val type = if (LocationHelper.hasLocationPermission(this)) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            } else {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            }
+            startForeground(NOTIF_ID, notif, type)
+        } else {
+            startForeground(NOTIF_ID, notif)
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_SYNC_NOW) {
-            executor.execute { syncWithFirestore(forceMonthly = true) }
+            startSafeForeground("동기화 중...")
+            executor.execute { syncWithFirestore(forceMonthly = true, forceFreshLocation = true) }
         }
         return START_STICKY
     }
@@ -168,7 +184,7 @@ class FamilyMonitorService : Service() {
         }
     }
 
-    private fun syncWithFirestore(forceMonthly: Boolean = false) {
+    private fun syncWithFirestore(forceMonthly: Boolean = false, forceFreshLocation: Boolean = false) {
         val childId = Prefs.getChildId(this)
         if (childId.isBlank()) return
 
@@ -197,7 +213,7 @@ class FamilyMonitorService : Service() {
         val hasNewLocationRequest = cfg != null && cfg.locationRequestAt > lastHandledReq
         val needPeriodicFreshLoc = (System.currentTimeMillis() - lastFreshLocMs >= 300_000L)
 
-        val location = if (hasNewLocationRequest || needPeriodicFreshLoc) {
+        val location = if (forceFreshLocation || hasNewLocationRequest || needPeriodicFreshLoc) {
             lastFreshLocMs = System.currentTimeMillis()
             if (hasNewLocationRequest && cfg != null) {
                 Prefs.setLastHandledLocationReqAt(this, cfg.locationRequestAt)

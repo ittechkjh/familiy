@@ -10363,7 +10363,8 @@
           lastLocationAt: Number(remote.lastLocationAt) || 0,
           locationRequestAt: Number(remote.locationRequestAt) || 0,
           lastHeartbeatAt: Number(remote.lastHeartbeatAt) || 0,
-          deviceModel: remote.deviceModel || ''
+          deviceModel: remote.deviceModel || '',
+          appVersion: remote.appVersion || ''
         };
       };
 
@@ -10520,7 +10521,7 @@
                           <span className="text-base font-black text-slate-900">{kid.name} 폰</span>
                           {data.deviceModel && (
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                              {data.deviceModel}
+                              {data.deviceModel}{data.appVersion ? ` · v${data.appVersion}` : ''}
                             </span>
                           )}
                         </div>
@@ -10827,7 +10828,7 @@
                     <>
                       {/* 1. 자녀 현재 위치 정보 조회 카드 */}
                       {(() => {
-                        const isLocUpdating = data.locationRequestAt > 0 && data.locationRequestAt > data.lastLocationAt && (Date.now() - data.locationRequestAt < 60000);
+                        const isLocUpdating = data.locationRequestAt > 0 && data.locationRequestAt > data.lastLocationAt && (Date.now() - data.locationRequestAt < 25000);
                         return (
                       <div className="pt-3 border-t border-slate-100 space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -11276,7 +11277,7 @@
                 {KIDS_MEMBERS.map((kid) => {
                   const locData = getKidData(kid.id);
                   const hasLoc = locData.lastLat !== null && locData.lastLng !== null && !isNaN(locData.lastLat) && !isNaN(locData.lastLng);
-                  const isUpdating = locData.locationRequestAt > 0 && locData.locationRequestAt > locData.lastLocationAt && (Date.now() - locData.locationRequestAt < 60000);
+                  const isUpdating = locData.locationRequestAt > 0 && locData.locationRequestAt > locData.lastLocationAt && (Date.now() - locData.locationRequestAt < 25000);
                   const isMe = kid.id === currentMember?.id;
 
                   return (

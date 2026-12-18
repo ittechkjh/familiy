@@ -31,6 +31,14 @@ object LocationHelper {
         return fine || coarse
     }
 
+    fun hasBackgroundLocationPermission(ctx: Context): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
+        } else {
+            hasLocationPermission(ctx)
+        }
+    }
+
     @SuppressLint("MissingPermission")
     fun getBestLastLocation(ctx: Context): SimpleLocation? {
         if (!hasLocationPermission(ctx)) return null
@@ -78,11 +86,17 @@ object LocationHelper {
         }
 
         val providers = buildList {
+            // 실내에서도 빠르게 잡히는 NETWORK_PROVIDER를 우선 추가
+            if (try { lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) } catch (_: Exception) { false }) {
+                add(LocationManager.NETWORK_PROVIDER)
+            }
             if (try { lm.isProviderEnabled(LocationManager.GPS_PROVIDER) } catch (_: Exception) { false }) {
                 add(LocationManager.GPS_PROVIDER)
             }
-            if (try { lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) } catch (_: Exception) { false }) {
-                add(LocationManager.NETWORK_PROVIDER)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (try { lm.isProviderEnabled(LocationManager.FUSED_PROVIDER) } catch (_: Exception) { false }) {
+                    add(0, LocationManager.FUSED_PROVIDER)
+                }
             }
         }
 

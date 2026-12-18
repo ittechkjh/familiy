@@ -107,7 +107,7 @@ object FirestoreSync {
                 put("topAppsJson", JSONObject().put("stringValue", topAppsJson))
                 put("lastHeartbeatAt", JSONObject().put("integerValue", System.currentTimeMillis().toString()))
                 put("deviceModel", JSONObject().put("stringValue", "${Build.MANUFACTURER} ${Build.MODEL}".trim()))
-                put("appVersion", JSONObject().put("stringValue", "1.3.0"))
+                put("appVersion", JSONObject().put("stringValue", "1.4.0"))
             }
 
             if (monthlyDailyJson != null && monthlyTopAppsJson != null) {
