@@ -11256,6 +11256,113 @@
               );
             })}
           </div>
+
+          {/* 자녀 계정 전용: 주원·주아 남매 서로 위치 확인 & 위치 업데이트 요청 */}
+          {!isParent && (
+            <div className="bg-white rounded-3xl p-4 sm:p-5 border border-indigo-200/80 shadow-xs space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                <div className="flex items-center space-x-2">
+                  <span className="text-xl">📍</span>
+                  <h3 className="text-sm sm:text-base font-black text-slate-900">
+                    주원 · 주아 서로 위치 확인
+                  </h3>
+                </div>
+                <span className="text-[11px] font-semibold text-slate-500">
+                  [🔄 위치 업데이트]를 누르면 약 15초 내 최신 위치로 갱신돼요
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+                {KIDS_MEMBERS.map((kid) => {
+                  const locData = getKidData(kid.id);
+                  const hasLoc = locData.lastLat !== null && locData.lastLng !== null && !isNaN(locData.lastLat) && !isNaN(locData.lastLng);
+                  const isUpdating = locData.locationRequestAt > 0 && locData.locationRequestAt > locData.lastLocationAt && (Date.now() - locData.locationRequestAt < 60000);
+                  const isMe = kid.id === currentMember?.id;
+
+                  return (
+                    <div key={`sib_loc_${kid.id}`} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <div className="flex items-center space-x-1.5">
+                          <span className="text-xl">{kid.avatar}</span>
+                          <span className="text-xs sm:text-sm font-black text-slate-900">
+                            {kid.name}{isMe ? ' (나)' : ''}
+                          </span>
+                          <span className="text-[10px] font-semibold text-slate-400">
+                            {locData.lastLocationAt ? formatHeartbeat(locData.lastLocationAt) : '위치 대기 중'}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onUpdateControl(
+                            kid.id,
+                            { locationRequestAt: Date.now() },
+                            `📍 ${kid.name} 위치 업데이트를 요청했어요! (약 15초 내 갱신)`
+                          )}
+                          className={`px-2.5 py-1 rounded-xl text-[11px] font-black transition active:scale-95 border ${
+                            isUpdating
+                              ? 'bg-amber-50 text-amber-700 border-amber-300 animate-pulse'
+                              : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200'
+                          }`}
+                        >
+                          {isUpdating ? '⏳ 위치 측정 중...' : '🔄 위치 업데이트'}
+                        </button>
+                      </div>
+
+                      {hasLoc ? (
+                        <div className="space-y-2">
+                          <div className="rounded-2xl overflow-hidden border border-slate-200 h-44 bg-slate-100">
+                            <iframe
+                              title={`${kid.name} 위치 지도`}
+                              width="100%"
+                              height="100%"
+                              frameBorder="0"
+                              scrolling="no"
+                              src={`https://www.openstreetmap.org/export/embed.html?bbox=${locData.lastLng - 0.004}%2C${locData.lastLat - 0.003}%2C${locData.lastLng + 0.004}%2C${locData.lastLat + 0.003}&layer=mapnik&marker=${locData.lastLat}%2C${locData.lastLng}`}
+                            />
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                            <span className="text-slate-500 font-mono">
+                              {locData.lastLat.toFixed(5)}, {locData.lastLng.toFixed(5)}
+                            </span>
+                            <div className="flex items-center space-x-1.5">
+                              <a
+                                href={`https://map.kakao.com/link/map/${encodeURIComponent(kid.name + ' 위치')},${locData.lastLat},${locData.lastLng}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold transition"
+                              >
+                                🗺️ 카카오맵
+                              </a>
+                              <a
+                                href={`https://map.naver.com/v5/?c=${locData.lastLng},${locData.lastLat},16,0,0,0,dh`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-2.5 py-1 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-extrabold transition"
+                              >
+                                🗺️ 네이버지도
+                              </a>
+                              <a
+                                href={`https://www.google.com/maps?q=${locData.lastLat},${locData.lastLng}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-2.5 py-1 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-900 font-extrabold transition"
+                              >
+                                🗺️ 구글지도
+                              </a>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-center py-5 bg-white rounded-2xl border border-dashed border-slate-200 text-xs text-slate-400 font-semibold">
+                          아직 위치 정보가 없어요. [🔄 위치 업데이트] 버튼을 눌러보세요!
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </section>
       );
     }
@@ -14545,7 +14652,7 @@
                   mainTab === 'device' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
-                <span>{isParent ? '📱 자녀 폰 관리' : '📱 내 폰 사용시간'}</span>
+                <span>{isParent ? '📱 자녀 폰 관리' : '📱 내 폰 & 위치'}</span>
               </button>
               <button
                 type="button"
@@ -14991,7 +15098,9 @@
                 isParent={isParent}
                 currentMember={currentMember}
                 onUpdateControl={async (kidId, patch, toastMsg) => {
-                  if (!isParent) return;
+                  const patchKeys = Object.keys(patch || {});
+                  const isLocationRequestOnly = patchKeys.length > 0 && patchKeys.every(k => k === 'locationRequestAt');
+                  if (!isParent && !isLocationRequestOnly) return;
                   const payload = { ...patch, updatedAt: Date.now() };
                   setDeviceControls(prev => ({
                     ...prev,
