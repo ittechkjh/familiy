@@ -46,6 +46,15 @@ object FirestoreSync {
                 }
             }
 
+            fun getLong(key: String, def: Long): Long {
+                val obj = fields.optJSONObject(key) ?: return def
+                return when {
+                    obj.has("integerValue") -> obj.optString("integerValue").toLongOrNull() ?: def
+                    obj.has("doubleValue") -> obj.optDouble("doubleValue", def.toDouble()).toLong()
+                    else -> def
+                }
+            }
+
             fun getStr(key: String, def: String): String {
                 val obj = fields.optJSONObject(key) ?: return def
                 return if (obj.has("stringValue")) obj.optString("stringValue", def) else def
@@ -61,7 +70,8 @@ object FirestoreSync {
                 bedtimeEnd = getStr("bedtimeEnd", "07:00"),
                 lockMessage = getStr("lockMessage", "오늘 스마트폰 사용 시간이 끝났어요! 책 읽고 칭찬스티커 받자 📚"),
                 appLimitsJson = getStr("appLimitsJson", "{}"),
-                unlimitedAppsJson = getStr("unlimitedAppsJson", "[]")
+                unlimitedAppsJson = getStr("unlimitedAppsJson", "[]"),
+                locationRequestAt = getLong("locationRequestAt", 0L)
             )
         } catch (_: Exception) {
             null
@@ -97,7 +107,7 @@ object FirestoreSync {
                 put("topAppsJson", JSONObject().put("stringValue", topAppsJson))
                 put("lastHeartbeatAt", JSONObject().put("integerValue", System.currentTimeMillis().toString()))
                 put("deviceModel", JSONObject().put("stringValue", "${Build.MANUFACTURER} ${Build.MODEL}".trim()))
-                put("appVersion", JSONObject().put("stringValue", "1.2.0"))
+                put("appVersion", JSONObject().put("stringValue", "1.3.0"))
             }
 
             if (monthlyDailyJson != null && monthlyTopAppsJson != null) {

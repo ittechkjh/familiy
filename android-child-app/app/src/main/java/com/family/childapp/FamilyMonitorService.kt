@@ -107,6 +107,7 @@ class FamilyMonitorService : Service() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var lastSyncMs = 0L
     private var lastMonthlySyncMs = 0L
+    private var lastFreshLocMs = 0L
     private var lastLockLaunchMs = 0L
 
     private val checkRunnable = object : Runnable {
@@ -143,7 +144,7 @@ class FamilyMonitorService : Service() {
         if (childId.isBlank()) return
 
         val now = System.currentTimeMillis()
-        if (now - lastSyncMs >= 30_000L) {
+        if (now - lastSyncMs >= 15_000L) {
             lastSyncMs = now
             val needMonthly = (now - lastMonthlySyncMs >= 300_000L)
             syncWithFirestore(forceMonthly = needMonthly)
@@ -186,7 +187,25 @@ class FamilyMonitorService : Service() {
             lastMonthlySyncMs = System.currentTimeMillis()
         }
 
-        val location = LocationHelper.getBestLastLocation(this)
+        // 1. 먼저 부모 설정을 가져와 위치 새로고침 요청 여부를 즉시 확인
+        val cfg = FirestoreSync.fetchControlConfig(childId)
+        if (cfg != null) {
+            Prefs.saveControlConfig(this, cfg)
+        }
+
+        val lastHandledReq = Prefs.getLastHandledLocationReqAt(this)
+        val hasNewLocationRequest = cfg != null && cfg.locationRequestAt > lastHandledReq
+        val needPeriodicFreshLoc = (System.currentTimeMillis() - lastFreshLocMs >= 300_000L)
+
+        val location = if (hasNewLocationRequest || needPeriodicFreshLoc) {
+            lastFreshLocMs = System.currentTimeMillis()
+            if (hasNewLocationRequest && cfg != null) {
+                Prefs.setLastHandledLocationReqAt(this, cfg.locationRequestAt)
+            }
+            LocationHelper.fetchFreshLocation(this)
+        } else {
+            LocationHelper.getBestLastLocation(this)
+        }
 
         FirestoreSync.uploadUsageReport(
             childId = childId,
@@ -199,9 +218,7 @@ class FamilyMonitorService : Service() {
             location = location
         )
 
-        val cfg = FirestoreSync.fetchControlConfig(childId)
         if (cfg != null) {
-            Prefs.saveControlConfig(this, cfg)
             val todayBonus = if (cfg.bonusDate == Prefs.todayStr()) cfg.bonusMinutes else 0
             val limitText = if (cfg.dailyLimitMinutes > 0) " / 제한 ${cfg.dailyLimitMinutes + todayBonus}분" else ""
             val statusText = "${Prefs.getChildName(this)} 오늘 ${summary.totalMinutes}분 사용$limitText"

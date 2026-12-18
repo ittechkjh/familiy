@@ -10361,6 +10361,7 @@
           lastLat: remote.lastLat !== undefined ? Number(remote.lastLat) : null,
           lastLng: remote.lastLng !== undefined ? Number(remote.lastLng) : null,
           lastLocationAt: Number(remote.lastLocationAt) || 0,
+          locationRequestAt: Number(remote.locationRequestAt) || 0,
           lastHeartbeatAt: Number(remote.lastHeartbeatAt) || 0,
           deviceModel: remote.deviceModel || ''
         };
@@ -10825,15 +10826,35 @@
                   {isParent && (
                     <>
                       {/* 1. 자녀 현재 위치 정보 조회 카드 */}
+                      {(() => {
+                        const isLocUpdating = data.locationRequestAt > 0 && data.locationRequestAt > data.lastLocationAt && (Date.now() - data.locationRequestAt < 60000);
+                        return (
                       <div className="pt-3 border-t border-slate-100 space-y-2">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
                           <span className="text-xs font-extrabold text-slate-800 flex items-center space-x-1">
                             <span>📍</span>
                             <span>{kid.name} 현재 위치</span>
                           </span>
-                          <span className="text-[11px] font-semibold text-slate-400">
-                            {data.lastLocationAt ? formatHeartbeat(data.lastLocationAt) : '위치 대기 중'}
-                          </span>
+                          <div className="flex items-center space-x-2">
+                            <span className="text-[11px] font-semibold text-slate-400">
+                              {data.lastLocationAt ? formatHeartbeat(data.lastLocationAt) : '위치 대기 중'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => onUpdateControl(
+                                kid.id,
+                                { locationRequestAt: Date.now() },
+                                `📍 ${kid.name} 폰에 현재 위치 업데이트를 요청했습니다. (약 15초 내 갱신)`
+                              )}
+                              className={`px-2.5 py-1 rounded-xl text-[11px] font-black transition active:scale-95 border ${
+                                isLocUpdating
+                                  ? 'bg-amber-50 text-amber-700 border-amber-300 animate-pulse'
+                                  : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200'
+                              }`}
+                            >
+                              {isLocUpdating ? '⏳ 위치 측정 중...' : '🔄 위치 업데이트'}
+                            </button>
+                          </div>
                         </div>
                         {hasLocation ? (
                           <div className="space-y-2">
@@ -10881,10 +10902,12 @@
                           </div>
                         ) : (
                           <div className="text-center py-4 bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-400 font-semibold">
-                            자녀 폰에서 위치 권한을 허용하면 현재 위치가 지도에 표시됩니다.
+                            자녀 폰에서 위치 권한(항상 허용)을 켜고 상단의 [🔄 위치 업데이트] 버튼을 누르면 지도에 표시됩니다.
                           </div>
                         )}
                       </div>
+                        );
+                      })()}
 
                       {/* 2. 스마트폰 전체 설치 앱 관리 (허용 / 제한 / 무제한 3분류) */}
                       {(() => {

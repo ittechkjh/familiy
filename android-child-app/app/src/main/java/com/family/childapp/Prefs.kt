@@ -17,7 +17,8 @@ data class ParentControlConfig(
     val bedtimeEnd: String = "07:00",
     val lockMessage: String = "오늘 스마트폰 사용 시간이 끝났어요! 책 읽고 칭찬스티커 받자 📚",
     val appLimitsJson: String = "{}",
-    val unlimitedAppsJson: String = "[]"
+    val unlimitedAppsJson: String = "[]",
+    val locationRequestAt: Long = 0L
 )
 
 object Prefs {
@@ -59,6 +60,7 @@ object Prefs {
             .putString("cfg_lock_msg", cfg.lockMessage)
             .putString("cfg_app_limits", cfg.appLimitsJson)
             .putString("cfg_unlimited_apps", cfg.unlimitedAppsJson)
+            .putLong("cfg_loc_req_at", cfg.locationRequestAt)
             .putLong("cfg_last_sync", System.currentTimeMillis())
             .apply()
     }
@@ -76,8 +78,14 @@ object Prefs {
             lockMessage = p.getString("cfg_lock_msg", "오늘 스마트폰 사용 시간이 끝났어요! 책 읽고 칭찬스티커 받자 📚")
                 ?: "오늘 스마트폰 사용 시간이 끝났어요! 책 읽고 칭찬스티커 받자 📚",
             appLimitsJson = p.getString("cfg_app_limits", "{}") ?: "{}",
-            unlimitedAppsJson = p.getString("cfg_unlimited_apps", "[]") ?: "[]"
+            unlimitedAppsJson = p.getString("cfg_unlimited_apps", "[]") ?: "[]",
+            locationRequestAt = p.getLong("cfg_loc_req_at", 0L)
         )
+    }
+
+    fun getLastHandledLocationReqAt(ctx: Context): Long = sp(ctx).getLong("last_handled_loc_req_at", 0L)
+    fun setLastHandledLocationReqAt(ctx: Context, ts: Long) {
+        sp(ctx).edit().putLong("last_handled_loc_req_at", ts).apply()
     }
 
     // 앱별 제한 맵: -1 = 완전 차단, >0 = 일일 제한(분)
