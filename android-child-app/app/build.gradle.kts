@@ -11,8 +11,20 @@ android {
         applicationId = "com.family.childapp"
         minSdk = 26
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.5.0"
+        versionCode = 6
+        versionName = "1.5.1"
+    }
+
+    signingConfigs {
+        getByName("debug") {
+            val persistentKeystore = file("family-debug.keystore")
+            if (persistentKeystore.exists()) {
+                storeFile = persistentKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
     }
 
     buildTypes {

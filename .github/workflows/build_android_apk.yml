@@ -30,6 +30,27 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Restore or Create Persistent Signing Keystore
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release download signing-key -p family-debug.keystore -D android-child-app/app 2>/dev/null; then
+            echo "Restored existing persistent keystore."
+          else
+            echo "Generating new persistent keystore..."
+            keytool -genkeypair -v \
+              -keystore android-child-app/app/family-debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=FamilyChildApp,O=Family,C=KR"
+            gh release create signing-key android-child-app/app/family-debug.keystore \
+              --title "Persistent Android Signing Keystore" \
+              --notes "Consistent signing key so APK updates can overwrite without uninstalling." \
+              --prerelease
+          fi
+
       - name: Build Debug APK
         working-directory: android-child-app
         run: gradle assembleDebug --no-daemon

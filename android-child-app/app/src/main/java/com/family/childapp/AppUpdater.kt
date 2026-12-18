@@ -15,7 +15,7 @@ import java.util.concurrent.Executors
 
 object AppUpdater {
     const val APK_DOWNLOAD_URL = "https://github.com/ittechkjh/familiy/releases/latest/download/family-child-app.apk"
-    const val CURRENT_VERSION = "1.5.0"
+    const val CURRENT_VERSION = "1.5.1"
 
     private val executor = Executors.newSingleThreadExecutor()
 
