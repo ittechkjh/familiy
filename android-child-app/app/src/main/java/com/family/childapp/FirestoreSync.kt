@@ -59,7 +59,8 @@ object FirestoreSync {
                 bedtimeEnabled = getBool("bedtimeEnabled", false),
                 bedtimeStart = getStr("bedtimeStart", "21:00"),
                 bedtimeEnd = getStr("bedtimeEnd", "07:00"),
-                lockMessage = getStr("lockMessage", "오늘 스마트폰 사용 시간이 끝났어요! 책 읽고 칭찬스티커 받자 📚")
+                lockMessage = getStr("lockMessage", "오늘 스마트폰 사용 시간이 끝났어요! 책 읽고 칭찬스티커 받자 📚"),
+                appLimitsJson = getStr("appLimitsJson", "{}")
             )
         } catch (_: Exception) {
             null
@@ -72,20 +73,48 @@ object FirestoreSync {
         childId: String,
         usageDate: String,
         totalUsedMinutes: Int,
-        topAppsJson: String
+        topAppsJson: String,
+        monthlyDailyJson: String?,
+        monthlyTopAppsJson: String?,
+        location: SimpleLocation?
     ): Boolean {
         if (childId.isBlank()) return false
         var conn: HttpURLConnection? = null
         return try {
-            val mask = listOf(
+            val fieldPaths = mutableListOf(
                 "usageDate",
                 "totalUsedMinutes",
                 "topAppsJson",
                 "lastHeartbeatAt",
                 "deviceModel",
                 "appVersion"
-            ).joinToString("&") { "updateMask.fieldPaths=$it" }
+            )
+            val fields = JSONObject().apply {
+                put("usageDate", JSONObject().put("stringValue", usageDate))
+                put("totalUsedMinutes", JSONObject().put("integerValue", totalUsedMinutes.toString()))
+                put("topAppsJson", JSONObject().put("stringValue", topAppsJson))
+                put("lastHeartbeatAt", JSONObject().put("integerValue", System.currentTimeMillis().toString()))
+                put("deviceModel", JSONObject().put("stringValue", "${Build.MANUFACTURER} ${Build.MODEL}".trim()))
+                put("appVersion", JSONObject().put("stringValue", "1.1.0"))
+            }
 
+            if (monthlyDailyJson != null && monthlyTopAppsJson != null) {
+                fieldPaths.add("monthlyDailyJson")
+                fieldPaths.add("monthlyTopAppsJson")
+                fields.put("monthlyDailyJson", JSONObject().put("stringValue", monthlyDailyJson))
+                fields.put("monthlyTopAppsJson", JSONObject().put("stringValue", monthlyTopAppsJson))
+            }
+
+            if (location != null) {
+                fieldPaths.add("lastLat")
+                fieldPaths.add("lastLng")
+                fieldPaths.add("lastLocationAt")
+                fields.put("lastLat", JSONObject().put("doubleValue", location.lat))
+                fields.put("lastLng", JSONObject().put("doubleValue", location.lng))
+                fields.put("lastLocationAt", JSONObject().put("integerValue", location.timeMs.toString()))
+            }
+
+            val mask = fieldPaths.joinToString("&") { "updateMask.fieldPaths=$it" }
             val url = URL("${docUrl(childId)}?$mask")
             conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "PATCH"
@@ -95,16 +124,7 @@ object FirestoreSync {
                 setRequestProperty("Content-Type", "application/json; charset=UTF-8")
             }
 
-            val fields = JSONObject().apply {
-                put("usageDate", JSONObject().put("stringValue", usageDate))
-                put("totalUsedMinutes", JSONObject().put("integerValue", totalUsedMinutes.toString()))
-                put("topAppsJson", JSONObject().put("stringValue", topAppsJson))
-                put("lastHeartbeatAt", JSONObject().put("integerValue", System.currentTimeMillis().toString()))
-                put("deviceModel", JSONObject().put("stringValue", "${Build.MANUFACTURER} ${Build.MODEL}".trim()))
-                put("appVersion", JSONObject().put("stringValue", "1.0.0"))
-            }
             val payload = JSONObject().put("fields", fields).toString()
-
             OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
                 writer.write(payload)
                 writer.flush()

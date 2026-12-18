@@ -28,6 +28,7 @@ class SetupActivity : AppCompatActivity() {
     private lateinit var btnOverlay: Button
     private lateinit var btnBattery: Button
     private lateinit var btnNotif: Button
+    private lateinit var btnLocation: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,7 +50,7 @@ class SetupActivity : AppCompatActivity() {
         layout.addView(title)
 
         val desc = TextView(this).apply {
-            text = "1. 이 스마트폰의 주인(자녀)을 선택하세요.\n2. 아래 필수 권한을 모두 허용하면 부모 폰(웹)에서 사용 시간 확인 및 원격/시간 잠금이 작동합니다."
+            text = "1. 이 스마트폰의 주인(자녀)을 선택하세요.\n2. 아래 필수 권한을 모두 허용하면 부모 폰(웹)에서 앱별 사용 시간 확인 · 앱별 제한 · 위치 조회 · 원격 잠금이 작동합니다."
             textSize = 13f
             setTextColor(Color.parseColor("#CBD5E1"))
             setPadding(0, 0, 0, 28)
@@ -125,12 +126,21 @@ class SetupActivity : AppCompatActivity() {
                 }
             }
         }
+        btnLocation = Button(this).apply {
+            setOnClickListener {
+                val perms = mutableListOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+                ActivityCompat.requestPermissions(this@SetupActivity, perms.toTypedArray(), 102)
+            }
+        }
 
-        listOf(btnUsage, btnOverlay, btnBattery, btnNotif).forEach { btn ->
+        listOf(btnUsage, btnOverlay, btnBattery, btnNotif, btnLocation).forEach { btn ->
             val lp = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(0, 0, 0, 16) }
+            ).apply { setMargins(0, 0, 0, 14) }
             layout.addView(btn, lp)
         }
 
@@ -186,13 +196,16 @@ class SetupActivity : AppCompatActivity() {
         val hasNotif = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         } else true
+        val hasLoc = LocationHelper.hasLocationPermission(this)
 
         btnUsage.text = "${if (hasUsage) "✅" else "⚠️"} 1. 사용 정보 접근 권한 (앱 사용시간 측정)"
         btnOverlay.text = "${if (hasOverlay) "✅" else "⚠️"} 2. 다른 앱 위에 표시 권한 (시간초과 잠금)"
         btnBattery.text = "${if (hasBattery) "✅" else "⚠️"} 3. 배터리 절전 제외 (백그라운드 유지)"
         btnNotif.text = "${if (hasNotif) "✅" else "⚠️"} 4. 알림 권한 (지킴이 상태 표시)"
+        btnLocation.text = "${if (hasLoc) "✅" else "⚠️"} 5. 위치 권한 (부모님 위치 확인용)"
 
         val cfg = Prefs.getControlConfig(this)
+        val appLimitsCount = Prefs.getAppLimitsMap(this).size
         val lastSync = Prefs.getLastSyncTime(this)
         val syncStr = if (lastSync > 0L) SimpleDateFormat("HH:mm:ss", Locale.KOREA).format(Date(lastSync)) else "아직 없음"
         val todayBonus = if (cfg.bonusDate == Prefs.todayStr()) cfg.bonusMinutes else 0
@@ -201,6 +214,7 @@ class SetupActivity : AppCompatActivity() {
             appendLine("• 선택된 자녀: ${Prefs.getChildName(this@SetupActivity)} (${Prefs.getChildId(this@SetupActivity).ifBlank { "미선택" }})")
             appendLine("• 오늘 측정 사용량: ${Prefs.getLastUsedMinutes(this@SetupActivity)}분")
             appendLine("• 일일 제한 시간: ${if (cfg.dailyLimitMinutes > 0) "${cfg.dailyLimitMinutes}분 (+보너스 ${todayBonus}분)" else "무제한"}")
+            appendLine("• 앱별 제한 설정: ${appLimitsCount}개 앱")
             appendLine("• 취침 잠금: ${if (cfg.bedtimeEnabled) "ON (${cfg.bedtimeStart} ~ ${cfg.bedtimeEnd})" else "OFF"}")
             appendLine("• 원격 즉시 잠금: ${if (cfg.isLocked) "🔒 잠금 중" else "🔓 해제"}")
             append("• 마지막 동기화: $syncStr")

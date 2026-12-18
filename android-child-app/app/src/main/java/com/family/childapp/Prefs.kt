@@ -1,6 +1,7 @@
 package com.family.childapp
 
 import android.content.Context
+import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -13,7 +14,8 @@ data class ParentControlConfig(
     val bedtimeEnabled: Boolean = false,
     val bedtimeStart: String = "21:00",
     val bedtimeEnd: String = "07:00",
-    val lockMessage: String = "오늘 스마트폰 사용 시간이 끝났어요! 책 읽고 칭찬스티커 받자 📚"
+    val lockMessage: String = "오늘 스마트폰 사용 시간이 끝났어요! 책 읽고 칭찬스티커 받자 📚",
+    val appLimitsJson: String = "{}"
 )
 
 object Prefs {
@@ -37,9 +39,6 @@ object Prefs {
     }
 
     fun getParentPin(ctx: Context): String = sp(ctx).getString("parent_pin", "3333") ?: "3333"
-    fun setParentPin(ctx: Context, pin: String) {
-        sp(ctx).edit().putString("parent_pin", pin).apply()
-    }
 
     fun isValidParentPin(ctx: Context, input: String): Boolean {
         val saved = getParentPin(ctx)
@@ -56,6 +55,7 @@ object Prefs {
             .putString("cfg_bedtime_start", cfg.bedtimeStart)
             .putString("cfg_bedtime_end", cfg.bedtimeEnd)
             .putString("cfg_lock_msg", cfg.lockMessage)
+            .putString("cfg_app_limits", cfg.appLimitsJson)
             .putLong("cfg_last_sync", System.currentTimeMillis())
             .apply()
     }
@@ -71,8 +71,46 @@ object Prefs {
             bedtimeStart = p.getString("cfg_bedtime_start", "21:00") ?: "21:00",
             bedtimeEnd = p.getString("cfg_bedtime_end", "07:00") ?: "07:00",
             lockMessage = p.getString("cfg_lock_msg", "오늘 스마트폰 사용 시간이 끝났어요! 책 읽고 칭찬스티커 받자 📚")
-                ?: "오늘 스마트폰 사용 시간이 끝났어요! 책 읽고 칭찬스티커 받자 📚"
+                ?: "오늘 스마트폰 사용 시간이 끝났어요! 책 읽고 칭찬스티커 받자 📚",
+            appLimitsJson = p.getString("cfg_app_limits", "{}") ?: "{}"
         )
+    }
+
+    fun getAppLimitsMap(ctx: Context): Map<String, Int> {
+        val raw = getControlConfig(ctx).appLimitsJson
+        val map = mutableMapOf<String, Int>()
+        try {
+            val obj = JSONObject(raw)
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val pkg = keys.next()
+                val lim = obj.optInt(pkg, 0)
+                if (lim > 0) map[pkg] = lim
+            }
+        } catch (_: Exception) {
+        }
+        return map
+    }
+
+    fun savePerAppMinutes(ctx: Context, perApp: Map<String, Int>) {
+        val obj = JSONObject()
+        perApp.forEach { (k, v) -> obj.put(k, v) }
+        sp(ctx).edit().putString("last_per_app_min", obj.toString()).apply()
+    }
+
+    fun getPerAppMinutes(ctx: Context): Map<String, Int> {
+        val raw = sp(ctx).getString("last_per_app_min", "{}") ?: "{}"
+        val map = mutableMapOf<String, Int>()
+        try {
+            val obj = JSONObject(raw)
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                map[k] = obj.optInt(k, 0)
+            }
+        } catch (_: Exception) {
+        }
+        return map
     }
 
     fun setLastUsedMinutes(ctx: Context, minutes: Int) {

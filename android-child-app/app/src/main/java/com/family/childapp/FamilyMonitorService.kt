@@ -42,7 +42,7 @@ class FamilyMonitorService : Service() {
             }
         }
 
-        fun evaluateLockReason(ctx: Context): String? {
+        fun evaluateLockReason(ctx: Context, fgPkg: String? = null): String? {
             if (Prefs.isTempUnlocked(ctx)) return null
             val cfg = Prefs.getControlConfig(ctx)
             if (cfg.isLocked) {
@@ -56,7 +56,19 @@ class FamilyMonitorService : Service() {
                 val allowed = cfg.dailyLimitMinutes + todayBonus
                 val used = Prefs.getLastUsedMinutes(ctx)
                 if (used >= allowed) {
-                    return "오늘 허용 시간(${allowed}분)을 모두 사용했어요! (현재 ${used}분 사용)"
+                    return "오늘 전체 허용 시간(${allowed}분)을 모두 사용했어요! (현재 ${used}분 사용)"
+                }
+            }
+            // 앱별 개별 사용 시간 제한 확인
+            if (!fgPkg.isNullOrBlank()) {
+                val appLimits = Prefs.getAppLimitsMap(ctx)
+                val limitForApp = appLimits[fgPkg] ?: 0
+                if (limitForApp > 0) {
+                    val usedForApp = Prefs.getPerAppMinutes(ctx)[fgPkg] ?: 0
+                    if (usedForApp >= limitForApp) {
+                        val appName = UsageHelper.getAppLabel(ctx, fgPkg)
+                        return "[$appName] 오늘 허용 시간(${limitForApp}분)을 모두 사용했어요! (현재 ${usedForApp}분 사용)"
+                    }
                 }
             }
             return null
@@ -86,6 +98,7 @@ class FamilyMonitorService : Service() {
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var lastSyncMs = 0L
+    private var lastMonthlySyncMs = 0L
     private var lastLockLaunchMs = 0L
 
     private val checkRunnable = object : Runnable {
@@ -104,7 +117,7 @@ class FamilyMonitorService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_SYNC_NOW) {
-            executor.execute { syncWithFirestore() }
+            executor.execute { syncWithFirestore(forceMonthly = true) }
         }
         return START_STICKY
     }
@@ -124,39 +137,55 @@ class FamilyMonitorService : Service() {
         val now = System.currentTimeMillis()
         if (now - lastSyncMs >= 30_000L) {
             lastSyncMs = now
-            syncWithFirestore()
+            val needMonthly = (now - lastMonthlySyncMs >= 300_000L)
+            syncWithFirestore(forceMonthly = needMonthly)
         }
 
-        val lockReason = evaluateLockReason(this) ?: return
         if (!Settings.canDrawOverlays(this)) return
 
         val fgPkg = UsageHelper.getForegroundPackage(this)
-        if (!UsageHelper.isAllowedDuringLock(this, fgPkg)) {
-            if (now - lastLockLaunchMs >= 2500L) {
-                lastLockLaunchMs = now
-                mainHandler.post {
-                    val i = Intent(this, LockOverlayActivity::class.java).apply {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                        putExtra("lock_reason", lockReason)
-                    }
-                    startActivity(i)
+        if (UsageHelper.isAllowedDuringLock(this, fgPkg)) return
+
+        val lockReason = evaluateLockReason(this, fgPkg) ?: return
+        if (now - lastLockLaunchMs >= 2500L) {
+            lastLockLaunchMs = now
+            mainHandler.post {
+                val i = Intent(this, LockOverlayActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    putExtra("lock_reason", lockReason)
                 }
+                startActivity(i)
             }
         }
     }
 
-    private fun syncWithFirestore() {
+    private fun syncWithFirestore(forceMonthly: Boolean = false) {
         val childId = Prefs.getChildId(this)
         if (childId.isBlank()) return
 
         val summary = UsageHelper.collectTodayUsage(this)
         Prefs.setLastUsedMinutes(this, summary.totalMinutes)
+        Prefs.savePerAppMinutes(this, summary.perAppMinutes)
+
+        var monthlyDailyJson: String? = null
+        var monthlyTopAppsJson: String? = null
+        if (forceMonthly) {
+            val monthly = UsageHelper.collectMonthlyUsage(this)
+            monthlyDailyJson = monthly.monthlyDailyJson
+            monthlyTopAppsJson = monthly.monthlyTopAppsJson
+            lastMonthlySyncMs = System.currentTimeMillis()
+        }
+
+        val location = LocationHelper.getBestLastLocation(this)
 
         FirestoreSync.uploadUsageReport(
             childId = childId,
             usageDate = Prefs.todayStr(),
             totalUsedMinutes = summary.totalMinutes,
-            topAppsJson = summary.topAppsJson
+            topAppsJson = summary.topAppsJson,
+            monthlyDailyJson = monthlyDailyJson,
+            monthlyTopAppsJson = monthlyTopAppsJson,
+            location = location
         )
 
         val cfg = FirestoreSync.fetchControlConfig(childId)

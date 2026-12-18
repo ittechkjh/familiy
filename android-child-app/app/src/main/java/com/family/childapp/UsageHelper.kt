@@ -10,11 +10,20 @@ import android.os.Build
 import android.os.Process
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 data class UsageSummary(
     val totalMinutes: Int,
-    val topAppsJson: String
+    val topAppsJson: String,
+    val perAppMinutes: Map<String, Int>
+)
+
+data class MonthlyUsageSummary(
+    val monthlyDailyJson: String,
+    val monthlyTopAppsJson: String
 )
 
 object UsageHelper {
@@ -31,8 +40,7 @@ object UsageHelper {
         "com.samsung.android.dialer",
         "com.android.dialer",
         "com.google.android.dialer",
-        "com.android.permissioncontroller",
-        "com.google.android.permissioncontroller"
+        "com.android.permissioncontroller"
     )
 
     fun hasUsageStatsPermission(ctx: Context): Boolean {
@@ -50,6 +58,15 @@ object UsageHelper {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         val res = ctx.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
         return res?.activityInfo?.packageName
+    }
+
+    fun getAppLabel(ctx: Context, pkg: String): String {
+        return try {
+            val ai = ctx.packageManager.getApplicationInfo(pkg, 0)
+            ctx.packageManager.getApplicationLabel(ai).toString()
+        } catch (_: Exception) {
+            pkg.substringAfterLast('.')
+        }
     }
 
     fun isAllowedDuringLock(ctx: Context, pkg: String?): Boolean {
@@ -80,7 +97,7 @@ object UsageHelper {
     }
 
     fun collectTodayUsage(ctx: Context): UsageSummary {
-        if (!hasUsageStatsPermission(ctx)) return UsageSummary(0, "[]")
+        if (!hasUsageStatsPermission(ctx)) return UsageSummary(0, "[]", emptyMap())
         val usm = ctx.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val cal = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 0)
@@ -98,29 +115,23 @@ object UsageHelper {
             val pkg = s.packageName ?: continue
             if (pkg == ctx.packageName || pkg == launcherPkg || pkg in IGNORED_PACKAGES) continue
             if (s.totalTimeInForeground <= 0L) continue
-            // 오늘 집계 범위 필터링 (최신 사용 시각이 오늘 이후인 항목)
             if (s.lastTimeUsed < startMs) continue
             perPkgMs[pkg] = (perPkgMs[pkg] ?: 0L) + s.totalTimeInForeground
         }
 
-        val pm = ctx.packageManager
+        val perAppMinutes = mutableMapOf<String, Int>()
         val items = perPkgMs.entries
             .map { (pkg, ms) ->
                 val minutes = (ms / 60_000L).toInt()
-                val label = try {
-                    val ai = pm.getApplicationInfo(pkg, 0)
-                    pm.getApplicationLabel(ai).toString()
-                } catch (_: Exception) {
-                    pkg.substringAfterLast('.')
-                }
-                Triple(pkg, label, minutes)
+                if (minutes > 0) perAppMinutes[pkg] = minutes
+                Triple(pkg, getAppLabel(ctx, pkg), minutes)
             }
             .filter { it.third > 0 }
             .sortedByDescending { it.third }
 
         val totalMinutes = items.sumOf { it.third }
         val jsonArr = JSONArray()
-        items.take(10).forEach { (pkg, name, mins) ->
+        items.take(15).forEach { (pkg, name, mins) ->
             jsonArr.put(
                 JSONObject().apply {
                     put("pkg", pkg)
@@ -129,6 +140,76 @@ object UsageHelper {
                 }
             )
         }
-        return UsageSummary(totalMinutes, jsonArr.toString())
+        return UsageSummary(totalMinutes, jsonArr.toString(), perAppMinutes)
+    }
+
+    fun collectMonthlyUsage(ctx: Context): MonthlyUsageSummary {
+        if (!hasUsageStatsPermission(ctx)) return MonthlyUsageSummary("[]", "[]")
+        val usm = ctx.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        val launcherPkg = getDefaultLauncherPackage(ctx)
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.KOREA)
+
+        val endCal = Calendar.getInstance()
+        val startCal = Calendar.getInstance().apply {
+            add(Calendar.DAY_OF_YEAR, -29)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+
+        val stats = usm.queryUsageStats(
+            UsageStatsManager.INTERVAL_DAILY,
+            startCal.timeInMillis,
+            endCal.timeInMillis
+        ) ?: emptyList()
+
+        val dailyMsMap = mutableMapOf<String, Long>()
+        val monthlyAppMsMap = mutableMapOf<String, Long>()
+
+        for (s in stats) {
+            val pkg = s.packageName ?: continue
+            if (pkg == ctx.packageName || pkg == launcherPkg || pkg in IGNORED_PACKAGES) continue
+            if (s.totalTimeInForeground <= 0L) continue
+            if (s.firstTimeStamp < startCal.timeInMillis - 86_400_000L) continue
+
+            val dateKey = sdf.format(Date(s.firstTimeStamp))
+            dailyMsMap[dateKey] = (dailyMsMap[dateKey] ?: 0L) + s.totalTimeInForeground
+            monthlyAppMsMap[pkg] = (monthlyAppMsMap[pkg] ?: 0L) + s.totalTimeInForeground
+        }
+
+        // 최근 30일 날짜별 배열 생성
+        val dailyArr = JSONArray()
+        val iterCal = startCal.clone() as Calendar
+        for (i in 0 until 30) {
+            val key = sdf.format(iterCal.time)
+            val mins = ((dailyMsMap[key] ?: 0L) / 60_000L).toInt()
+            dailyArr.put(
+                JSONObject().apply {
+                    put("date", key)
+                    put("minutes", mins)
+                }
+            )
+            iterCal.add(Calendar.DAY_OF_YEAR, 1)
+        }
+
+        // 최근 30일 앱별 누적 TOP 15
+        val appArr = JSONArray()
+        monthlyAppMsMap.entries
+            .map { (pkg, ms) -> Triple(pkg, getAppLabel(ctx, pkg), (ms / 60_000L).toInt()) }
+            .filter { it.third > 0 }
+            .sortedByDescending { it.third }
+            .take(15)
+            .forEach { (pkg, name, mins) ->
+                appArr.put(
+                    JSONObject().apply {
+                        put("pkg", pkg)
+                        put("name", name)
+                        put("minutes", mins)
+                    }
+                )
+            }
+
+        return MonthlyUsageSummary(dailyArr.toString(), appArr.toString())
     }
 }

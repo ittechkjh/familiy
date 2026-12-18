@@ -10308,14 +10308,36 @@
       );
     }
 
-    // ==================== 신규: 부모 전용 자녀 스마트폰 관리(패밀리링크 연동) 섹션 ====================
-    function DeviceControlSection({ deviceControls = {}, onUpdateControl, showToast }) {
+    // ==================== 신규: 스마트폰 사용 시간 & 패밀리링크 연동 섹션 (부모 관리 + 자녀 본인 조회) ====================
+    function DeviceControlSection({ deviceControls = {}, onUpdateControl, showToast, isParent = false, currentMember }) {
       const todayStr = getTodayString();
       const [localDrafts, setLocalDrafts] = useState({});
+      const [usageViewMode, setUsageViewMode] = useState({}); // kidId -> 'today' | 'month'
+      const [customLimitInputs, setCustomLimitInputs] = useState({}); // kidId -> { pkg, minutes }
+
+      const POPULAR_APP_PRESETS = [
+        { name: 'YouTube', pkg: 'com.google.android.youtube' },
+        { name: 'Roblox', pkg: 'com.roblox.client' },
+        { name: '브롤스타즈', pkg: 'com.supercell.brawlstars' },
+        { name: 'TikTok', pkg: 'com.zhiliaoapp.musically' },
+        { name: 'Instagram', pkg: 'com.instagram.android' },
+        { name: 'Minecraft', pkg: 'com.mojang.minecraftpe' }
+      ];
+
+      const parseJsonSafe = (str, fallback) => {
+        try {
+          const parsed = JSON.parse(str || '');
+          return parsed !== null && parsed !== undefined ? parsed : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      };
 
       const getKidData = (kidId) => {
         const remote = deviceControls[kidId] || {};
         const draft = localDrafts[kidId] || {};
+        const remoteAppLimits = parseJsonSafe(remote.appLimitsJson, {});
+        const appLimits = draft.appLimits !== undefined ? draft.appLimits : (typeof remoteAppLimits === 'object' && !Array.isArray(remoteAppLimits) ? remoteAppLimits : {});
         return {
           isLocked: draft.isLocked !== undefined ? draft.isLocked : !!remote.isLocked,
           dailyLimitMinutes: draft.dailyLimitMinutes !== undefined ? draft.dailyLimitMinutes : (Number(remote.dailyLimitMinutes) || 0),
@@ -10324,9 +10346,15 @@
           bedtimeStart: draft.bedtimeStart !== undefined ? draft.bedtimeStart : (remote.bedtimeStart || '21:00'),
           bedtimeEnd: draft.bedtimeEnd !== undefined ? draft.bedtimeEnd : (remote.bedtimeEnd || '07:00'),
           lockMessage: draft.lockMessage !== undefined ? draft.lockMessage : (remote.lockMessage || '오늘 스마트폰 사용 시간이 끝났어요! 책 읽고 칭찬스티커 받자 📚'),
+          appLimits,
           usageDate: remote.usageDate || '',
           totalUsedMinutes: remote.usageDate === todayStr ? (Number(remote.totalUsedMinutes) || 0) : 0,
-          topAppsJson: remote.usageDate === todayStr ? (remote.topAppsJson || '[]') : '[]',
+          topApps: remote.usageDate === todayStr ? parseJsonSafe(remote.topAppsJson, []) : [],
+          monthlyDaily: parseJsonSafe(remote.monthlyDailyJson, []),
+          monthlyTopApps: parseJsonSafe(remote.monthlyTopAppsJson, []),
+          lastLat: remote.lastLat !== undefined ? Number(remote.lastLat) : null,
+          lastLng: remote.lastLng !== undefined ? Number(remote.lastLng) : null,
+          lastLocationAt: Number(remote.lastLocationAt) || 0,
           lastHeartbeatAt: Number(remote.lastHeartbeatAt) || 0,
           deviceModel: remote.deviceModel || ''
         };
@@ -10339,13 +10367,24 @@
         }));
       };
 
-      const parseTopApps = (jsonStr) => {
-        try {
-          const arr = JSON.parse(jsonStr || '[]');
-          return Array.isArray(arr) ? arr : [];
-        } catch (e) {
-          return [];
+      const handleSaveAppLimit = (kid, currentLimits, pkg, minutes) => {
+        const cleanPkg = (pkg || '').trim();
+        if (!cleanPkg) return;
+        const mins = Math.max(0, Number(minutes) || 0);
+        const nextLimits = { ...currentLimits };
+        if (mins <= 0) {
+          delete nextLimits[cleanPkg];
+        } else {
+          nextLimits[cleanPkg] = mins;
         }
+        setDraftField(kid.id, 'appLimits', nextLimits);
+        onUpdateControl(
+          kid.id,
+          { appLimitsJson: JSON.stringify(nextLimits) },
+          mins > 0
+            ? `⏱️ ${kid.name} 폰 앱 제한(${mins}분)이 저장되었습니다.`
+            : `🔓 ${kid.name} 폰 해당 앱 제한을 해제했습니다.`
+        );
       };
 
       const formatHeartbeat = (ms) => {
@@ -10358,6 +10397,10 @@
         return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
       };
 
+      const targetKids = isParent
+        ? KIDS_MEMBERS
+        : KIDS_MEMBERS.filter(k => k.id === currentMember?.id);
+
       return (
         <section className="space-y-4">
           {/* 상단 안내 및 APK 다운로드 배너 */}
@@ -10367,45 +10410,66 @@
                 <div className="flex items-center space-x-2">
                   <span className="text-2xl">📱</span>
                   <h2 className="text-base sm:text-lg font-black tracking-tight">
-                    주원·주아 스마트폰 관리 (패밀리링크)
+                    {isParent ? '주원·주아 스마트폰 관리 (패밀리링크)' : `${currentMember?.name || '내'} 스마트폰 사용 시간`}
                   </h2>
                   <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 border border-indigo-400/40">
-                    부모 전용
+                    {isParent ? '부모 전용 관리' : '내 사용량 확인'}
                   </span>
                 </div>
                 <p className="text-xs text-slate-300 mt-1">
-                  자녀 안드로이드 폰의 앱별 사용 시간을 실시간 확인하고, 일일 사용 제한 · 취침 잠금 · 원격 즉시 잠금을 제어합니다.
+                  {isParent
+                    ? '자녀 폰의 오늘/한 달간 앱별 사용 시간과 현재 위치를 확인하고, 앱별 제한 · 일일 제한 · 취침 잠금을 제어합니다.'
+                    : '오늘과 최근 한 달간 내가 어떤 앱을 얼마나 사용했는지, 남은 허용 시간을 한눈에 확인할 수 있어요!'}
                 </p>
               </div>
-              <a
-                href="https://github.com/ittechkjh/familiy/actions/workflows/build_android_apk.yml"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow-md transition active:scale-95 text-center shrink-0"
-              >
-                ⬇️ 자녀용 안드로이드 APK 받기
-              </a>
+              {isParent && (
+                <a
+                  href="https://github.com/ittechkjh/familiy/actions/workflows/build_android_apk.yml"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow-md transition active:scale-95 text-center shrink-0"
+                >
+                  ⬇️ 자녀용 안드로이드 APK 받기
+                </a>
+              )}
             </div>
-            <div className="text-[11px] text-indigo-200/80 bg-white/5 rounded-xl px-3 py-2 border border-white/10">
-              💡 <strong>설치 방법:</strong> 위 버튼에서 최신 빌드의 <code>family-child-app-apk</code> 다운로드 → 자녀 안드로이드 폰에 설치 → 앱에서 자녀 선택 후 권한 3개 허용하면 바로 연동됩니다.
-            </div>
+            {isParent && (
+              <div className="text-[11px] text-indigo-200/80 bg-white/5 rounded-xl px-3 py-2 border border-white/10">
+                💡 <strong>설치 방법:</strong> 최신 빌드의 <code>family-child-app-apk</code> 설치 → 자녀 선택 → 권한 5개(사용정보·화면위표시·절전제외·알림·위치) 허용 시 즉시 연동됩니다.
+              </div>
+            )}
           </div>
 
-          {/* 주원·주아 자녀 폰 제어 카드 */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {KIDS_MEMBERS.map((kid) => {
+          {/* 자녀 폰 카드 */}
+          <div className={`grid grid-cols-1 ${targetKids.length > 1 ? 'lg:grid-cols-2' : ''} gap-4`}>
+            {targetKids.map((kid) => {
               const data = getKidData(kid.id);
-              const topApps = parseTopApps(data.topAppsJson);
+              const viewMode = usageViewMode[kid.id] || 'today';
               const totalAllowed = data.dailyLimitMinutes > 0 ? data.dailyLimitMinutes + data.bonusMinutes : 0;
               const usagePercent = totalAllowed > 0 ? Math.min(100, Math.round((data.totalUsedMinutes / totalAllowed) * 100)) : 0;
               const isOverLimit = totalAllowed > 0 && data.totalUsedMinutes >= totalAllowed;
+
+              // 앱 이름 조회 맵 (오늘 + 한달 + 프리셋)
+              const appNameMap = {};
+              POPULAR_APP_PRESETS.forEach(p => { appNameMap[p.pkg] = p.name; });
+              data.monthlyTopApps.forEach(a => { if (a.pkg && a.name) appNameMap[a.pkg] = a.name; });
+              data.topApps.forEach(a => { if (a.pkg && a.name) appNameMap[a.pkg] = a.name; });
+
+              // 한 달간 통계 합계
+              const monthlyTotalMins = data.monthlyDaily.reduce((acc, d) => acc + (Number(d.minutes) || 0), 0);
+              const activeDays = data.monthlyDaily.filter(d => (Number(d.minutes) || 0) > 0).length;
+              const monthlyAvgMins = activeDays > 0 ? Math.round(monthlyTotalMins / activeDays) : 0;
+              const maxDailyInMonth = Math.max(30, ...data.monthlyDaily.map(d => Number(d.minutes) || 0));
+
+              const customInput = customLimitInputs[kid.id] || { pkg: '', minutes: '30' };
+              const hasLocation = data.lastLat !== null && data.lastLng !== null && !isNaN(data.lastLat) && !isNaN(data.lastLng);
 
               return (
                 <div
                   key={kid.id}
                   className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-xs space-y-4"
                 >
-                  {/* 자녀 헤더 & 원격 즉시 잠금 토글 */}
+                  {/* 자녀 헤더 & 원격 즉시 잠금 토글 (부모 전용) */}
                   <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
                     <div className="flex items-center space-x-2.5">
                       <span className="text-3xl">{kid.avatar}</span>
@@ -10424,28 +10488,36 @@
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const nextLocked = !data.isLocked;
-                        setDraftField(kid.id, 'isLocked', nextLocked);
-                        onUpdateControl(kid.id, { isLocked: nextLocked }, nextLocked ? `🔒 ${kid.name} 폰을 즉시 잠갔습니다.` : `🔓 ${kid.name} 폰 잠금을 해제했습니다.`);
-                      }}
-                      className={`px-3.5 py-2 rounded-2xl text-xs font-black transition active:scale-95 shadow-xs flex items-center space-x-1.5 ${
-                        data.isLocked
-                          ? 'bg-rose-600 hover:bg-rose-700 text-white ring-2 ring-rose-300'
-                          : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
-                      }`}
-                    >
-                      <span>{data.isLocked ? '🔒' : '🔓'}</span>
-                      <span>{data.isLocked ? '원격 잠금 중 (해제)' : '즉시 잠그기'}</span>
-                    </button>
+                    {isParent ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextLocked = !data.isLocked;
+                          setDraftField(kid.id, 'isLocked', nextLocked);
+                          onUpdateControl(kid.id, { isLocked: nextLocked }, nextLocked ? `🔒 ${kid.name} 폰을 즉시 잠갔습니다.` : `🔓 ${kid.name} 폰 잠금을 해제했습니다.`);
+                        }}
+                        className={`px-3.5 py-2 rounded-2xl text-xs font-black transition active:scale-95 shadow-xs flex items-center space-x-1.5 ${
+                          data.isLocked
+                            ? 'bg-rose-600 hover:bg-rose-700 text-white ring-2 ring-rose-300'
+                            : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
+                        }`}
+                      >
+                        <span>{data.isLocked ? '🔒' : '🔓'}</span>
+                        <span>{data.isLocked ? '원격 잠금 중 (해제)' : '즉시 잠그기'}</span>
+                      </button>
+                    ) : (
+                      <span className={`px-3 py-1.5 rounded-2xl text-xs font-black ${
+                        data.isLocked ? 'bg-rose-100 text-rose-700' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      }`}>
+                        {data.isLocked ? '🔒 잠금 상태' : '✅ 사용 가능'}
+                      </span>
+                    )}
                   </div>
 
-                  {/* 오늘 스마트폰 사용량 게이지 & 빠른 시간 연장 */}
+                  {/* 오늘 스마트폰 사용량 게이지 & 보너스 시간 */}
                   <div className="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/70 space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold text-slate-700">⏱️ 오늘 총 사용 시간</span>
+                      <span className="text-xs font-extrabold text-slate-700">⏱️ 오늘 총 스마트폰 사용 시간</span>
                       <div className="text-right">
                         <span className={`text-base font-black ${isOverLimit ? 'text-rose-600' : 'text-indigo-700'}`}>
                           {formatMinutesToHours(data.totalUsedMinutes)}
@@ -10457,191 +10529,508 @@
                     </div>
 
                     {totalAllowed > 0 && (
-                      <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-500 ${
-                            isOverLimit ? 'bg-rose-500' : usagePercent >= 80 ? 'bg-amber-500' : 'bg-indigo-500'
-                          }`}
-                          style={{ width: `${usagePercent}%` }}
-                        />
-                      </div>
-                    )}
-
-                    {/* 보너스 시간 빠른 연장 (독서/칭찬 보상 연계) */}
-                    <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
-                      <span className="text-[11px] font-bold text-slate-500">
-                        오늘 보너스: <strong className="text-indigo-600">+{data.bonusMinutes}분</strong>
-                      </span>
-                      <div className="flex items-center space-x-1">
-                        {[15, 30].map(addMin => (
-                          <button
-                            key={addMin}
-                            type="button"
-                            onClick={() => onUpdateControl(
-                              kid.id,
-                              { bonusMinutes: data.bonusMinutes + addMin, bonusDate: todayStr },
-                              `🎁 ${kid.name}에게 오늘 스마트폰 +${addMin}분 보너스를 지급했습니다!`
-                            )}
-                            className="px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-black transition active:scale-95"
-                          >
-                            +{addMin}분 연장
-                          </button>
-                        ))}
-                        {data.bonusMinutes > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => onUpdateControl(
-                              kid.id,
-                              { bonusMinutes: 0, bonusDate: todayStr },
-                              `🔄 ${kid.name}의 오늘 보너스 시간을 초기화했습니다.`
-                            )}
-                            className="px-2 py-1 rounded-xl bg-slate-200/70 hover:bg-slate-200 text-slate-600 text-[11px] font-bold transition"
-                          >
-                            초기화
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 일일 사용 제한 & 취침 잠금 설정 */}
-                  <div className="space-y-3 text-xs">
-                    {/* 일일 제한 시간 프리셋 */}
-                    <div className="space-y-1.5">
-                      <label className="block font-extrabold text-slate-700">📅 일일 허용 시간 (분)</label>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {[
-                          { val: 0, label: '무제한' },
-                          { val: 30, label: '30분' },
-                          { val: 60, label: '1시간' },
-                          { val: 90, label: '1시간30분' },
-                          { val: 120, label: '2시간' }
-                        ].map(opt => (
-                          <button
-                            key={opt.val}
-                            type="button"
-                            onClick={() => setDraftField(kid.id, 'dailyLimitMinutes', opt.val)}
-                            className={`px-2.5 py-1 rounded-xl font-bold border transition ${
-                              data.dailyLimitMinutes === opt.val
-                                ? 'bg-indigo-600 text-white border-indigo-600'
-                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      <div className="space-y-1">
+                        <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-500 ${
+                              isOverLimit ? 'bg-rose-500' : usagePercent >= 80 ? 'bg-amber-500' : 'bg-indigo-500'
                             }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                        <input
-                          type="number"
-                          min="0"
-                          max="600"
-                          value={data.dailyLimitMinutes}
-                          onChange={(e) => setDraftField(kid.id, 'dailyLimitMinutes', Math.max(0, Number(e.target.value) || 0))}
-                          className="w-16 px-2 py-1 rounded-xl border border-slate-200 bg-slate-50 text-center font-bold text-slate-800"
-                        />
-                        <span className="text-slate-500 font-bold">분</span>
-                      </div>
-                    </div>
-
-                    {/* 취침 시간 잠금 */}
-                    <div className="p-3 rounded-2xl bg-indigo-50/50 border border-indigo-100 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <label className="font-extrabold text-slate-800 flex items-center space-x-1.5">
-                          <span>🌙</span>
-                          <span>취침 시간 자동 잠금</span>
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => setDraftField(kid.id, 'bedtimeEnabled', !data.bedtimeEnabled)}
-                          className={`px-3 py-1 rounded-full text-[11px] font-black transition ${
-                            data.bedtimeEnabled ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-600'
-                          }`}
-                        >
-                          {data.bedtimeEnabled ? 'ON' : 'OFF'}
-                        </button>
-                      </div>
-                      {data.bedtimeEnabled && (
-                        <div className="flex items-center space-x-2">
-                          <input
-                            type="time"
-                            value={data.bedtimeStart}
-                            onChange={(e) => setDraftField(kid.id, 'bedtimeStart', e.target.value)}
-                            className="px-2.5 py-1 rounded-xl border border-indigo-200 bg-white font-bold text-slate-800"
-                          />
-                          <span className="font-bold text-slate-500">~</span>
-                          <input
-                            type="time"
-                            value={data.bedtimeEnd}
-                            onChange={(e) => setDraftField(kid.id, 'bedtimeEnd', e.target.value)}
-                            className="px-2.5 py-1 rounded-xl border border-indigo-200 bg-white font-bold text-slate-800"
+                            style={{ width: `${usagePercent}%` }}
                           />
                         </div>
-                      )}
-                    </div>
+                        <div className="flex items-center justify-between text-[11px] font-bold">
+                          <span className={isOverLimit ? 'text-rose-600' : 'text-slate-500'}>
+                            {isOverLimit ? '🔒 오늘 허용 시간을 모두 사용했어요' : `남은 시간: ${Math.max(0, totalAllowed - data.totalUsedMinutes)}분`}
+                          </span>
+                          <span className="text-indigo-600">{usagePercent}%</span>
+                        </div>
+                      </div>
+                    )}
 
-                    {/* 잠금 화면 메시지 */}
-                    <div className="space-y-1">
-                      <label className="block font-extrabold text-slate-700">💬 잠금 화면 안내 문구</label>
-                      <input
-                        type="text"
-                        value={data.lockMessage}
-                        onChange={(e) => setDraftField(kid.id, 'lockMessage', e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500"
-                      />
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => onUpdateControl(
-                        kid.id,
-                        {
-                          dailyLimitMinutes: data.dailyLimitMinutes,
-                          bedtimeEnabled: data.bedtimeEnabled,
-                          bedtimeStart: data.bedtimeStart,
-                          bedtimeEnd: data.bedtimeEnd,
-                          lockMessage: data.lockMessage.trim() || '오늘 스마트폰 사용 시간이 끝났어요! 📚'
-                        },
-                        `✅ ${kid.name} 폰 제어 설정이 저장되었습니다. (30초 내 자동 반영)`
-                      )}
-                      className="w-full py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow-sm transition active:scale-[0.99]"
-                    >
-                      💾 {kid.name} 폰 제어 설정 저장하기
-                    </button>
-                  </div>
-
-                  {/* 오늘 앱별 사용 시간 TOP 리스트 */}
-                  <div className="pt-2 border-t border-slate-100 space-y-2">
-                    <div className="flex items-center justify-between text-xs font-extrabold text-slate-700">
-                      <span>📊 오늘 앱별 사용 시간 TOP</span>
-                      <span className="text-[11px] font-semibold text-slate-400">{data.usageDate || todayStr}</span>
-                    </div>
-                    {topApps.length === 0 ? (
-                      <div className="text-center py-4 bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-400 font-semibold">
-                        아직 오늘 수집된 앱 사용 기록이 없습니다.
+                    {/* 보너스 시간 빠른 연장 (부모 전용) */}
+                    {isParent ? (
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
+                        <span className="text-[11px] font-bold text-slate-500">
+                          오늘 보너스: <strong className="text-indigo-600">+{data.bonusMinutes}분</strong>
+                        </span>
+                        <div className="flex items-center space-x-1">
+                          {[15, 30].map(addMin => (
+                            <button
+                              key={addMin}
+                              type="button"
+                              onClick={() => onUpdateControl(
+                                kid.id,
+                                { bonusMinutes: data.bonusMinutes + addMin, bonusDate: todayStr },
+                                `🎁 ${kid.name}에게 오늘 스마트폰 +${addMin}분 보너스를 지급했습니다!`
+                              )}
+                              className="px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-black transition active:scale-95"
+                            >
+                              +{addMin}분 연장
+                            </button>
+                          ))}
+                          {data.bonusMinutes > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => onUpdateControl(
+                                kid.id,
+                                { bonusMinutes: 0, bonusDate: todayStr },
+                                `🔄 ${kid.name}의 오늘 보너스 시간을 초기화했습니다.`
+                              )}
+                              className="px-2 py-1 rounded-xl bg-slate-200/70 hover:bg-slate-200 text-slate-600 text-[11px] font-bold transition"
+                            >
+                              초기화
+                            </button>
+                          )}
+                        </div>
                       </div>
                     ) : (
-                      <div className="space-y-1.5 max-h-52 overflow-y-auto pr-1">
-                        {topApps.map((app, idx) => {
-                          const maxAppMin = Math.max(1, topApps[0].minutes || 1);
-                          const pct = Math.max(8, Math.round(((app.minutes || 0) / maxAppMin) * 100));
-                          return (
-                            <div key={app.pkg || idx} className="space-y-0.5">
-                              <div className="flex items-center justify-between text-[11px]">
-                                <span className="font-bold text-slate-700 truncate max-w-[70%]">
-                                  {idx + 1}. {app.name || app.pkg}
-                                </span>
-                                <span className="font-black text-indigo-700 shrink-0">
-                                  {formatMinutesToHours(app.minutes || 0)} ({app.minutes || 0}분)
-                                </span>
-                              </div>
-                              <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                                <div className="h-full bg-indigo-500 rounded-full" style={{ width: `${pct}%` }} />
+                      data.bedtimeEnabled && (
+                        <div className="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-xl border border-indigo-100">
+                          🌙 취침 잠금 시간: {data.bedtimeStart} ~ {data.bedtimeEnd}
+                        </div>
+                      )
+                    )}
+                  </div>
+
+                  {/* 오늘 / 최근 30일(한 달) 사용 분석 전환 탭 (부모 & 자녀 공용) */}
+                  <div className="space-y-3 pt-1">
+                    <div className="flex items-center justify-between">
+                      <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                        <button
+                          type="button"
+                          onClick={() => setUsageViewMode(prev => ({ ...prev, [kid.id]: 'today' }))}
+                          className={`px-3 py-1 rounded-lg text-xs font-extrabold transition ${
+                            viewMode === 'today' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          📊 오늘 앱별 사용
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setUsageViewMode(prev => ({ ...prev, [kid.id]: 'month' }))}
+                          className={`px-3 py-1 rounded-lg text-xs font-extrabold transition ${
+                            viewMode === 'month' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          📅 최근 30일 (한 달)
+                        </button>
+                      </div>
+                      <span className="text-[11px] font-semibold text-slate-400">
+                        {viewMode === 'today' ? (data.usageDate || todayStr) : '최근 30일 누적'}
+                      </span>
+                    </div>
+
+                    {/* (A) 오늘 앱별 사용 시간 TOP + 앱별 제한 진행률 */}
+                    {viewMode === 'today' && (
+                      <div className="space-y-2">
+                        {data.topApps.length === 0 ? (
+                          <div className="text-center py-5 bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-400 font-semibold">
+                            아직 오늘 수집된 앱 사용 기록이 없습니다.
+                          </div>
+                        ) : (
+                          <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                            {data.topApps.map((app, idx) => {
+                              const usedMin = Number(app.minutes) || 0;
+                              const limitMin = Number(data.appLimits[app.pkg]) || 0;
+                              const maxAppMin = Math.max(1, Number(data.topApps[0].minutes) || 1);
+                              const pct = limitMin > 0
+                                ? Math.min(100, Math.round((usedMin / limitMin) * 100))
+                                : Math.max(8, Math.round((usedMin / maxAppMin) * 100));
+                              const appOver = limitMin > 0 && usedMin >= limitMin;
+
+                              return (
+                                <div key={app.pkg || idx} className="p-2 rounded-xl bg-slate-50/80 border border-slate-100 space-y-1">
+                                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                                    <span className="font-bold text-slate-800 truncate">
+                                      {idx + 1}. {app.name || app.pkg}
+                                    </span>
+                                    <div className="flex items-center space-x-1.5 shrink-0">
+                                      <span className={`font-black ${appOver ? 'text-rose-600' : 'text-indigo-700'}`}>
+                                        {usedMin}분{limitMin > 0 ? ` / ${limitMin}분` : ''}
+                                      </span>
+                                      {appOver && (
+                                        <span className="text-[9px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded font-black">
+                                          🔒 제한
+                                        </span>
+                                      )}
+                                      {isParent && (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            const val = prompt(`[${app.name || app.pkg}] 하루 제한 시간(분)을 입력하세요.\n(0 입력 시 제한 해제)`, String(limitMin || 30));
+                                            if (val !== null) {
+                                              handleSaveAppLimit(kid, data.appLimits, app.pkg, Number(val));
+                                            }
+                                          }}
+                                          className="px-1.5 py-0.5 rounded-md bg-white hover:bg-indigo-50 text-indigo-600 border border-indigo-200 text-[10px] font-bold"
+                                          title="이 앱의 일일 제한 시간 설정"
+                                        >
+                                          {limitMin > 0 ? '제한수정' : '+제한'}
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                    <div
+                                      className={`h-full rounded-full ${appOver ? 'bg-rose-500' : limitMin > 0 && pct >= 80 ? 'bg-amber-500' : 'bg-indigo-500'}`}
+                                      style={{ width: `${pct}%` }}
+                                    />
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* (B) 최근 30일(한 달간) 일별 & 앱별 사용 시간 분석 */}
+                    {viewMode === 'month' && (
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="p-2.5 rounded-2xl bg-indigo-50 border border-indigo-100 text-center">
+                            <div className="text-[10px] font-bold text-indigo-600">한 달 총 사용 시간</div>
+                            <div className="text-sm sm:text-base font-black text-indigo-900 mt-0.5">
+                              {formatMinutesToHours(monthlyTotalMins)}
+                            </div>
+                            <div className="text-[10px] text-indigo-500 font-semibold">({monthlyTotalMins}분)</div>
+                          </div>
+                          <div className="p-2.5 rounded-2xl bg-amber-50 border border-amber-100 text-center">
+                            <div className="text-[10px] font-bold text-amber-700">일평균 사용 시간</div>
+                            <div className="text-sm sm:text-base font-black text-amber-900 mt-0.5">
+                              {formatMinutesToHours(monthlyAvgMins)}
+                            </div>
+                            <div className="text-[10px] text-amber-600 font-semibold">(기록 {activeDays}일 기준)</div>
+                          </div>
+                        </div>
+
+                        {/* 최근 30일 일별 스마트폰 사용 막대 그래프 */}
+                        <div className="bg-slate-50 rounded-2xl p-3 border border-slate-200/70 space-y-1.5">
+                          <div className="flex items-center justify-between text-[11px] font-extrabold text-slate-700">
+                            <span>📈 최근 30일 일별 스마트폰 사용량</span>
+                            <span className="text-[10px] text-slate-400">← 좌우 스크롤 →</span>
+                          </div>
+                          {data.monthlyDaily.length === 0 ? (
+                            <div className="text-center py-6 text-xs text-slate-400 font-semibold">
+                              자녀 폰에서 30일 기록이 동기화되면 여기에 그래프가 표시됩니다.
+                            </div>
+                          ) : (
+                            <div className="overflow-x-auto pb-1">
+                              <div className="flex items-end space-x-1 h-28 pt-4" style={{ minWidth: `${Math.max(420, data.monthlyDaily.length * 22)}px` }}>
+                                {data.monthlyDaily.map((dItem) => {
+                                  const mins = Number(dItem.minutes) || 0;
+                                  const hPct = mins > 0 ? Math.max(8, Math.round((mins / maxDailyInMonth) * 100)) : 2;
+                                  const isTodayBar = dItem.date === todayStr;
+                                  return (
+                                    <div key={dItem.date} className="flex-1 flex flex-col items-center justify-end h-full">
+                                      {mins > 0 && (
+                                        <span className="text-[8px] font-bold text-slate-500 mb-0.5">{mins}</span>
+                                      )}
+                                      <div
+                                        className={`w-full rounded-t-sm transition-all ${
+                                          isTodayBar ? 'bg-amber-500' : mins > 0 ? 'bg-indigo-500' : 'bg-slate-200'
+                                        }`}
+                                        style={{ height: `${hPct}%` }}
+                                        title={`${dItem.date}: ${formatMinutesToHours(mins)} (${mins}분)`}
+                                      />
+                                      <span className={`text-[8px] mt-1 font-bold ${isTodayBar ? 'text-amber-600' : 'text-slate-400'}`}>
+                                        {dItem.date ? dItem.date.slice(8) : ''}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
                               </div>
                             </div>
-                          );
-                        })}
+                          )}
+                        </div>
+
+                        {/* 한 달간 앱별 누적 사용 시간 TOP 15 */}
+                        <div className="space-y-1.5">
+                          <div className="text-xs font-extrabold text-slate-700">🏆 한 달간 앱별 누적 사용 TOP</div>
+                          {data.monthlyTopApps.length === 0 ? (
+                            <div className="text-center py-4 bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-400 font-semibold">
+                              아직 수집된 월간 앱 사용 기록이 없습니다.
+                            </div>
+                          ) : (
+                            <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                              {data.monthlyTopApps.map((app, idx) => {
+                                const mins = Number(app.minutes) || 0;
+                                const maxM = Math.max(1, Number(data.monthlyTopApps[0].minutes) || 1);
+                                const pct = Math.max(8, Math.round((mins / maxM) * 100));
+                                return (
+                                  <div key={app.pkg || idx} className="space-y-0.5">
+                                    <div className="flex items-center justify-between text-[11px]">
+                                      <span className="font-bold text-slate-700 truncate max-w-[65%]">
+                                        {idx + 1}. {app.name || app.pkg}
+                                      </span>
+                                      <span className="font-black text-indigo-700 shrink-0">
+                                        {formatMinutesToHours(mins)} ({mins}분)
+                                      </span>
+                                    </div>
+                                    <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                      <div className="h-full bg-violet-500 rounded-full" style={{ width: `${pct}%` }} />
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>
+
+                  {/* ==================== 이하 부모 전용 제어 영역 ==================== */}
+                  {isParent && (
+                    <>
+                      {/* 1. 자녀 현재 위치 정보 조회 카드 */}
+                      <div className="pt-3 border-t border-slate-100 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-extrabold text-slate-800 flex items-center space-x-1">
+                            <span>📍</span>
+                            <span>{kid.name} 현재 위치</span>
+                          </span>
+                          <span className="text-[11px] font-semibold text-slate-400">
+                            {data.lastLocationAt ? formatHeartbeat(data.lastLocationAt) : '위치 대기 중'}
+                          </span>
+                        </div>
+                        {hasLocation ? (
+                          <div className="space-y-2">
+                            <div className="rounded-2xl overflow-hidden border border-slate-200 h-44 bg-slate-100">
+                              <iframe
+                                title={`${kid.name} 위치 지도`}
+                                width="100%"
+                                height="100%"
+                                frameBorder="0"
+                                scrolling="no"
+                                src={`https://www.openstreetmap.org/export/embed.html?bbox=${data.lastLng - 0.004}%2C${data.lastLat - 0.003}%2C${data.lastLng + 0.004}%2C${data.lastLat + 0.003}&layer=mapnik&marker=${data.lastLat}%2C${data.lastLng}`}
+                              />
+                            </div>
+                            <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                              <span className="text-slate-500 font-mono">
+                                {data.lastLat.toFixed(5)}, {data.lastLng.toFixed(5)}
+                              </span>
+                              <div className="flex items-center space-x-1.5">
+                                <a
+                                  href={`https://map.kakao.com/link/map/${encodeURIComponent(kid.name + ' 위치')},${data.lastLat},${data.lastLng}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold transition"
+                                >
+                                  🗺️ 카카오맵
+                                </a>
+                                <a
+                                  href={`https://map.naver.com/v5/?c=${data.lastLng},${data.lastLat},16,0,0,0,dh`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2.5 py-1 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-extrabold transition"
+                                >
+                                  🗺️ 네이버지도
+                                </a>
+                                <a
+                                  href={`https://www.google.com/maps?q=${data.lastLat},${data.lastLng}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2.5 py-1 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-900 font-extrabold transition"
+                                >
+                                  🗺️ 구글지도
+                                </a>
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="text-center py-4 bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-400 font-semibold">
+                            자녀 폰에서 위치 권한을 허용하면 현재 위치가 지도에 표시됩니다.
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 2. 앱별 개별 사용 시간 제한 설정 */}
+                      <div className="pt-3 border-t border-slate-100 space-y-2.5 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="font-extrabold text-slate-800">🛡️ 앱별 사용 시간 제한 설정</span>
+                          <span className="text-[11px] font-bold text-indigo-600">
+                            {Object.keys(data.appLimits).length}개 앱 제한 중
+                          </span>
+                        </div>
+
+                        {/* 현재 설정된 앱별 제한 목록 */}
+                        {Object.keys(data.appLimits).length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {Object.entries(data.appLimits).map(([pkg, mins]) => (
+                              <span
+                                key={pkg}
+                                className="inline-flex items-center space-x-1.5 bg-rose-50 text-rose-800 border border-rose-200 px-2.5 py-1 rounded-xl text-[11px] font-extrabold"
+                              >
+                                <span>{appNameMap[pkg] || pkg} ({mins}분/일)</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleSaveAppLimit(kid, data.appLimits, pkg, 0)}
+                                  className="text-rose-500 hover:text-rose-700 font-black ml-0.5"
+                                  title="제한 해제"
+                                >
+                                  ✕
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* 인기 앱 빠른 제한 추가 버튼 */}
+                        <div className="flex flex-wrap gap-1">
+                          {POPULAR_APP_PRESETS.map(preset => (
+                            <button
+                              key={preset.pkg}
+                              type="button"
+                              onClick={() => {
+                                const cur = data.appLimits[preset.pkg] || 30;
+                                const val = prompt(`[${preset.name}] 하루 제한 시간(분)을 입력하세요.\n(0 입력 시 제한 해제)`, String(cur));
+                                if (val !== null) handleSaveAppLimit(kid, data.appLimits, preset.pkg, Number(val));
+                              }}
+                              className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-600 text-[11px] font-bold border border-slate-200 transition"
+                            >
+                              + {preset.name}
+                            </button>
+                          ))}
+                        </div>
+
+                        {/* 직접 앱 패키지명 + 제한 시간 입력 */}
+                        <div className="flex items-center space-x-1.5">
+                          <input
+                            type="text"
+                            placeholder="패키지명 (예: com.google.android.youtube)"
+                            value={customInput.pkg}
+                            onChange={(e) => setCustomLimitInputs(prev => ({ ...prev, [kid.id]: { ...customInput, pkg: e.target.value } }))}
+                            className="flex-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-[11px] font-semibold"
+                          />
+                          <input
+                            type="number"
+                            min="1"
+                            max="600"
+                            value={customInput.minutes}
+                            onChange={(e) => setCustomLimitInputs(prev => ({ ...prev, [kid.id]: { ...customInput, minutes: e.target.value } }))}
+                            className="w-14 px-2 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-center text-[11px] font-bold"
+                          />
+                          <span className="text-[11px] text-slate-500 font-bold">분</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!customInput.pkg.trim()) return;
+                              handleSaveAppLimit(kid, data.appLimits, customInput.pkg, customInput.minutes);
+                              setCustomLimitInputs(prev => ({ ...prev, [kid.id]: { pkg: '', minutes: '30' } }));
+                            }}
+                            className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-black shrink-0"
+                          >
+                            추가
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* 3. 일일 전체 사용 제한 & 취침 잠금 설정 */}
+                      <div className="pt-3 border-t border-slate-100 space-y-3 text-xs">
+                        {/* 일일 제한 시간 프리셋 */}
+                        <div className="space-y-1.5">
+                          <label className="block font-extrabold text-slate-700">📅 하루 전체 허용 시간 (분)</label>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {[
+                              { val: 0, label: '무제한' },
+                              { val: 30, label: '30분' },
+                              { val: 60, label: '1시간' },
+                              { val: 90, label: '1시간30분' },
+                              { val: 120, label: '2시간' }
+                            ].map(opt => (
+                              <button
+                                key={opt.val}
+                                type="button"
+                                onClick={() => setDraftField(kid.id, 'dailyLimitMinutes', opt.val)}
+                                className={`px-2.5 py-1 rounded-xl font-bold border transition ${
+                                  data.dailyLimitMinutes === opt.val
+                                    ? 'bg-indigo-600 text-white border-indigo-600'
+                                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                            <input
+                              type="number"
+                              min="0"
+                              max="600"
+                              value={data.dailyLimitMinutes}
+                              onChange={(e) => setDraftField(kid.id, 'dailyLimitMinutes', Math.max(0, Number(e.target.value) || 0))}
+                              className="w-16 px-2 py-1 rounded-xl border border-slate-200 bg-slate-50 text-center font-bold text-slate-800"
+                            />
+                            <span className="text-slate-500 font-bold">분</span>
+                          </div>
+                        </div>
+
+                        {/* 취침 시간 잠금 */}
+                        <div className="p-3 rounded-2xl bg-indigo-50/50 border border-indigo-100 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <label className="font-extrabold text-slate-800 flex items-center space-x-1.5">
+                              <span>🌙</span>
+                              <span>취침 시간 자동 잠금</span>
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => setDraftField(kid.id, 'bedtimeEnabled', !data.bedtimeEnabled)}
+                              className={`px-3 py-1 rounded-full text-[11px] font-black transition ${
+                                data.bedtimeEnabled ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-600'
+                              }`}
+                            >
+                              {data.bedtimeEnabled ? 'ON' : 'OFF'}
+                            </button>
+                          </div>
+                          {data.bedtimeEnabled && (
+                            <div className="flex items-center space-x-2">
+                              <input
+                                type="time"
+                                value={data.bedtimeStart}
+                                onChange={(e) => setDraftField(kid.id, 'bedtimeStart', e.target.value)}
+                                className="px-2.5 py-1 rounded-xl border border-indigo-200 bg-white font-bold text-slate-800"
+                              />
+                              <span className="font-bold text-slate-500">~</span>
+                              <input
+                                type="time"
+                                value={data.bedtimeEnd}
+                                onChange={(e) => setDraftField(kid.id, 'bedtimeEnd', e.target.value)}
+                                className="px-2.5 py-1 rounded-xl border border-indigo-200 bg-white font-bold text-slate-800"
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        {/* 잠금 화면 메시지 */}
+                        <div className="space-y-1">
+                          <label className="block font-extrabold text-slate-700">💬 잠금 화면 안내 문구</label>
+                          <input
+                            type="text"
+                            value={data.lockMessage}
+                            onChange={(e) => setDraftField(kid.id, 'lockMessage', e.target.value)}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500"
+                          />
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => onUpdateControl(
+                            kid.id,
+                            {
+                              dailyLimitMinutes: data.dailyLimitMinutes,
+                              bedtimeEnabled: data.bedtimeEnabled,
+                              bedtimeStart: data.bedtimeStart,
+                              bedtimeEnd: data.bedtimeEnd,
+                              lockMessage: data.lockMessage.trim() || '오늘 스마트폰 사용 시간이 끝났어요! 📚'
+                            },
+                            `✅ ${kid.name} 폰 제어 설정이 저장되었습니다. (30초 내 자동 반영)`
+                          )}
+                          className="w-full py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow-sm transition active:scale-[0.99]"
+                        >
+                          💾 {kid.name} 폰 제어 설정 저장하기
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
               );
             })}
@@ -13928,17 +14317,15 @@
               >
                 <span>🎮 게임 시간</span>
               </button>
-              {isParent && (
-                <button
-                  type="button"
-                  onClick={() => setMainTab('device')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center space-x-1 shrink-0 ${
-                    mainTab === 'device' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
-                  }`}
-                >
-                  <span>📱 자녀 폰 관리</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setMainTab('device')}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center space-x-1 shrink-0 ${
+                  mainTab === 'device' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <span>{isParent ? '📱 자녀 폰 관리' : '📱 내 폰 사용시간'}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setMainTab('praise')}
@@ -14376,11 +14763,14 @@
               />
             )}
 
-            {/* 신규: 부모 전용 자녀 스마트폰 관리 탭 */}
-            {mainTab === 'device' && isParent && (
+            {/* 신규: 자녀 스마트폰 관리(부모) & 내 폰 사용시간 조회(자녀) 탭 */}
+            {mainTab === 'device' && (
               <DeviceControlSection
                 deviceControls={deviceControls}
+                isParent={isParent}
+                currentMember={currentMember}
                 onUpdateControl={async (kidId, patch, toastMsg) => {
+                  if (!isParent) return;
                   const payload = { ...patch, updatedAt: Date.now() };
                   setDeviceControls(prev => ({
                     ...prev,
