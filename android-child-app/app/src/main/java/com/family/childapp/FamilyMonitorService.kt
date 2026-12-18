@@ -108,7 +108,6 @@ class FamilyMonitorService : Service() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var lastSyncMs = 0L
     private var lastMonthlySyncMs = 0L
-    private var lastFreshLocMs = 0L
     private var lastLockLaunchMs = 0L
 
     private val checkRunnable = object : Runnable {
@@ -211,16 +210,15 @@ class FamilyMonitorService : Service() {
 
         val lastHandledReq = Prefs.getLastHandledLocationReqAt(this)
         val hasNewLocationRequest = cfg != null && cfg.locationRequestAt > lastHandledReq
-        val needPeriodicFreshLoc = (System.currentTimeMillis() - lastFreshLocMs >= 300_000L)
 
-        val location = if (forceFreshLocation || hasNewLocationRequest || needPeriodicFreshLoc) {
-            lastFreshLocMs = System.currentTimeMillis()
+        // 오직 [🔄 위치 업데이트] 버튼 요청(또는 수동 즉시 동기화) 시에만 1회 위치 측정 (평소 배터리 소모 0)
+        val location = if (forceFreshLocation || hasNewLocationRequest) {
             if (hasNewLocationRequest && cfg != null) {
                 Prefs.setLastHandledLocationReqAt(this, cfg.locationRequestAt)
             }
             LocationHelper.fetchFreshLocation(this)
         } else {
-            LocationHelper.getBestLastLocation(this)
+            null
         }
 
         FirestoreSync.uploadUsageReport(
