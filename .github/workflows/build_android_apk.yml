@@ -8,6 +8,9 @@ on:
       - '.github/workflows/build_android_apk.yml'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -31,9 +34,23 @@ jobs:
         working-directory: android-child-app
         run: gradle assembleDebug --no-daemon
 
+      - name: Prepare APK file
+        run: cp android-child-app/app/build/outputs/apk/debug/app-debug.apk family-child-app.apk
+
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: family-child-app-apk
-          path: android-child-app/app/build/outputs/apk/debug/app-debug.apk
+          path: family-child-app.apk
           retention-days: 90
+
+      - name: Publish Direct Download Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view latest-apk >/dev/null 2>&1; then
+            gh release upload latest-apk family-child-app.apk --clobber
+            gh release edit latest-apk --title "주원·주아 가족앱 (최신 Android APK)" --notes "최신 자동 빌드 APK입니다. 스마트폰에서 family-child-app.apk를 다운로드하여 설치하세요."
+          else
+            gh release create latest-apk family-child-app.apk --latest --title "주원·주아 가족앱 (최신 Android APK)" --notes "최신 자동 빌드 APK입니다. 스마트폰에서 family-child-app.apk를 다운로드하여 설치하세요."
+          fi
