@@ -1,6 +1,7 @@
 package com.family.childapp
 
 import android.content.Context
+import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -15,7 +16,8 @@ data class ParentControlConfig(
     val bedtimeStart: String = "21:00",
     val bedtimeEnd: String = "07:00",
     val lockMessage: String = "오늘 스마트폰 사용 시간이 끝났어요! 책 읽고 칭찬스티커 받자 📚",
-    val appLimitsJson: String = "{}"
+    val appLimitsJson: String = "{}",
+    val unlimitedAppsJson: String = "[]"
 )
 
 object Prefs {
@@ -56,6 +58,7 @@ object Prefs {
             .putString("cfg_bedtime_end", cfg.bedtimeEnd)
             .putString("cfg_lock_msg", cfg.lockMessage)
             .putString("cfg_app_limits", cfg.appLimitsJson)
+            .putString("cfg_unlimited_apps", cfg.unlimitedAppsJson)
             .putLong("cfg_last_sync", System.currentTimeMillis())
             .apply()
     }
@@ -72,10 +75,12 @@ object Prefs {
             bedtimeEnd = p.getString("cfg_bedtime_end", "07:00") ?: "07:00",
             lockMessage = p.getString("cfg_lock_msg", "오늘 스마트폰 사용 시간이 끝났어요! 책 읽고 칭찬스티커 받자 📚")
                 ?: "오늘 스마트폰 사용 시간이 끝났어요! 책 읽고 칭찬스티커 받자 📚",
-            appLimitsJson = p.getString("cfg_app_limits", "{}") ?: "{}"
+            appLimitsJson = p.getString("cfg_app_limits", "{}") ?: "{}",
+            unlimitedAppsJson = p.getString("cfg_unlimited_apps", "[]") ?: "[]"
         )
     }
 
+    // 앱별 제한 맵: -1 = 완전 차단, >0 = 일일 제한(분)
     fun getAppLimitsMap(ctx: Context): Map<String, Int> {
         val raw = getControlConfig(ctx).appLimitsJson
         val map = mutableMapOf<String, Int>()
@@ -85,11 +90,26 @@ object Prefs {
             while (keys.hasNext()) {
                 val pkg = keys.next()
                 val lim = obj.optInt(pkg, 0)
-                if (lim > 0) map[pkg] = lim
+                if (lim != 0) map[pkg] = lim
             }
         } catch (_: Exception) {
         }
         return map
+    }
+
+    // 무제한 해제(항상 허용)된 앱 패키지 Set
+    fun getUnlimitedAppsSet(ctx: Context): Set<String> {
+        val raw = getControlConfig(ctx).unlimitedAppsJson
+        val set = mutableSetOf<String>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val pkg = arr.optString(i, "").trim()
+                if (pkg.isNotEmpty()) set.add(pkg)
+            }
+        } catch (_: Exception) {
+        }
+        return set
     }
 
     fun savePerAppMinutes(ctx: Context, perApp: Map<String, Int>) {

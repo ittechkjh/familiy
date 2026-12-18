@@ -212,4 +212,42 @@ object UsageHelper {
 
         return MonthlyUsageSummary(dailyArr.toString(), appArr.toString())
     }
+
+    // 스마트폰에 설치된 실행 가능한 모든 앱 목록 수집 (이름 가나다순 정렬)
+    fun collectInstalledApps(ctx: Context): String {
+        return try {
+            val pm = ctx.packageManager
+            val launcherPkg = getDefaultLauncherPackage(ctx)
+            val intent = Intent(Intent.ACTION_MAIN, null).apply {
+                addCategory(Intent.CATEGORY_LAUNCHER)
+            }
+            val resolved = pm.queryIntentActivities(intent, 0)
+            val seen = mutableSetOf<String>()
+            val list = mutableListOf<Pair<String, String>>()
+            for (ri in resolved) {
+                val pkg = ri.activityInfo?.packageName ?: continue
+                if (pkg == ctx.packageName || pkg == launcherPkg || pkg in IGNORED_PACKAGES) continue
+                if (!seen.add(pkg)) continue
+                val label = try {
+                    ri.loadLabel(pm)?.toString()?.trim()?.ifEmpty { getAppLabel(ctx, pkg) } ?: getAppLabel(ctx, pkg)
+                } catch (_: Exception) {
+                    getAppLabel(ctx, pkg)
+                }
+                list.add(pkg to label)
+            }
+            list.sortBy { it.second.lowercase(Locale.KOREA) }
+            val arr = JSONArray()
+            list.forEach { (pkg, name) ->
+                arr.put(
+                    JSONObject().apply {
+                        put("pkg", pkg)
+                        put("name", name)
+                    }
+                )
+            }
+            arr.toString()
+        } catch (_: Exception) {
+            "[]"
+        }
+    }
 }

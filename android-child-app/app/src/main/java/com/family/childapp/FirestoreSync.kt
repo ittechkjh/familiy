@@ -60,7 +60,8 @@ object FirestoreSync {
                 bedtimeStart = getStr("bedtimeStart", "21:00"),
                 bedtimeEnd = getStr("bedtimeEnd", "07:00"),
                 lockMessage = getStr("lockMessage", "오늘 스마트폰 사용 시간이 끝났어요! 책 읽고 칭찬스티커 받자 📚"),
-                appLimitsJson = getStr("appLimitsJson", "{}")
+                appLimitsJson = getStr("appLimitsJson", "{}"),
+                unlimitedAppsJson = getStr("unlimitedAppsJson", "[]")
             )
         } catch (_: Exception) {
             null
@@ -76,6 +77,7 @@ object FirestoreSync {
         topAppsJson: String,
         monthlyDailyJson: String?,
         monthlyTopAppsJson: String?,
+        installedAppsJson: String?,
         location: SimpleLocation?
     ): Boolean {
         if (childId.isBlank()) return false
@@ -95,7 +97,7 @@ object FirestoreSync {
                 put("topAppsJson", JSONObject().put("stringValue", topAppsJson))
                 put("lastHeartbeatAt", JSONObject().put("integerValue", System.currentTimeMillis().toString()))
                 put("deviceModel", JSONObject().put("stringValue", "${Build.MANUFACTURER} ${Build.MODEL}".trim()))
-                put("appVersion", JSONObject().put("stringValue", "1.1.0"))
+                put("appVersion", JSONObject().put("stringValue", "1.2.0"))
             }
 
             if (monthlyDailyJson != null && monthlyTopAppsJson != null) {
@@ -103,6 +105,11 @@ object FirestoreSync {
                 fieldPaths.add("monthlyTopAppsJson")
                 fields.put("monthlyDailyJson", JSONObject().put("stringValue", monthlyDailyJson))
                 fields.put("monthlyTopAppsJson", JSONObject().put("stringValue", monthlyTopAppsJson))
+            }
+
+            if (installedAppsJson != null) {
+                fieldPaths.add("installedAppsJson")
+                fields.put("installedAppsJson", JSONObject().put("stringValue", installedAppsJson))
             }
 
             if (location != null) {

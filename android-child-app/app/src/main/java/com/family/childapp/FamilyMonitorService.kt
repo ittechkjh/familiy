@@ -44,6 +44,10 @@ class FamilyMonitorService : Service() {
 
         fun evaluateLockReason(ctx: Context, fgPkg: String? = null): String? {
             if (Prefs.isTempUnlocked(ctx)) return null
+            // 무제한 해제(항상 허용)된 앱이면 전체 제한/취침/원격 잠금에서도 예외 허용!
+            if (!fgPkg.isNullOrBlank() && fgPkg in Prefs.getUnlimitedAppsSet(ctx)) {
+                return null
+            }
             val cfg = Prefs.getControlConfig(ctx)
             if (cfg.isLocked) {
                 return "부모님이 원격으로 스마트폰을 잠갔습니다."
@@ -59,10 +63,14 @@ class FamilyMonitorService : Service() {
                     return "오늘 전체 허용 시간(${allowed}분)을 모두 사용했어요! (현재 ${used}분 사용)"
                 }
             }
-            // 앱별 개별 사용 시간 제한 확인
+            // 앱별 개별 사용 시간 제한 / 완전 차단 확인 (-1: 완전 차단, >0: 분 제한)
             if (!fgPkg.isNullOrBlank()) {
                 val appLimits = Prefs.getAppLimitsMap(ctx)
                 val limitForApp = appLimits[fgPkg] ?: 0
+                if (limitForApp < 0) {
+                    val appName = UsageHelper.getAppLabel(ctx, fgPkg)
+                    return "[$appName] 앱은 부모님이 사용을 차단한 앱이에요!"
+                }
                 if (limitForApp > 0) {
                     val usedForApp = Prefs.getPerAppMinutes(ctx)[fgPkg] ?: 0
                     if (usedForApp >= limitForApp) {
@@ -169,10 +177,12 @@ class FamilyMonitorService : Service() {
 
         var monthlyDailyJson: String? = null
         var monthlyTopAppsJson: String? = null
+        var installedAppsJson: String? = null
         if (forceMonthly) {
             val monthly = UsageHelper.collectMonthlyUsage(this)
             monthlyDailyJson = monthly.monthlyDailyJson
             monthlyTopAppsJson = monthly.monthlyTopAppsJson
+            installedAppsJson = UsageHelper.collectInstalledApps(this)
             lastMonthlySyncMs = System.currentTimeMillis()
         }
 
@@ -185,6 +195,7 @@ class FamilyMonitorService : Service() {
             topAppsJson = summary.topAppsJson,
             monthlyDailyJson = monthlyDailyJson,
             monthlyTopAppsJson = monthlyTopAppsJson,
+            installedAppsJson = installedAppsJson,
             location = location
         )
 
