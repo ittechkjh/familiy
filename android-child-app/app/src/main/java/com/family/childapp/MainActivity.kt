@@ -45,8 +45,31 @@ class MainActivity : AppCompatActivity() {
                 cacheMode = WebSettings.LOAD_DEFAULT
                 mediaPlaybackRequiresUserGesture = false
             }
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
+                    if (url != null && url.endsWith(".apk")) {
+                        Toast.makeText(this@MainActivity, "⬇️ 최신 앱 업데이트를 시작합니다...", Toast.LENGTH_SHORT).show()
+                        AppUpdater.downloadAndInstall(
+                            activity = this@MainActivity,
+                            onProgress = {},
+                            onFinish = {}
+                        )
+                        return true
+                    }
+                    return false
+                }
+            }
             webChromeClient = WebChromeClient()
+            setDownloadListener { url, _, _, _, _ ->
+                if (url.endsWith(".apk") || url.contains("family-child-app.apk")) {
+                    Toast.makeText(this@MainActivity, "⬇️ 최신 앱 업데이트를 시작합니다...", Toast.LENGTH_SHORT).show()
+                    AppUpdater.downloadAndInstall(
+                        activity = this@MainActivity,
+                        onProgress = {},
+                        onFinish = {}
+                    )
+                }
+            }
             loadUrl(Prefs.WEB_URL)
         }
         root.addView(webView)

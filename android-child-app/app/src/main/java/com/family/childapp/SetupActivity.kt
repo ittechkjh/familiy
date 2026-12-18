@@ -186,6 +186,26 @@ class SetupActivity : AppCompatActivity() {
             LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { setMargins(0, 24, 0, 12) })
 
+        lateinit var btnUpdateApp: Button
+        btnUpdateApp = Button(this).apply {
+            text = "⬇️ 최신 앱(APK) 바로 업데이트 (현재 v${AppUpdater.CURRENT_VERSION})"
+            setOnClickListener {
+                btnUpdateApp.isEnabled = false
+                AppUpdater.downloadAndInstall(
+                    activity = this@SetupActivity,
+                    onProgress = { msg -> btnUpdateApp.text = msg },
+                    onFinish = {
+                        btnUpdateApp.isEnabled = true
+                        btnUpdateApp.text = "⬇️ 최신 앱(APK) 바로 업데이트 (현재 v${AppUpdater.CURRENT_VERSION})"
+                    }
+                )
+            }
+        }
+        layout.addView(btnUpdateApp, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { setMargins(0, 0, 0, 12) })
+
         val btnDone = Button(this).apply {
             text = "✅ 설정 완료 · 가족앱으로 돌아가기"
             setOnClickListener { finish() }
