@@ -10308,6 +10308,348 @@
       );
     }
 
+    // ==================== 신규: 부모 전용 자녀 스마트폰 관리(패밀리링크 연동) 섹션 ====================
+    function DeviceControlSection({ deviceControls = {}, onUpdateControl, showToast }) {
+      const todayStr = getTodayString();
+      const [localDrafts, setLocalDrafts] = useState({});
+
+      const getKidData = (kidId) => {
+        const remote = deviceControls[kidId] || {};
+        const draft = localDrafts[kidId] || {};
+        return {
+          isLocked: draft.isLocked !== undefined ? draft.isLocked : !!remote.isLocked,
+          dailyLimitMinutes: draft.dailyLimitMinutes !== undefined ? draft.dailyLimitMinutes : (Number(remote.dailyLimitMinutes) || 0),
+          bonusMinutes: remote.bonusDate === todayStr ? (Number(remote.bonusMinutes) || 0) : 0,
+          bedtimeEnabled: draft.bedtimeEnabled !== undefined ? draft.bedtimeEnabled : !!remote.bedtimeEnabled,
+          bedtimeStart: draft.bedtimeStart !== undefined ? draft.bedtimeStart : (remote.bedtimeStart || '21:00'),
+          bedtimeEnd: draft.bedtimeEnd !== undefined ? draft.bedtimeEnd : (remote.bedtimeEnd || '07:00'),
+          lockMessage: draft.lockMessage !== undefined ? draft.lockMessage : (remote.lockMessage || '오늘 스마트폰 사용 시간이 끝났어요! 책 읽고 칭찬스티커 받자 📚'),
+          usageDate: remote.usageDate || '',
+          totalUsedMinutes: remote.usageDate === todayStr ? (Number(remote.totalUsedMinutes) || 0) : 0,
+          topAppsJson: remote.usageDate === todayStr ? (remote.topAppsJson || '[]') : '[]',
+          lastHeartbeatAt: Number(remote.lastHeartbeatAt) || 0,
+          deviceModel: remote.deviceModel || ''
+        };
+      };
+
+      const setDraftField = (kidId, field, value) => {
+        setLocalDrafts(prev => ({
+          ...prev,
+          [kidId]: { ...(prev[kidId] || {}), [field]: value }
+        }));
+      };
+
+      const parseTopApps = (jsonStr) => {
+        try {
+          const arr = JSON.parse(jsonStr || '[]');
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+          return [];
+        }
+      };
+
+      const formatHeartbeat = (ms) => {
+        if (!ms) return '연결 대기 중';
+        const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+        if (diffSec < 90) return '방금 전 연결됨 🟢';
+        const diffMin = Math.floor(diffSec / 60);
+        if (diffMin < 60) return `${diffMin}분 전 동기화`;
+        const d = new Date(ms);
+        return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      };
+
+      return (
+        <section className="space-y-4">
+          {/* 상단 안내 및 APK 다운로드 배너 */}
+          <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-4 sm:p-5 border border-indigo-500/30 shadow-lg space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="text-2xl">📱</span>
+                  <h2 className="text-base sm:text-lg font-black tracking-tight">
+                    주원·주아 스마트폰 관리 (패밀리링크)
+                  </h2>
+                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 border border-indigo-400/40">
+                    부모 전용
+                  </span>
+                </div>
+                <p className="text-xs text-slate-300 mt-1">
+                  자녀 안드로이드 폰의 앱별 사용 시간을 실시간 확인하고, 일일 사용 제한 · 취침 잠금 · 원격 즉시 잠금을 제어합니다.
+                </p>
+              </div>
+              <a
+                href="https://github.com/ittechkjh/familiy/actions/workflows/build_android_apk.yml"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow-md transition active:scale-95 text-center shrink-0"
+              >
+                ⬇️ 자녀용 안드로이드 APK 받기
+              </a>
+            </div>
+            <div className="text-[11px] text-indigo-200/80 bg-white/5 rounded-xl px-3 py-2 border border-white/10">
+              💡 <strong>설치 방법:</strong> 위 버튼에서 최신 빌드의 <code>family-child-app-apk</code> 다운로드 → 자녀 안드로이드 폰에 설치 → 앱에서 자녀 선택 후 권한 3개 허용하면 바로 연동됩니다.
+            </div>
+          </div>
+
+          {/* 주원·주아 자녀 폰 제어 카드 */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {KIDS_MEMBERS.map((kid) => {
+              const data = getKidData(kid.id);
+              const topApps = parseTopApps(data.topAppsJson);
+              const totalAllowed = data.dailyLimitMinutes > 0 ? data.dailyLimitMinutes + data.bonusMinutes : 0;
+              const usagePercent = totalAllowed > 0 ? Math.min(100, Math.round((data.totalUsedMinutes / totalAllowed) * 100)) : 0;
+              const isOverLimit = totalAllowed > 0 && data.totalUsedMinutes >= totalAllowed;
+
+              return (
+                <div
+                  key={kid.id}
+                  className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-xs space-y-4"
+                >
+                  {/* 자녀 헤더 & 원격 즉시 잠금 토글 */}
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                    <div className="flex items-center space-x-2.5">
+                      <span className="text-3xl">{kid.avatar}</span>
+                      <div>
+                        <div className="flex items-center space-x-1.5">
+                          <span className="text-base font-black text-slate-900">{kid.name} 폰</span>
+                          {data.deviceModel && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                              {data.deviceModel}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-500 font-semibold mt-0.5">
+                          {formatHeartbeat(data.lastHeartbeatAt)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextLocked = !data.isLocked;
+                        setDraftField(kid.id, 'isLocked', nextLocked);
+                        onUpdateControl(kid.id, { isLocked: nextLocked }, nextLocked ? `🔒 ${kid.name} 폰을 즉시 잠갔습니다.` : `🔓 ${kid.name} 폰 잠금을 해제했습니다.`);
+                      }}
+                      className={`px-3.5 py-2 rounded-2xl text-xs font-black transition active:scale-95 shadow-xs flex items-center space-x-1.5 ${
+                        data.isLocked
+                          ? 'bg-rose-600 hover:bg-rose-700 text-white ring-2 ring-rose-300'
+                          : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
+                      }`}
+                    >
+                      <span>{data.isLocked ? '🔒' : '🔓'}</span>
+                      <span>{data.isLocked ? '원격 잠금 중 (해제)' : '즉시 잠그기'}</span>
+                    </button>
+                  </div>
+
+                  {/* 오늘 스마트폰 사용량 게이지 & 빠른 시간 연장 */}
+                  <div className="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/70 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold text-slate-700">⏱️ 오늘 총 사용 시간</span>
+                      <div className="text-right">
+                        <span className={`text-base font-black ${isOverLimit ? 'text-rose-600' : 'text-indigo-700'}`}>
+                          {formatMinutesToHours(data.totalUsedMinutes)}
+                        </span>
+                        <span className="text-xs text-slate-500 font-bold ml-1">
+                          ({data.totalUsedMinutes}분{totalAllowed > 0 ? ` / ${totalAllowed}분` : ' · 무제한'})
+                        </span>
+                      </div>
+                    </div>
+
+                    {totalAllowed > 0 && (
+                      <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${
+                            isOverLimit ? 'bg-rose-500' : usagePercent >= 80 ? 'bg-amber-500' : 'bg-indigo-500'
+                          }`}
+                          style={{ width: `${usagePercent}%` }}
+                        />
+                      </div>
+                    )}
+
+                    {/* 보너스 시간 빠른 연장 (독서/칭찬 보상 연계) */}
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
+                      <span className="text-[11px] font-bold text-slate-500">
+                        오늘 보너스: <strong className="text-indigo-600">+{data.bonusMinutes}분</strong>
+                      </span>
+                      <div className="flex items-center space-x-1">
+                        {[15, 30].map(addMin => (
+                          <button
+                            key={addMin}
+                            type="button"
+                            onClick={() => onUpdateControl(
+                              kid.id,
+                              { bonusMinutes: data.bonusMinutes + addMin, bonusDate: todayStr },
+                              `🎁 ${kid.name}에게 오늘 스마트폰 +${addMin}분 보너스를 지급했습니다!`
+                            )}
+                            className="px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-black transition active:scale-95"
+                          >
+                            +{addMin}분 연장
+                          </button>
+                        ))}
+                        {data.bonusMinutes > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => onUpdateControl(
+                              kid.id,
+                              { bonusMinutes: 0, bonusDate: todayStr },
+                              `🔄 ${kid.name}의 오늘 보너스 시간을 초기화했습니다.`
+                            )}
+                            className="px-2 py-1 rounded-xl bg-slate-200/70 hover:bg-slate-200 text-slate-600 text-[11px] font-bold transition"
+                          >
+                            초기화
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 일일 사용 제한 & 취침 잠금 설정 */}
+                  <div className="space-y-3 text-xs">
+                    {/* 일일 제한 시간 프리셋 */}
+                    <div className="space-y-1.5">
+                      <label className="block font-extrabold text-slate-700">📅 일일 허용 시간 (분)</label>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { val: 0, label: '무제한' },
+                          { val: 30, label: '30분' },
+                          { val: 60, label: '1시간' },
+                          { val: 90, label: '1시간30분' },
+                          { val: 120, label: '2시간' }
+                        ].map(opt => (
+                          <button
+                            key={opt.val}
+                            type="button"
+                            onClick={() => setDraftField(kid.id, 'dailyLimitMinutes', opt.val)}
+                            className={`px-2.5 py-1 rounded-xl font-bold border transition ${
+                              data.dailyLimitMinutes === opt.val
+                                ? 'bg-indigo-600 text-white border-indigo-600'
+                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                        <input
+                          type="number"
+                          min="0"
+                          max="600"
+                          value={data.dailyLimitMinutes}
+                          onChange={(e) => setDraftField(kid.id, 'dailyLimitMinutes', Math.max(0, Number(e.target.value) || 0))}
+                          className="w-16 px-2 py-1 rounded-xl border border-slate-200 bg-slate-50 text-center font-bold text-slate-800"
+                        />
+                        <span className="text-slate-500 font-bold">분</span>
+                      </div>
+                    </div>
+
+                    {/* 취침 시간 잠금 */}
+                    <div className="p-3 rounded-2xl bg-indigo-50/50 border border-indigo-100 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <label className="font-extrabold text-slate-800 flex items-center space-x-1.5">
+                          <span>🌙</span>
+                          <span>취침 시간 자동 잠금</span>
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setDraftField(kid.id, 'bedtimeEnabled', !data.bedtimeEnabled)}
+                          className={`px-3 py-1 rounded-full text-[11px] font-black transition ${
+                            data.bedtimeEnabled ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-600'
+                          }`}
+                        >
+                          {data.bedtimeEnabled ? 'ON' : 'OFF'}
+                        </button>
+                      </div>
+                      {data.bedtimeEnabled && (
+                        <div className="flex items-center space-x-2">
+                          <input
+                            type="time"
+                            value={data.bedtimeStart}
+                            onChange={(e) => setDraftField(kid.id, 'bedtimeStart', e.target.value)}
+                            className="px-2.5 py-1 rounded-xl border border-indigo-200 bg-white font-bold text-slate-800"
+                          />
+                          <span className="font-bold text-slate-500">~</span>
+                          <input
+                            type="time"
+                            value={data.bedtimeEnd}
+                            onChange={(e) => setDraftField(kid.id, 'bedtimeEnd', e.target.value)}
+                            className="px-2.5 py-1 rounded-xl border border-indigo-200 bg-white font-bold text-slate-800"
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 잠금 화면 메시지 */}
+                    <div className="space-y-1">
+                      <label className="block font-extrabold text-slate-700">💬 잠금 화면 안내 문구</label>
+                      <input
+                        type="text"
+                        value={data.lockMessage}
+                        onChange={(e) => setDraftField(kid.id, 'lockMessage', e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500"
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onUpdateControl(
+                        kid.id,
+                        {
+                          dailyLimitMinutes: data.dailyLimitMinutes,
+                          bedtimeEnabled: data.bedtimeEnabled,
+                          bedtimeStart: data.bedtimeStart,
+                          bedtimeEnd: data.bedtimeEnd,
+                          lockMessage: data.lockMessage.trim() || '오늘 스마트폰 사용 시간이 끝났어요! 📚'
+                        },
+                        `✅ ${kid.name} 폰 제어 설정이 저장되었습니다. (30초 내 자동 반영)`
+                      )}
+                      className="w-full py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow-sm transition active:scale-[0.99]"
+                    >
+                      💾 {kid.name} 폰 제어 설정 저장하기
+                    </button>
+                  </div>
+
+                  {/* 오늘 앱별 사용 시간 TOP 리스트 */}
+                  <div className="pt-2 border-t border-slate-100 space-y-2">
+                    <div className="flex items-center justify-between text-xs font-extrabold text-slate-700">
+                      <span>📊 오늘 앱별 사용 시간 TOP</span>
+                      <span className="text-[11px] font-semibold text-slate-400">{data.usageDate || todayStr}</span>
+                    </div>
+                    {topApps.length === 0 ? (
+                      <div className="text-center py-4 bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-400 font-semibold">
+                        아직 오늘 수집된 앱 사용 기록이 없습니다.
+                      </div>
+                    ) : (
+                      <div className="space-y-1.5 max-h-52 overflow-y-auto pr-1">
+                        {topApps.map((app, idx) => {
+                          const maxAppMin = Math.max(1, topApps[0].minutes || 1);
+                          const pct = Math.max(8, Math.round(((app.minutes || 0) / maxAppMin) * 100));
+                          return (
+                            <div key={app.pkg || idx} className="space-y-0.5">
+                              <div className="flex items-center justify-between text-[11px]">
+                                <span className="font-bold text-slate-700 truncate max-w-[70%]">
+                                  {idx + 1}. {app.name || app.pkg}
+                                </span>
+                                <span className="font-black text-indigo-700 shrink-0">
+                                  {formatMinutesToHours(app.minutes || 0)} ({app.minutes || 0}분)
+                                </span>
+                              </div>
+                              <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div className="h-full bg-indigo-500 rounded-full" style={{ width: `${pct}%` }} />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      );
+    }
+
     function App() {
       const [isLoggedIn, setIsLoggedIn] = useState(false);
       const [currentMemberId, setCurrentMemberId] = useState('child1');
@@ -10317,6 +10659,7 @@
       const [rememberMe, setRememberMe] = useState(true);
 
       const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
+      const [deviceControls, setDeviceControls] = useState({});
       const [isAddCategoryModalOpen, setIsAddCategoryModalOpen] = useState(false);
       const [newCatName, setNewCatName] = useState('');
       const [newCatColor, setNewCatColor] = useState(CATEGORY_COLOR_OPTIONS[0].class);
@@ -11248,6 +11591,13 @@
               snapshot.forEach((doc) => list.push({ id: doc.id, ...doc.data() }));
               setReadingLogs(list);
             }, (err) => console.warn("reading_logs snapshot error:", err));
+
+            // 신규: 자녀 스마트폰 관리(패밀리링크 연동) 실시간 동기화
+            db.collection('family_device_control').onSnapshot((snapshot) => {
+              const map = {};
+              snapshot.forEach((doc) => { map[doc.id] = doc.data(); });
+              setDeviceControls(map);
+            }, (err) => console.warn("family_device_control snapshot error:", err));
 
             // 신규: 갖고 싶은 물건 위시리스트 동기화
             db.collection('wishlist').onSnapshot((snapshot) => {
@@ -13578,6 +13928,17 @@
               >
                 <span>🎮 게임 시간</span>
               </button>
+              {isParent && (
+                <button
+                  type="button"
+                  onClick={() => setMainTab('device')}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center space-x-1 shrink-0 ${
+                    mainTab === 'device' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <span>📱 자녀 폰 관리</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setMainTab('praise')}
@@ -14011,6 +14372,32 @@
                 onResetPeriodsToDefault={handleResetPeriodsToDefault}
                 currentMember={currentMember}
                 isParent={isParent}
+                showToast={showToast}
+              />
+            )}
+
+            {/* 신규: 부모 전용 자녀 스마트폰 관리 탭 */}
+            {mainTab === 'device' && isParent && (
+              <DeviceControlSection
+                deviceControls={deviceControls}
+                onUpdateControl={async (kidId, patch, toastMsg) => {
+                  const payload = { ...patch, updatedAt: Date.now() };
+                  setDeviceControls(prev => ({
+                    ...prev,
+                    [kidId]: { ...(prev[kidId] || {}), ...payload }
+                  }));
+                  if (dbRef.current) {
+                    try {
+                      await dbRef.current.collection('family_device_control').doc(kidId).set(payload, { merge: true });
+                      if (toastMsg) showToast(toastMsg);
+                    } catch (err) {
+                      console.error('Failed to update device control:', err);
+                      showToast('⚠️ 자녀 폰 설정 저장 중 오류가 발생했습니다.');
+                    }
+                  } else if (toastMsg) {
+                    showToast(toastMsg);
+                  }
+                }}
                 showToast={showToast}
               />
             )}

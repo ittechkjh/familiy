@@ -1,0 +1,200 @@
+package com.family.childapp
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.provider.Settings
+import androidx.core.app.NotificationCompat
+import java.util.Calendar
+import java.util.concurrent.Executors
+
+class FamilyMonitorService : Service() {
+    companion object {
+        const val CHANNEL_ID = "family_monitor_channel"
+        const val NOTIF_ID = 1001
+        const val ACTION_SYNC_NOW = "com.family.childapp.ACTION_SYNC_NOW"
+
+        fun start(ctx: Context) {
+            val intent = Intent(ctx, FamilyMonitorService::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                ctx.startForegroundService(intent)
+            } else {
+                ctx.startService(intent)
+            }
+        }
+
+        fun syncNow(ctx: Context) {
+            val intent = Intent(ctx, FamilyMonitorService::class.java).apply {
+                action = ACTION_SYNC_NOW
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                ctx.startForegroundService(intent)
+            } else {
+                ctx.startService(intent)
+            }
+        }
+
+        fun evaluateLockReason(ctx: Context): String? {
+            if (Prefs.isTempUnlocked(ctx)) return null
+            val cfg = Prefs.getControlConfig(ctx)
+            if (cfg.isLocked) {
+                return "부모님이 원격으로 스마트폰을 잠갔습니다."
+            }
+            if (cfg.bedtimeEnabled && isInBedtime(cfg.bedtimeStart, cfg.bedtimeEnd)) {
+                return "취침 시간(${cfg.bedtimeStart} ~ ${cfg.bedtimeEnd})에는 스마트폰을 쉴 시간이에요!"
+            }
+            if (cfg.dailyLimitMinutes > 0) {
+                val todayBonus = if (cfg.bonusDate == Prefs.todayStr()) cfg.bonusMinutes else 0
+                val allowed = cfg.dailyLimitMinutes + todayBonus
+                val used = Prefs.getLastUsedMinutes(ctx)
+                if (used >= allowed) {
+                    return "오늘 허용 시간(${allowed}분)을 모두 사용했어요! (현재 ${used}분 사용)"
+                }
+            }
+            return null
+        }
+
+        private fun isInBedtime(startStr: String, endStr: String): Boolean {
+            val s = parseHHmm(startStr) ?: return false
+            val e = parseHHmm(endStr) ?: return false
+            val cal = Calendar.getInstance()
+            val cur = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+            return if (s <= e) {
+                cur in s until e
+            } else {
+                cur >= s || cur < e
+            }
+        }
+
+        private fun parseHHmm(str: String): Int? {
+            val parts = str.trim().split(":")
+            if (parts.size != 2) return null
+            val h = parts[0].toIntOrNull() ?: return null
+            val m = parts[1].toIntOrNull() ?: return null
+            return h * 60 + m
+        }
+    }
+
+    private val executor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var lastSyncMs = 0L
+    private var lastLockLaunchMs = 0L
+
+    private val checkRunnable = object : Runnable {
+        override fun run() {
+            executor.execute { performTick() }
+            mainHandler.postDelayed(this, 3000L)
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        createNotificationChannel()
+        startForeground(NOTIF_ID, buildNotification("가족 안전 지킴이 실행 중"))
+        mainHandler.post(checkRunnable)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_SYNC_NOW) {
+            executor.execute { syncWithFirestore() }
+        }
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        mainHandler.removeCallbacks(checkRunnable)
+        executor.shutdownNow()
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun performTick() {
+        val childId = Prefs.getChildId(this)
+        if (childId.isBlank()) return
+
+        val now = System.currentTimeMillis()
+        if (now - lastSyncMs >= 30_000L) {
+            lastSyncMs = now
+            syncWithFirestore()
+        }
+
+        val lockReason = evaluateLockReason(this) ?: return
+        if (!Settings.canDrawOverlays(this)) return
+
+        val fgPkg = UsageHelper.getForegroundPackage(this)
+        if (!UsageHelper.isAllowedDuringLock(this, fgPkg)) {
+            if (now - lastLockLaunchMs >= 2500L) {
+                lastLockLaunchMs = now
+                mainHandler.post {
+                    val i = Intent(this, LockOverlayActivity::class.java).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                        putExtra("lock_reason", lockReason)
+                    }
+                    startActivity(i)
+                }
+            }
+        }
+    }
+
+    private fun syncWithFirestore() {
+        val childId = Prefs.getChildId(this)
+        if (childId.isBlank()) return
+
+        val summary = UsageHelper.collectTodayUsage(this)
+        Prefs.setLastUsedMinutes(this, summary.totalMinutes)
+
+        FirestoreSync.uploadUsageReport(
+            childId = childId,
+            usageDate = Prefs.todayStr(),
+            totalUsedMinutes = summary.totalMinutes,
+            topAppsJson = summary.topAppsJson
+        )
+
+        val cfg = FirestoreSync.fetchControlConfig(childId)
+        if (cfg != null) {
+            Prefs.saveControlConfig(this, cfg)
+            val todayBonus = if (cfg.bonusDate == Prefs.todayStr()) cfg.bonusMinutes else 0
+            val limitText = if (cfg.dailyLimitMinutes > 0) " / 제한 ${cfg.dailyLimitMinutes + todayBonus}분" else ""
+            val statusText = "${Prefs.getChildName(this)} 오늘 ${summary.totalMinutes}분 사용$limitText"
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.notify(NOTIF_ID, buildNotification(statusText))
+        }
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val ch = NotificationChannel(
+                CHANNEL_ID,
+                "주원·주아 가족앱 지킴이",
+                NotificationManager.IMPORTANCE_LOW
+            )
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.createNotificationChannel(ch)
+        }
+    }
+
+    private fun buildNotification(text: String): Notification {
+        val pi = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_launcher_family)
+            .setContentTitle("주원·주아 가족앱")
+            .setContentText(text)
+            .setOngoing(true)
+            .setContentIntent(pi)
+            .build()
+    }
+}
