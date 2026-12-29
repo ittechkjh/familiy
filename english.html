@@ -388,8 +388,13 @@
     .elem800-quiz-opt { border: 2px solid #cbd5e1; background: #f8fafc; border-radius: 12px; padding: 11px 10px; font-size: 0.88rem; font-weight: 800; color: #1e293b; cursor: pointer; transition: all 0.15s; }
     .elem800-quiz-opt:last-child:nth-child(odd) { grid-column: 1 / -1; }
     .elem800-quiz-opt:hover { border-color: #16a34a; background: #f0fdf4; }
-    .elem800-quiz-opt.correct { background: #dcfce7; border-color: #16a34a; color: #166534; }
-    .elem800-quiz-opt.wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+    .elem800-quiz-opt.correct { background: #dcfce7; border-color: #16a34a; color: #166534; animation: quizPop 0.35s ease; }
+    .elem800-quiz-opt.wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; animation: quizShake 0.38s ease; }
+    .elem800-quiz-feedback-box { margin-top: 12px; padding: 10px 12px; border-radius: 12px; text-align: center; font-size: 0.9rem; font-weight: 900; min-height: 22px; transition: all 0.15s; }
+    .elem800-quiz-feedback-box.fb-correct { background: #dcfce7; border: 2px solid #22c55e; color: #166534; animation: quizPop 0.32s ease; }
+    .elem800-quiz-feedback-box.fb-wrong { background: #fee2e2; border: 2px solid #ef4444; color: #991b1b; animation: quizShake 0.38s ease; }
+    @keyframes quizPop { 0% { transform: scale(0.92); } 55% { transform: scale(1.04); } 100% { transform: scale(1); } }
+    @keyframes quizShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 45% { transform: translateX(7px); } 70% { transform: translateX(-5px); } 88% { transform: translateX(4px); } }
     .elem800-quiz-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
     .elem800-quiz-bar-label { font-size: 0.72rem; font-weight: 800; color: #475569; margin-right: 2px; }
     .elem800-quiz-pill { border: 1.5px solid #cbd5e1; background: #fff; color: #334155; border-radius: 999px; padding: 4px 10px; font-size: 0.74rem; font-weight: 800; cursor: pointer; transition: all 0.12s; }
@@ -847,7 +852,7 @@
           </div>
         </div>
         <div class="elem800-quiz-opts" id="elem800-quiz-opts"></div>
-        <div id="elem800-quiz-feedback" style="margin-top:10px;text-align:center;font-size:0.84rem;font-weight:800;min-height:20px;"></div>
+        <div id="elem800-quiz-feedback" class="elem800-quiz-feedback-box"></div>
       </div>
 
       <!-- 필터 & 검색 바 -->
@@ -1044,6 +1049,48 @@
           }
         } catch (e) {}
         if (!silentToast) showToast('이 브라우저에서는 발음 듣기(TTS)를 지원하지 않아요.');
+      }
+      function speakText(text, silentToast, rate) {
+        safeSpeak(text, rate || 0.85, silentToast !== false);
+      }
+      let _quizAudioCtx = null;
+      function playQuizSfx(type) {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!_quizAudioCtx) _quizAudioCtx = new AC();
+          if (_quizAudioCtx.state === 'suspended') _quizAudioCtx.resume();
+          const now = _quizAudioCtx.currentTime;
+          if (type === 'correct') {
+            [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+              const osc = _quizAudioCtx.createOscillator();
+              const gain = _quizAudioCtx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq, now + idx * 0.075);
+              gain.gain.setValueAtTime(0.001, now + idx * 0.075);
+              gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.075 + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.075 + 0.22);
+              osc.connect(gain);
+              gain.connect(_quizAudioCtx.destination);
+              osc.start(now + idx * 0.075);
+              osc.stop(now + idx * 0.075 + 0.24);
+            });
+          } else {
+            [220, 155].forEach((freq, idx) => {
+              const osc = _quizAudioCtx.createOscillator();
+              const gain = _quizAudioCtx.createGain();
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+              gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+              gain.gain.exponentialRampToValueAtTime(0.13, now + idx * 0.14 + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.2);
+              osc.connect(gain);
+              gain.connect(_quizAudioCtx.destination);
+              osc.start(now + idx * 0.14);
+              osc.stop(now + idx * 0.14 + 0.22);
+            });
+          }
+        } catch (e) {}
       }
       function safePrint() {
         renderPrintSheet();
@@ -3458,6 +3505,8 @@
         if (elem800State.quizLocked) return;
         elem800State.quizLocked = true;
         stopElem800QuizVoice();
+        playQuizSfx('correct');
+        try { launchConfetti(); } catch (e) {}
         state.vocabQuizScore = Math.max(0, (state.vocabQuizScore || 0) + 1);
         state.vocabQuizCurrent = null;
         if (!state.masteredElem800) state.masteredElem800 = {};
@@ -3466,33 +3515,36 @@
         renderElem800();
         updateElem800QuizControlsUI();
         e8.quizStatus.textContent = '🎯 무한 퀴즈 #' + elem800State.quizCount + ' · 🏆 점수 ' + state.vocabQuizScore + '점';
-        e8.quizFeedback.style.color = '#166534';
-        e8.quizFeedback.textContent = detailMsg || ('🎉 정답! (+1점 → ' + state.vocabQuizScore + '점) · ' + qItem.w + ' = ' + qItem.m);
+        e8.quizFeedback.className = 'elem800-quiz-feedback-box fb-correct';
+        e8.quizFeedback.style.color = '';
+        e8.quizFeedback.textContent = detailMsg || ('⭕ 정답이에요! (+1점 → 🏆 ' + state.vocabQuizScore + '점) · ' + qItem.w + ' = ' + qItem.m);
         setTimeout(() => {
           if (!elem800State.quizActive) return;
           drawNextElem800QuizItem();
           renderElem800QuizQuestion();
-        }, 1050);
+        }, 1200);
       }
 
       function handleElem800QuizWrong(qItem, detailMsg) {
         if (elem800State.quizLocked) return;
         elem800State.quizLocked = true;
         stopElem800QuizVoice();
+        playQuizSfx('wrong');
         const prevScore = Math.max(0, state.vocabQuizScore || 0);
         state.vocabQuizScore = Math.max(0, prevScore - 1);
         state.vocabQuizCurrent = null;
         saveState();
         renderElem800();
         e8.quizStatus.textContent = '🎯 무한 퀴즈 #' + elem800State.quizCount + ' · 🏆 점수 ' + state.vocabQuizScore + '점';
-        e8.quizFeedback.style.color = '#991b1b';
-        const scoreNote = prevScore > 0 ? '-1점 → ' + state.vocabQuizScore + '점' : '0점 유지';
-        e8.quizFeedback.textContent = detailMsg || ('❌ 오답! (' + scoreNote + ') · 정답: [' + qItem.w + ' = ' + qItem.m + ']');
+        e8.quizFeedback.className = 'elem800-quiz-feedback-box fb-wrong';
+        e8.quizFeedback.style.color = '';
+        const scoreNote = prevScore > 0 ? '-1점 → 🏆 ' + state.vocabQuizScore + '점' : '0점 유지';
+        e8.quizFeedback.textContent = detailMsg || ('❌ 틀렸어요! (' + scoreNote + ') · 정답: [' + qItem.w + ' = ' + qItem.m + ']');
         setTimeout(() => {
           if (!elem800State.quizActive) return;
           drawNextElem800QuizItem();
           renderElem800QuizQuestion();
-        }, 1250);
+        }, 1500);
       }
 
       function checkKoreanVoiceMatch(transcripts, meaningStr) {
@@ -3605,6 +3657,8 @@
         const isKo2En = elem800State.quizDir === 'ko2en';
         const curScore = Math.max(0, state.vocabQuizScore || 0);
         e8.quizStatus.textContent = '🎯 무한 퀴즈 #' + elem800State.quizCount + ' · 🏆 점수 ' + curScore + '점';
+        e8.quizFeedback.className = 'elem800-quiz-feedback-box';
+        e8.quizFeedback.style.color = '';
         e8.quizFeedback.textContent = '';
 
         if (e8.quizMic) {
@@ -3631,6 +3685,7 @@
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'elem800-quiz-opt';
+          btn.dataset.word = opt.w;
           btn.textContent = isKo2En ? opt.w : opt.m;
           btn.addEventListener('click', () => {
             if (elem800State.quizLocked) return;
@@ -3640,6 +3695,9 @@
               handleElem800QuizCorrect(qItem);
             } else {
               btn.classList.add('wrong');
+              e8.quizOpts.querySelectorAll('.elem800-quiz-opt').forEach(b => {
+                if (b.dataset.word === qItem.w) b.classList.add('correct');
+              });
               if (isKo2En) speakText(qItem.w, true, 0.85);
               handleElem800QuizWrong(qItem);
             }
