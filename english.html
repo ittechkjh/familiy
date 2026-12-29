@@ -356,6 +356,37 @@
     }
     .vocab-chip-btn:hover { background: #fef9c3; border-color: #ca8a04; }
 
+    /* Elementary 800 Essential Vocabulary Master */
+    .elem800-section { background: #f0fdf4; border: 2.5px solid #bbf7d0; }
+    .elem800-progress-wrap { background: #fff; border: 2px solid #dcfce7; border-radius: 14px; padding: 10px 13px; margin-bottom: 12px; }
+    .elem800-progress-top { display: flex; align-items: center; justify-content: space-between; font-size: 0.84rem; font-weight: 800; color: #166534; margin-bottom: 6px; }
+    .elem800-bar-bg { width: 100%; height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .elem800-bar-fill { height: 100%; background: linear-gradient(90deg, #22c55e, #10b981); border-radius: 999px; transition: width 0.3s ease; }
+    .elem800-controls { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin-bottom: 12px; }
+    .elem800-select, .elem800-search { padding: 7px 10px; border: 2px solid #bbf7d0; border-radius: 12px; background: #fff; font-size: 0.82rem; font-weight: 700; color: #1e293b; }
+    .elem800-search { flex: 1 1 170px; }
+    .elem800-status-tabs { display: inline-flex; gap: 4px; background: #dcfce7; padding: 3px; border-radius: 12px; }
+    .elem800-tab { border: none; background: transparent; padding: 5px 10px; border-radius: 9px; font-size: 0.78rem; font-weight: 800; color: #166534; cursor: pointer; }
+    .elem800-tab.active { background: #16a34a; color: #fff; }
+    .elem800-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 9px; margin-top: 10px; }
+    .elem800-card { background: #fff; border: 2px solid #dcfce7; border-radius: 14px; padding: 10px 11px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; transition: border-color 0.15s, background 0.15s; cursor: pointer; }
+    .elem800-card.mastered { background: #f0fdf4; border-color: #4ade80; }
+    .elem800-word { font-size: 1.04rem; font-weight: 900; color: #0f172a; word-break: break-word; }
+    .elem800-cat { display: inline-block; font-size: 0.68rem; font-weight: 800; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 1px 6px; border-radius: 999px; }
+    .elem800-meaning { font-size: 0.82rem; font-weight: 700; color: #475569; min-height: 20px; }
+    .elem800-meaning.hidden-m { color: #94a3b8; background: #f1f5f9; border-radius: 8px; padding: 2px 6px; font-size: 0.74rem; text-align: center; }
+    .elem800-foot { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding-top: 6px; border-top: 1px dashed #e2e8f0; }
+    .elem800-mini-btn { border: 1.5px solid #cbd5e1; background: #fff; border-radius: 8px; padding: 3px 7px; font-size: 0.74rem; font-weight: 800; color: #334155; cursor: pointer; }
+    .elem800-mini-btn.checked { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .elem800-pager { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; font-size: 0.84rem; font-weight: 800; color: #166534; }
+    .elem800-quiz-box { background: #fff; border: 2.5px solid #86efac; border-radius: 18px; padding: 16px; margin-bottom: 14px; display: none; }
+    .elem800-quiz-box.show { display: block; }
+    .elem800-quiz-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+    .elem800-quiz-opt { border: 2px solid #cbd5e1; background: #f8fafc; border-radius: 12px; padding: 11px 10px; font-size: 0.88rem; font-weight: 800; color: #1e293b; cursor: pointer; transition: all 0.15s; }
+    .elem800-quiz-opt:hover { border-color: #16a34a; background: #f0fdf4; }
+    .elem800-quiz-opt.correct { background: #dcfce7; border-color: #16a34a; color: #166534; }
+    .elem800-quiz-opt.wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+
     .feedback-banner {
       display: none; margin-top: 14px; padding: 14px 16px; border-radius: 16px; font-weight: 800;
       align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
@@ -712,6 +743,65 @@
       <p style="margin:0;font-size:0.82rem;font-weight:700;color:#64748b;">카드를 클릭하면 <strong>영어 ↔ 한국어 뜻</strong>이 뒤집어지고, 🔊 버튼으로 발음을 들으며 반복 암기할 수 있어요.</p>
       <div class="vocab-grid" id="vocab-grid"></div>
     </section>
+
+    <!-- Elementary 800 Essential Vocabulary Master -->
+    <section class="card elem800-section" id="elem800-section" aria-label="초등 필수 영단어 800 마스터 단어장">
+      <div class="diary-header" style="border-bottom-color:#86efac;">
+        <h2 style="color:#166534;">🎓 교육부 초등 필수 영단어 800 마스터</h2>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-green btn-sm" id="btn-elem800-quiz">🎯 랜덤 10문제 퀴즈</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-elem800-hide">🙈 뜻 가리기</button>
+        </div>
+      </div>
+
+      <div class="elem800-progress-wrap">
+        <div class="elem800-progress-top">
+          <span>🏆 초등 필수 800단어 암기 진도율 (클라우드 자동 저장)</span>
+          <span id="elem800-progress-text">0 / 800 (0%)</span>
+        </div>
+        <div class="elem800-bar-bg">
+          <div class="elem800-bar-fill" id="elem800-bar-fill" style="width:0%;"></div>
+        </div>
+      </div>
+
+      <!-- 랜덤 10문제 퀴즈 박스 -->
+      <div class="elem800-quiz-box" id="elem800-quiz-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <span style="font-size:0.84rem;font-weight:900;color:#166534;" id="elem800-quiz-status">🎯 퀴즈 1 / 10</span>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-elem800-quiz-close">✕ 퀴즈 닫기</button>
+        </div>
+        <div style="text-align:center;padding:8px 0;">
+          <div style="font-size:1.7rem;font-weight:900;color:#0f172a;" id="elem800-quiz-word">apple</div>
+          <button type="button" class="btn btn-blue btn-sm" id="btn-elem800-quiz-speak" style="margin-top:6px;">🔊 발음 다시 듣기</button>
+        </div>
+        <div class="elem800-quiz-opts" id="elem800-quiz-opts"></div>
+        <div id="elem800-quiz-feedback" style="margin-top:10px;text-align:center;font-size:0.84rem;font-weight:800;min-height:20px;"></div>
+      </div>
+
+      <!-- 필터 & 검색 바 -->
+      <div class="elem800-controls">
+        <div class="elem800-status-tabs" id="elem800-status-tabs">
+          <button type="button" class="elem800-tab active" data-st="all">전체 (800)</button>
+          <button type="button" class="elem800-tab" data-st="unmastered">⬜ 안 외움</button>
+          <button type="button" class="elem800-tab" data-st="mastered">✅ 외움</button>
+        </div>
+        <select id="elem800-cat-select" class="elem800-select" aria-label="주제 선택">
+          <option value="all">📂 전체 주제 (13개)</option>
+        </select>
+        <select id="elem800-alpha-select" class="elem800-select" aria-label="알파벳 선택">
+          <option value="all">🔤 A~Z 전체</option>
+        </select>
+        <input type="text" id="elem800-search" class="elem800-search" placeholder="🔍 영어 또는 한글 뜻 검색 (예: apple, 사과)..." />
+      </div>
+
+      <div id="elem800-result-info" style="font-size:0.78rem;font-weight:700;color:#475569;"></div>
+      <div class="elem800-grid" id="elem800-grid"></div>
+      <div class="elem800-pager" id="elem800-pager">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-elem800-prev">◀ 이전</button>
+        <span id="elem800-page-info">1 / 20</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-elem800-next">다음 ▶</button>
+      </div>
+    </section>
   </div>
 
   <!-- A4 Print Sheet -->
@@ -752,6 +842,7 @@
   <!-- Firebase App & Cloud Firestore SDK (Compat v9) -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="elem_vocab_800.js"></script>
   <script>
     window.FAMILY_FIREBASE_CONFIG = {
       apiKey: ["AIzaSyC6OW9ACw4L", "YewILAcZlE3jxhNX5KzmS7w"].join(""),
@@ -1859,7 +1950,8 @@
         diaryFilterDate: 'all', // 'all' | 'YYYY-MM-DD'
         diaryName: '',
         weather: 'sunny',
-        mood: 'happy'
+        mood: 'happy',
+        masteredElem800: {}
       };
 
       async function loadStateFromDb() {
@@ -1886,6 +1978,7 @@
           if (typeof saved.diaryName === 'string' && saved.diaryName.trim()) state.diaryName = saved.diaryName;
           if (saved.weather) state.weather = saved.weather;
           if (saved.mood) state.mood = saved.mood;
+          if (saved.masteredElem800 && typeof saved.masteredElem800 === 'object') state.masteredElem800 = saved.masteredElem800;
           const who = currentUserIdentity.label ? ' (' + currentUserIdentity.label + ')' : '';
           setDbBadge('☁️ DB 동기화 완료' + who, '#ecfdf5', '#a7f3d0', '#065f46');
         } catch (e) {
@@ -1917,6 +2010,7 @@
               diaryName: state.diaryName,
               weather: state.weather,
               mood: state.mood,
+              masteredElem800: state.masteredElem800 || {},
               updatedAt: Date.now()
             };
             await fsDb.collection('family_english_diaries').doc(docId).set(dataObj, { merge: true });
@@ -2915,14 +3009,270 @@
       els.confirmModal.addEventListener('click', e => { if (e.target === els.confirmModal) els.confirmModal.classList.remove('show'); });
       window.addEventListener('resize', () => setTimeout(notifyParentHeight, 100));
 
+      /* ---------------- Elementary 800 Essential Vocabulary Trainer ---------------- */
+      const elem800List = Array.isArray(window.ELEM_ESSENTIAL_800) ? window.ELEM_ESSENTIAL_800 : [];
+      const elem800State = {
+        status: 'all', // 'all' | 'unmastered' | 'mastered'
+        cat: 'all',
+        alpha: 'all',
+        query: '',
+        hideMeaning: false,
+        revealedSet: {},
+        page: 1,
+        perPage: 40,
+        quizActive: false,
+        quizItems: [],
+        quizIdx: 0,
+        quizScore: 0,
+        quizLocked: false
+      };
+
+      const e8 = {
+        progressText: document.getElementById('elem800-progress-text'),
+        barFill: document.getElementById('elem800-bar-fill'),
+        statusTabs: document.getElementById('elem800-status-tabs'),
+        catSelect: document.getElementById('elem800-cat-select'),
+        alphaSelect: document.getElementById('elem800-alpha-select'),
+        searchInput: document.getElementById('elem800-search'),
+        resultInfo: document.getElementById('elem800-result-info'),
+        grid: document.getElementById('elem800-grid'),
+        pager: document.getElementById('elem800-pager'),
+        pageInfo: document.getElementById('elem800-page-info'),
+        btnPrev: document.getElementById('btn-elem800-prev'),
+        btnNext: document.getElementById('btn-elem800-next'),
+        btnHide: document.getElementById('btn-elem800-hide'),
+        btnQuiz: document.getElementById('btn-elem800-quiz'),
+        quizBox: document.getElementById('elem800-quiz-box'),
+        quizStatus: document.getElementById('elem800-quiz-status'),
+        quizWord: document.getElementById('elem800-quiz-word'),
+        quizSpeak: document.getElementById('btn-elem800-quiz-speak'),
+        quizOpts: document.getElementById('elem800-quiz-opts'),
+        quizFeedback: document.getElementById('elem800-quiz-feedback'),
+        quizClose: document.getElementById('btn-elem800-quiz-close')
+      };
+
+      function initElem800Filters() {
+        if (!e8.catSelect || !e8.alphaSelect) return;
+        const cats = Array.from(new Set(elem800List.map(it => it.c)));
+        cats.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c;
+          opt.textContent = c + ' (' + elem800List.filter(x => x.c === c).length + ')';
+          e8.catSelect.appendChild(opt);
+        });
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(ch => {
+          const cnt = elem800List.filter(x => x.w[0].toUpperCase() === ch).length;
+          if (cnt > 0) {
+            const opt = document.createElement('option');
+            opt.value = ch;
+            opt.textContent = ch + ' (' + cnt + ')';
+            e8.alphaSelect.appendChild(opt);
+          }
+        });
+      }
+
+      function getFilteredElem800() {
+        const q = elem800State.query.trim().toLowerCase();
+        const masteredMap = state.masteredElem800 || {};
+        return elem800List.filter(it => {
+          const isM = !!masteredMap[it.w.toLowerCase()];
+          if (elem800State.status === 'mastered' && !isM) return false;
+          if (elem800State.status === 'unmastered' && isM) return false;
+          if (elem800State.cat !== 'all' && it.c !== elem800State.cat) return false;
+          if (elem800State.alpha !== 'all' && it.w[0].toUpperCase() !== elem800State.alpha) return false;
+          if (q && !it.w.toLowerCase().includes(q) && !it.m.toLowerCase().includes(q)) return false;
+          return true;
+        });
+      }
+
+      function renderElem800() {
+        if (!e8.grid) return;
+        const masteredMap = state.masteredElem800 || {};
+        const total = elem800List.length;
+        const masteredCount = elem800List.filter(it => !!masteredMap[it.w.toLowerCase()]).length;
+        const pct = total > 0 ? Math.round((masteredCount / total) * 1000) / 10 : 0;
+
+        if (e8.progressText) e8.progressText.textContent = masteredCount + ' / ' + total + ' (' + pct + '%)';
+        if (e8.barFill) e8.barFill.style.width = pct + '%';
+
+        const filtered = getFilteredElem800();
+        const totalPages = Math.max(1, Math.ceil(filtered.length / elem800State.perPage));
+        if (elem800State.page > totalPages) elem800State.page = totalPages;
+        const startIdx = (elem800State.page - 1) * elem800State.perPage;
+        const pageItems = filtered.slice(startIdx, startIdx + elem800State.perPage);
+
+        if (e8.resultInfo) {
+          e8.resultInfo.textContent = '검색 결과: ' + filtered.length + '단어 (전체 ' + total + '단어 중 ' + masteredCount + '단어 암기 완료)';
+        }
+        if (e8.pageInfo) e8.pageInfo.textContent = elem800State.page + ' / ' + totalPages + ' 페이지';
+        if (e8.btnPrev) e8.btnPrev.disabled = elem800State.page <= 1;
+        if (e8.btnNext) e8.btnNext.disabled = elem800State.page >= totalPages;
+
+        e8.grid.innerHTML = '';
+        if (pageItems.length === 0) {
+          e8.grid.innerHTML = '<div class="diary-empty" style="grid-column:1/-1;">조건에 맞는 영단어가 없어요.</div>';
+          return;
+        }
+
+        pageItems.forEach(it => {
+          const key = it.w.toLowerCase();
+          const isM = !!masteredMap[key];
+          const isHidden = elem800State.hideMeaning && !elem800State.revealedSet[key];
+
+          const card = document.createElement('div');
+          card.className = 'elem800-card' + (isM ? ' mastered' : '');
+          card.innerHTML =
+            '<div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">' +
+                '<span class="elem800-word">' + it.w + '</span>' +
+                '<span class="elem800-cat">' + it.c + '</span>' +
+              '</div>' +
+              '<div class="elem800-meaning' + (isHidden ? ' hidden-m' : '') + '">' +
+                (isHidden ? '👆 터치해서 뜻 확인' : it.m) +
+              '</div>' +
+            '</div>' +
+            '<div class="elem800-foot">' +
+              '<button type="button" class="elem800-mini-btn btn-e8-speak">🔊 발음</button>' +
+              '<button type="button" class="elem800-mini-btn btn-e8-check' + (isM ? ' checked' : '') + '">' + (isM ? '✅ 외움' : '⬜ 외우기') + '</button>' +
+            '</div>';
+
+          card.addEventListener('click', (ev) => {
+            if (ev.target.closest('button')) return;
+            if (elem800State.hideMeaning) {
+              elem800State.revealedSet[key] = !elem800State.revealedSet[key];
+              renderElem800();
+            } else {
+              speakText(it.w, true, 0.85);
+            }
+          });
+
+          card.querySelector('.btn-e8-speak').addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            speakText(it.w, true, 0.85);
+          });
+
+          card.querySelector('.btn-e8-check').addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            if (!state.masteredElem800) state.masteredElem800 = {};
+            if (state.masteredElem800[key]) {
+              delete state.masteredElem800[key];
+            } else {
+              state.masteredElem800[key] = true;
+              showToast('✅ [' + it.w + '] 외웠어요 체크 완료!');
+            }
+            saveState();
+            renderElem800();
+          });
+
+          e8.grid.appendChild(card);
+        });
+      }
+
+      function startElem800Quiz() {
+        const pool = getFilteredElem800();
+        const source = pool.length >= 4 ? pool : elem800List;
+        if (source.length < 4) return;
+        const shuffled = [...source].sort(() => Math.random() - 0.5).slice(0, Math.min(10, source.length));
+        elem800State.quizActive = true;
+        elem800State.quizItems = shuffled;
+        elem800State.quizIdx = 0;
+        elem800State.quizScore = 0;
+        elem800State.quizLocked = false;
+        e8.quizBox.classList.add('show');
+        renderElem800QuizQuestion();
+      }
+
+      function renderElem800QuizQuestion() {
+        const qItem = elem800State.quizItems[elem800State.quizIdx];
+        if (!qItem) {
+          e8.quizStatus.textContent = '🎉 퀴즈 완료! 점수: ' + elem800State.quizScore + ' / ' + elem800State.quizItems.length;
+          e8.quizWord.textContent = '참 잘했어요! 👏';
+          e8.quizOpts.innerHTML = '<button type="button" class="btn btn-green" style="grid-column:1/-1;" id="btn-e8-retry">🔄 새 10문제 다시 도전</button>';
+          e8.quizFeedback.textContent = '맞힌 단어는 자동으로 [✅ 외움] 체크되었어요!';
+          document.getElementById('btn-e8-retry').addEventListener('click', startElem800Quiz);
+          return;
+        }
+        elem800State.quizLocked = false;
+        e8.quizStatus.textContent = '🎯 퀴즈 ' + (elem800State.quizIdx + 1) + ' / ' + elem800State.quizItems.length + ' (맞힘 ' + elem800State.quizScore + ')';
+        e8.quizWord.textContent = qItem.w;
+        e8.quizFeedback.textContent = '';
+        speakText(qItem.w, true, 0.85);
+
+        const wrongPool = elem800List.filter(x => x.w !== qItem.w).sort(() => Math.random() - 0.5).slice(0, 3);
+        const options = [qItem, ...wrongPool].sort(() => Math.random() - 0.5);
+        e8.quizOpts.innerHTML = '';
+        options.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'elem800-quiz-opt';
+          btn.textContent = opt.m;
+          btn.addEventListener('click', () => {
+            if (elem800State.quizLocked) return;
+            elem800State.quizLocked = true;
+            if (opt.w === qItem.w) {
+              btn.classList.add('correct');
+              elem800State.quizScore++;
+              if (!state.masteredElem800) state.masteredElem800 = {};
+              state.masteredElem800[qItem.w.toLowerCase()] = true;
+              state.stars += 5;
+              saveState();
+              renderStats();
+              renderElem800();
+              e8.quizFeedback.style.color = '#166534';
+              e8.quizFeedback.textContent = '🎉 정답! (+5점 & 외움 자동 체크)';
+            } else {
+              btn.classList.add('wrong');
+              e8.quizFeedback.style.color = '#991b1b';
+              e8.quizFeedback.textContent = '💡 정답은 [' + qItem.m + '] 예요!';
+            }
+            setTimeout(() => {
+              elem800State.quizIdx++;
+              renderElem800QuizQuestion();
+            }, 950);
+          });
+          e8.quizOpts.appendChild(btn);
+        });
+      }
+
+      if (e8.statusTabs) {
+        e8.statusTabs.addEventListener('click', (ev) => {
+          const btn = ev.target.closest('.elem800-tab');
+          if (!btn) return;
+          e8.statusTabs.querySelectorAll('.elem800-tab').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          elem800State.status = btn.dataset.st;
+          elem800State.page = 1;
+          renderElem800();
+        });
+      }
+      if (e8.catSelect) e8.catSelect.addEventListener('change', () => { elem800State.cat = e8.catSelect.value; elem800State.page = 1; renderElem800(); });
+      if (e8.alphaSelect) e8.alphaSelect.addEventListener('change', () => { elem800State.alpha = e8.alphaSelect.value; elem800State.page = 1; renderElem800(); });
+      if (e8.searchInput) e8.searchInput.addEventListener('input', () => { elem800State.query = e8.searchInput.value; elem800State.page = 1; renderElem800(); });
+      if (e8.btnPrev) e8.btnPrev.addEventListener('click', () => { if (elem800State.page > 1) { elem800State.page--; renderElem800(); } });
+      if (e8.btnNext) e8.btnNext.addEventListener('click', () => { elem800State.page++; renderElem800(); });
+      if (e8.btnHide) {
+        e8.btnHide.addEventListener('click', () => {
+          elem800State.hideMeaning = !elem800State.hideMeaning;
+          elem800State.revealedSet = {};
+          e8.btnHide.textContent = elem800State.hideMeaning ? '👁️ 뜻 모두 보이기' : '🙈 뜻 가리기';
+          renderElem800();
+        });
+      }
+      if (e8.btnQuiz) e8.btnQuiz.addEventListener('click', startElem800Quiz);
+      if (e8.quizClose) e8.quizClose.addEventListener('click', () => { elem800State.quizActive = false; e8.quizBox.classList.remove('show'); });
+      if (e8.quizSpeak) e8.quizSpeak.addEventListener('click', () => { const cur = elem800State.quizItems[elem800State.quizIdx]; if (cur) speakText(cur.w, true, 0.85); });
+
       /* ---------------- Boot ---------------- */
       state.currentIndex = 0; // "나는 오늘 축구를 했다."
       initFirestoreDb();
+      initElem800Filters();
       setupWordBank();
       renderAll();
+      renderElem800();
       loadStateFromDb().then(() => {
         setupWordBank();
         renderAll();
+        renderElem800();
       });
     })();
   </script>
