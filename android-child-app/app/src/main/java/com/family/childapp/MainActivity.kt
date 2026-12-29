@@ -1,13 +1,18 @@
 package com.family.childapp
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
+import android.speech.tts.TextToSpeech
 import android.text.InputType
 import android.view.Gravity
 import android.view.ViewGroup
+import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -18,13 +23,44 @@ import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+
+    inner class AndroidTtsBridge {
+        @JavascriptInterface
+        fun speak(text: String, rate: Float): Boolean {
+            if (!ttsReady || text.isBlank()) return false
+            runOnUiThread {
+                tts?.setSpeechRate(rate.coerceIn(0.5f, 1.5f))
+                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "eng_${System.currentTimeMillis()}")
+            }
+            return true
+        }
+
+        @JavascriptInterface
+        fun stop() {
+            runOnUiThread {
+                tts?.stop()
+            }
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        tts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val res = tts?.setLanguage(Locale.US)
+                ttsReady = res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED
+            }
+        }
 
         val root = FrameLayout(this).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -42,9 +78,10 @@ class MainActivity : AppCompatActivity() {
                 javaScriptEnabled = true
                 domStorageEnabled = true
                 databaseEnabled = true
-                cacheMode = WebSettings.LOAD_DEFAULT
+                cacheMode = WebSettings.LOAD_NO_CACHE
                 mediaPlaybackRequiresUserGesture = false
             }
+            addJavascriptInterface(AndroidTtsBridge(), "AndroidTTS")
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
                     if (url != null && url.endsWith(".apk")) {
@@ -59,7 +96,19 @@ class MainActivity : AppCompatActivity() {
                     return false
                 }
             }
-            webChromeClient = WebChromeClient()
+            webChromeClient = object : WebChromeClient() {
+                override fun onPermissionRequest(request: PermissionRequest?) {
+                    if (request == null) return
+                    runOnUiThread {
+                        if (request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
+                            if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                                ActivityCompat.requestPermissions(this@MainActivity, arrayOf(Manifest.permission.RECORD_AUDIO), 1002)
+                            }
+                        }
+                        request.grant(request.resources)
+                    }
+                }
+            }
             setDownloadListener { url, _, _, _, _ ->
                 if (url.endsWith(".apk") || url.contains("family-child-app.apk")) {
                     Toast.makeText(this@MainActivity, "⬇️ 최신 앱 업데이트를 시작합니다...", Toast.LENGTH_SHORT).show()
@@ -109,6 +158,12 @@ class MainActivity : AppCompatActivity() {
         } else {
             FamilyMonitorService.start(this)
         }
+    }
+
+    override fun onDestroy() {
+        tts?.stop()
+        tts?.shutdown()
+        super.onDestroy()
     }
 
     private fun openSetupWithPinCheck() {

@@ -1068,31 +1068,28 @@
           if (myToken !== _ttsPlayToken) return;
           if (idx >= chunks.length) { if (onAllDone) onAllDone(); return; }
           const chunk = chunks[idx++];
+          const isSingleWord = !chunk.includes(' ');
           const gUrl = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=' + encodeURIComponent(chunk);
-          const yUrl = 'https://dict.youdao.com/dictvoice?audio=' + encodeURIComponent(chunk.replace(/[^a-zA-Z0-9\s'-]/g, '')) + '&type=2';
-          const audio = new Audio(gUrl);
+          const yUrl = 'https://dict.youdao.com/dictvoice?audio=' + encodeURIComponent(chunk.replace(/[^a-zA-Z0-9'-]/g, '')) + '&type=2';
+          const primaryUrl = isSingleWord ? yUrl : gUrl;
+          const fallbackUrl = isSingleWord ? gUrl : null;
+          const audio = new Audio(primaryUrl);
           _ttsAudio = audio;
           audio.playbackRate = Math.max(0.65, Math.min(1.25, Number(rate) || 0.92));
           let triedFallback = false;
           audio.onended = () => playNext();
-          audio.onerror = () => {
+          const tryFallback = () => {
             if (myToken !== _ttsPlayToken) return;
-            if (!triedFallback && !chunk.includes(' ')) {
+            if (!triedFallback && fallbackUrl) {
               triedFallback = true;
-              audio.src = yUrl;
+              audio.src = fallbackUrl;
               audio.play().catch(() => playNext());
             } else {
               playNext();
             }
           };
-          audio.play().catch(() => {
-            if (myToken !== _ttsPlayToken) return;
-            if (!triedFallback && !chunk.includes(' ')) {
-              triedFallback = true;
-              audio.src = yUrl;
-              audio.play().catch(() => {});
-            }
-          });
+          audio.onerror = tryFallback;
+          audio.play().catch(tryFallback);
         };
         playNext();
       }
@@ -1107,17 +1104,26 @@
         try {
           const nativeTts = window.AndroidTTS || (window.parent && window.parent.AndroidTTS);
           if (nativeTts && typeof nativeTts.speak === 'function') {
-            nativeTts.speak(cleanText, Number(rate));
-            if (!silentToast) showToast(toastMsg);
-            return;
+            const ok = nativeTts.speak(cleanText, Number(rate));
+            if (ok !== false) {
+              if (!silentToast) showToast(toastMsg);
+              return;
+            }
           }
         } catch (e) {}
 
-        // 2) Android WebView (where window.speechSynthesis is unsupported/silent) -> HTML5 Audio TTS
+        // 2) Android WebView or silent speechSynthesis -> HTML5 Audio TTS
         const ua = navigator.userAgent || '';
-        const isAndroidWv = /Android/i.test(ua) && (/; wv\)/i.test(ua) || /Version\/\d+\.\d+/i.test(ua));
+        const isAndroid = /Android/i.test(ua);
+        const isAndroidWv = isAndroid && (/; wv\)/i.test(ua) || /Version\/\d+\.\d+/i.test(ua));
         const hasSpeechSynth = ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined');
-        if (isAndroidWv || !hasSpeechSynth) {
+        let noVoicesOnAndroid = false;
+        try {
+          if (isAndroid && hasSpeechSynth && window.speechSynthesis.getVoices().length === 0) {
+            noVoicesOnAndroid = true;
+          }
+        } catch (e) {}
+        if (isAndroidWv || !hasSpeechSynth || noVoicesOnAndroid) {
           playHtmlAudioTts(cleanText, rate);
           if (!silentToast) showToast(toastMsg);
           return;
