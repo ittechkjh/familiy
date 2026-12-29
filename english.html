@@ -378,6 +378,9 @@
     .elem800-foot { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding-top: 6px; border-top: 1px dashed #e2e8f0; }
     .elem800-mini-btn { border: 1.5px solid #cbd5e1; background: #fff; border-radius: 8px; padding: 3px 7px; font-size: 0.74rem; font-weight: 800; color: #334155; cursor: pointer; }
     .elem800-mini-btn.checked { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .elem800-check-label { display: inline-flex; align-items: center; gap: 5px; border: 1.5px solid #cbd5e1; background: #fff; border-radius: 8px; padding: 3px 8px; font-size: 0.74rem; font-weight: 800; color: #334155; cursor: pointer; user-select: none; }
+    .elem800-check-label.checked { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .elem800-check-input { width: 15px; height: 15px; margin: 0; accent-color: #16a34a; cursor: pointer; }
     .elem800-pager { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; font-size: 0.84rem; font-weight: 800; color: #166534; }
     .elem800-quiz-box { background: #fff; border: 2.5px solid #86efac; border-radius: 18px; padding: 16px; margin-bottom: 14px; display: none; }
     .elem800-quiz-box.show { display: block; }
@@ -1958,6 +1961,13 @@
         if (!state.diaryName && currentUserIdentity.label) {
           state.diaryName = currentUserIdentity.label;
         }
+        try {
+          const localM = window.localStorage && window.localStorage.getItem('family_elem800_' + getDbDocId());
+          if (localM) {
+            const parsedM = JSON.parse(localM);
+            if (parsedM && typeof parsedM === 'object') state.masteredElem800 = parsedM;
+          }
+        } catch (e) {}
         if (!fsDb) return;
         try {
           const docId = getDbDocId();
@@ -1988,6 +1998,11 @@
       }
 
       function saveState() {
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem('family_elem800_' + getDbDocId(), JSON.stringify(state.masteredElem800 || {}));
+          }
+        } catch (e) {}
         if (!fsDb) return;
         clearTimeout(dbSaveTimer);
         setDbBadge('☁️ DB 저장 중...', '#eef2ff', '#c7d2fe', '#3730a3');
@@ -3133,11 +3148,14 @@
             '</div>' +
             '<div class="elem800-foot">' +
               '<button type="button" class="elem800-mini-btn btn-e8-speak">🔊 발음</button>' +
-              '<button type="button" class="elem800-mini-btn btn-e8-check' + (isM ? ' checked' : '') + '">' + (isM ? '✅ 외움' : '⬜ 외우기') + '</button>' +
+              '<label class="elem800-check-label' + (isM ? ' checked' : '') + '">' +
+                '<input type="checkbox" class="elem800-check-input"' + (isM ? ' checked' : '') + ' />' +
+                '<span>' + (isM ? '외움' : '외우기') + '</span>' +
+              '</label>' +
             '</div>';
 
           card.addEventListener('click', (ev) => {
-            if (ev.target.closest('button')) return;
+            if (ev.target.closest('button') || ev.target.closest('label') || ev.target.tagName === 'INPUT') return;
             if (elem800State.hideMeaning) {
               elem800State.revealedSet[key] = !elem800State.revealedSet[key];
               renderElem800();
@@ -3151,14 +3169,15 @@
             speakText(it.w, true, 0.85);
           });
 
-          card.querySelector('.btn-e8-check').addEventListener('click', (ev) => {
+          const chkInput = card.querySelector('.elem800-check-input');
+          chkInput.addEventListener('change', (ev) => {
             ev.stopPropagation();
             if (!state.masteredElem800) state.masteredElem800 = {};
-            if (state.masteredElem800[key]) {
-              delete state.masteredElem800[key];
-            } else {
+            if (chkInput.checked) {
               state.masteredElem800[key] = true;
               showToast('✅ [' + it.w + '] 외웠어요 체크 완료!');
+            } else {
+              state.masteredElem800[key] = false;
             }
             saveState();
             renderElem800();
