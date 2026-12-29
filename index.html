@@ -14493,25 +14493,11 @@
       }
 
       return (
-        <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans pb-10 md:pb-16 antialiased selection:bg-indigo-100">
+        <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans pb-20 md:pb-16 antialiased selection:bg-indigo-100">
           <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
             <div className="max-w-5xl mx-auto px-3 sm:px-4 py-2 sm:py-3 flex items-center justify-between gap-2">
               <div className="flex items-center space-x-2 sm:space-x-3 min-w-0">
-                {/* 모바일 전용 왼쪽 사이드바 열기 버튼 */}
-                <button
-                  type="button"
-                  onClick={() => { setIsMobileMenuOpen(true); triggerHaptic(10); }}
-                  className="md:hidden w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center text-lg font-black shrink-0 relative active:scale-95 transition"
-                  aria-label="메뉴 사이드바 열기"
-                >
-                  <span>☰</span>
-                  {appUnreadLetterCount > 0 && (
-                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center shadow-xs">
-                      {appUnreadLetterCount}
-                    </span>
-                  )}
-                </button>
-                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-50 to-purple-500 flex items-center justify-center text-white text-base sm:text-xl shadow-md shadow-indigo-100 shrink-0 hidden sm:flex">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-500 flex items-center justify-center text-white text-base sm:text-xl shadow-md shadow-indigo-100 shrink-0">
                   🏡
                 </div>
                 <div className="min-w-0">
@@ -14540,7 +14526,7 @@
                 <button
                   type="button"
                   onClick={requestNotificationPermission}
-                  className={`hidden md:flex px-3 py-1.5 text-xs font-bold rounded-xl border transition shrink-0 active:scale-95 items-center space-x-1 ${
+                  className={`px-2 sm:px-3 py-1.5 text-xs font-bold rounded-xl border transition shrink-0 active:scale-95 flex items-center space-x-1 ${
                     notifPermission === 'granted'
                       ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
                       : 'bg-slate-100 hover:bg-slate-200 text-slate-600 border-slate-200'
@@ -14548,7 +14534,7 @@
                   title={notifPermission === 'granted' ? "스마트폰/PC 알림 활성화됨" : "스마트폰/PC 알림 켜기"}
                 >
                   <span>{notifPermission === 'granted' ? '🔔' : '🔕'}</span>
-                  <span>{notifPermission === 'granted' ? '알림 켜짐' : '알림 켜기'}</span>
+                  <span className="hidden md:inline">{notifPermission === 'granted' ? '알림 켜짐' : '알림 켜기'}</span>
                 </button>
                 <button
                   type="button"
@@ -17265,112 +17251,48 @@
             </div>
           )}
 
-          {/* 모바일 전용 왼쪽 슬라이드 사이드바 (Drawer) */}
-          {isMobileMenuOpen && (
-            <div
-              className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex md:hidden animate-in fade-in duration-150"
-              onClick={() => setIsMobileMenuOpen(false)}
-            >
-              <aside
-                className="w-[270px] max-w-[82vw] bg-white h-full shadow-2xl flex flex-col justify-between overflow-y-auto"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div>
-                  {/* 사이드바 헤더 */}
-                  <div className="p-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white flex items-center justify-between">
-                    <div className="flex items-center space-x-2.5">
-                      <span className="text-2xl">🏡</span>
-                      <div>
-                        <div className="text-sm font-black tracking-tight">우리집 커넥트</div>
-                        <div className="text-[11px] text-indigo-100 font-semibold">
-                          {currentMember.avatar} {currentMember.name}님 접속 중
-                        </div>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white text-xs font-black flex items-center justify-center"
-                    >
-                      ✕
-                    </button>
-                  </div>
-
-                  {/* 사이드바 전체 메뉴 리스트 */}
-                  <div className="p-2.5 space-y-1">
-                    {[
-                      { id: 'all', icon: '🏠', label: '전체 보기 (홈)' },
-                      { id: 'schedule', icon: '📅', label: '일정 & 캘린더' },
-                      { id: 'timetable', icon: '🕒', label: '학교 & 방과후 시간표' },
-                      { id: 'todo', icon: '✅', label: '할 일 체크' },
-                      { id: 'reading', icon: '📖', label: '독서 기록 & 명예의 전당' },
-                      { id: 'english', icon: '✏️', label: '영어 일기 & 초등 단어장' },
-                      { id: 'device', icon: '📱', label: isParent ? '자녀 폰 관리 & 위치' : '내 폰 사용시간 & 위치' },
-                      { id: 'game', icon: '🎮', label: '게임 시간' },
-                      { id: 'praise', icon: '🌟', label: '칭찬 스티커' },
-                      { id: 'board', icon: '🎈', label: '소통 & 소원', badge: appUnreadLetterCount },
-                      { id: 'trip', icon: '✈️', label: '가족 여행 계획' }
-                    ].map(item => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          setMainTab(item.id);
-                          setIsMobileMenuOpen(false);
-                          triggerHaptic(10);
-                        }}
-                        className={`w-full px-3 py-2.5 rounded-xl flex items-center justify-between text-xs font-extrabold transition active:scale-[0.98] ${
-                          mainTab === item.id
-                            ? 'bg-indigo-600 text-white shadow-xs'
-                            : 'text-slate-700 hover:bg-slate-100'
-                        }`}
-                      >
-                        <span className="flex items-center space-x-2.5">
-                          <span className="text-base">{item.icon}</span>
-                          <span>{item.label}</span>
-                        </span>
-                        {item.badge > 0 && (
-                          <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">
-                            N {item.badge}
-                          </span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 사이드바 하단 편의 기능 */}
-                <div className="p-3 border-t border-slate-100 bg-slate-50 space-y-1.5">
-                  <div className="grid grid-cols-3 gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => { requestNotificationPermission(); setIsMobileMenuOpen(false); }}
-                      className="py-2 px-1 rounded-xl bg-white border border-slate-200 text-[11px] font-bold text-slate-700 flex flex-col items-center space-y-0.5"
-                    >
-                      <span>{notifPermission === 'granted' ? '🔔' : '🔕'}</span>
-                      <span>{notifPermission === 'granted' ? '알림 ON' : '알림 켜기'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { handleInstallApp(); setIsMobileMenuOpen(false); }}
-                      className="py-2 px-1 rounded-xl bg-white border border-slate-200 text-[11px] font-bold text-slate-700 flex flex-col items-center space-y-0.5"
-                    >
-                      <span>📲</span>
-                      <span>앱 설치</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setIsPdfReportOpen(true); setIsMobileMenuOpen(false); }}
-                      className="py-2 px-1 rounded-xl bg-white border border-slate-200 text-[11px] font-bold text-slate-700 flex flex-col items-center space-y-0.5"
-                    >
-                      <span>📄</span>
-                      <span>PDF</span>
-                    </button>
-                  </div>
-                </div>
-              </aside>
+          {/* 모바일 전용 하단 좌우 슬라이드 네비게이션 바 (옆으로 밀어 전체 메뉴 선택) */}
+          <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-[max(0.45rem,env(safe-area-inset-bottom,0.45rem))] md:hidden shadow-lg shadow-slate-900/10">
+            <nav className="flex items-center gap-1 px-2 py-1 overflow-x-auto no-scrollbar touch-pan-x">
+              {[
+                { id: 'all', icon: '🏠', label: '홈', activeColor: 'text-indigo-600 bg-indigo-50' },
+                { id: 'schedule', icon: '📅', label: '일정', activeColor: 'text-indigo-600 bg-indigo-50' },
+                { id: 'timetable', icon: '🕒', label: '시간표', activeColor: 'text-cyan-600 bg-cyan-50' },
+                { id: 'todo', icon: '✅', label: '할 일', activeColor: 'text-emerald-600 bg-emerald-50' },
+                { id: 'reading', icon: '📖', label: '독서', activeColor: 'text-amber-800 bg-amber-50' },
+                { id: 'english', icon: '✏️', label: '영어', activeColor: 'text-orange-600 bg-orange-50' },
+                { id: 'device', icon: '📱', label: isParent ? '폰관리' : '폰·위치', activeColor: 'text-slate-900 bg-slate-100' },
+                { id: 'game', icon: '🎮', label: '게임', activeColor: 'text-violet-600 bg-violet-50' },
+                { id: 'praise', icon: '🌟', label: '칭찬', activeColor: 'text-amber-600 bg-amber-50' },
+                { id: 'board', icon: '🎈', label: '소통', activeColor: 'text-pink-600 bg-pink-50', badge: appUnreadLetterCount },
+                { id: 'trip', icon: '✈️', label: '여행', activeColor: 'text-emerald-600 bg-emerald-50' }
+              ].map(item => {
+                const isActive = mainTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => { setMainTab(item.id); triggerHaptic(10); }}
+                    className={`relative flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[64px] ${
+                      isActive ? `${item.activeColor} font-black` : 'text-slate-400 font-semibold hover:text-slate-600'
+                    }`}
+                  >
+                    <span className={`text-lg transition-transform ${isActive ? 'scale-110' : ''}`}>{item.icon}</span>
+                    <span className="text-[10px] tracking-tight mt-0.5 whitespace-nowrap">{item.label}</span>
+                    {item.badge > 0 && (
+                      <span className="absolute top-0.5 right-2 px-1 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black shadow-xs">
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+            {/* 오른쪽 끝 슬라이드 가능 힌트 그라데이션 */}
+            <div className="pointer-events-none absolute top-0 right-0 bottom-0 w-7 bg-gradient-to-l from-white via-white/75 to-transparent flex items-center justify-end pr-0.5 text-[10px] text-slate-400 font-black">
+              ›
             </div>
-          )}
+          </div>
 
           {/* 알림 토스트 */}
           {toastMessage && (
