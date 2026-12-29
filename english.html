@@ -3281,8 +3281,35 @@
       if (e8.quizClose) e8.quizClose.addEventListener('click', () => { elem800State.quizActive = false; e8.quizBox.classList.remove('show'); });
       if (e8.quizSpeak) e8.quizSpeak.addEventListener('click', () => { const cur = elem800State.quizItems[elem800State.quizIdx]; if (cur) speakText(cur.w, true, 0.85); });
 
+      /* ---------------- View Mode Filter (?view=diary | ?view=vocab) ---------------- */
+      function applyViewModeFromUrl() {
+        try {
+          const view = new URLSearchParams(window.location.search).get('view');
+          const appShell = document.querySelector('.app-shell');
+          if (!appShell) return;
+          const allSections = Array.from(appShell.querySelectorAll(':scope > section'));
+          const vocabIds = new Set(['elem800-section', 'vocab-section']);
+          if (view === 'vocab') {
+            allSections.forEach(sec => {
+              sec.style.display = vocabIds.has(sec.id) ? '' : 'none';
+            });
+            // 단어장 모드에서는 초등 필수 800단어장을 가장 위로 배치
+            const e8Sec = document.getElementById('elem800-section');
+            const vSec = document.getElementById('vocab-section');
+            if (e8Sec && vSec && vSec.parentNode === appShell) {
+              appShell.insertBefore(e8Sec, vSec);
+            }
+          } else if (view === 'diary') {
+            allSections.forEach(sec => {
+              sec.style.display = vocabIds.has(sec.id) ? 'none' : '';
+            });
+          }
+        } catch (e) {}
+      }
+
       /* ---------------- Boot ---------------- */
       state.currentIndex = 0; // "나는 오늘 축구를 했다."
+      applyViewModeFromUrl();
       initFirestoreDb();
       initElem800Filters();
       setupWordBank();
