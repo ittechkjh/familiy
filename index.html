@@ -11381,6 +11381,7 @@
       const [englishDiaryMemberId, setEnglishDiaryMemberId] = useState('child1');
       const [englishSubView, setEnglishSubView] = useState('diary'); // 'diary' | 'vocab'
       const [englishIframeHeight, setEnglishIframeHeight] = useState(1100);
+      const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
       useEffect(() => {
         const handleEngMsg = (e) => {
@@ -14612,8 +14613,9 @@
             </div>
           )}
 
-          <main className="max-w-5xl mx-auto px-3 sm:px-4 py-4 sm:py-5 w-full space-y-5 sm:space-y-6 flex-1">
-            <nav className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 pb-3">
+          <main className="max-w-5xl mx-auto px-3 sm:px-4 py-3 sm:py-5 w-full space-y-4 sm:space-y-6 flex-1">
+            {/* PC/태블릿 전용 상단 탭 바 (모바일은 하단 네비게이션 + 전체메뉴 시트 사용) */}
+            <nav className="hidden md:flex flex-wrap items-center gap-1.5 border-b border-slate-200 pb-3">
               <button
                 type="button"
                 onClick={() => setMainTab('all')}
@@ -17253,126 +17255,129 @@
             </div>
           )}
 
-          {/* 모바일 전용 하단 고정 네비게이션 바 (부드러운 좌우 슬라이드 + 전체 메뉴 포함) */}
-          <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom,0.5rem))] flex items-center gap-1 overflow-x-auto no-scrollbar md:hidden shadow-lg shadow-slate-900/10">
+          {/* 모바일 전용 하단 고정 네비게이션 바 (핵심 5탭 + 전체메뉴 바텀시트) */}
+          <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom,0.5rem))] grid grid-cols-5 gap-1 md:hidden shadow-lg shadow-slate-900/10">
             <button
               type="button"
-              onClick={() => { setMainTab('all'); triggerHaptic(10); }}
-              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] ${
-                mainTab === 'all' ? 'text-indigo-600 font-black' : 'text-slate-400 font-semibold'
+              onClick={() => { setMainTab('all'); setIsMobileMenuOpen(false); triggerHaptic(10); }}
+              className={`flex flex-col items-center justify-center py-1 rounded-2xl transition ${
+                mainTab === 'all' && !isMobileMenuOpen ? 'text-indigo-600 font-black' : 'text-slate-400 font-semibold'
               }`}
             >
-              <span className={`text-xl transition-transform ${mainTab === 'all' ? 'scale-110' : ''}`}>🏠</span>
-              <span className="text-[10px] tracking-tight mt-0.5">전체</span>
+              <span className={`text-xl transition-transform ${mainTab === 'all' && !isMobileMenuOpen ? 'scale-110' : ''}`}>🏠</span>
+              <span className="text-[10px] tracking-tight mt-0.5">홈</span>
             </button>
             <button
               type="button"
-              onClick={() => { setMainTab('schedule'); triggerHaptic(10); }}
-              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] ${
-                mainTab === 'schedule' ? 'text-indigo-600 font-black' : 'text-slate-400 font-semibold'
+              onClick={() => { setMainTab('timetable'); setIsMobileMenuOpen(false); triggerHaptic(10); }}
+              className={`flex flex-col items-center justify-center py-1 rounded-2xl transition ${
+                mainTab === 'timetable' && !isMobileMenuOpen ? 'text-cyan-600 font-black' : 'text-slate-400 font-semibold'
               }`}
             >
-              <span className={`text-xl transition-transform ${mainTab === 'schedule' ? 'scale-110' : ''}`}>📅</span>
-              <span className="text-[10px] tracking-tight mt-0.5">일정</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setMainTab('timetable'); triggerHaptic(10); }}
-              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] ${
-                mainTab === 'timetable' ? 'text-cyan-600 font-black' : 'text-slate-400 font-semibold'
-              }`}
-            >
-              <span className={`text-xl transition-transform ${mainTab === 'timetable' ? 'scale-110' : ''}`}>🕒</span>
+              <span className={`text-xl transition-transform ${mainTab === 'timetable' && !isMobileMenuOpen ? 'scale-110' : ''}`}>🕒</span>
               <span className="text-[10px] tracking-tight mt-0.5">시간표</span>
             </button>
             <button
               type="button"
-              onClick={() => { setMainTab('todo'); triggerHaptic(10); }}
-              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] ${
-                mainTab === 'todo' ? 'text-emerald-600 font-black' : 'text-slate-400 font-semibold'
+              onClick={() => { setMainTab('reading'); setIsMobileMenuOpen(false); triggerHaptic(10); }}
+              className={`flex flex-col items-center justify-center py-1 rounded-2xl transition ${
+                mainTab === 'reading' && !isMobileMenuOpen ? 'text-amber-700 font-black' : 'text-slate-400 font-semibold'
               }`}
             >
-              <span className={`text-xl transition-transform ${mainTab === 'todo' ? 'scale-110' : ''}`}>✅</span>
-              <span className="text-[10px] tracking-tight mt-0.5">할 일</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setMainTab('reading'); triggerHaptic(10); }}
-              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] ${
-                mainTab === 'reading' ? 'text-amber-800 font-black' : 'text-slate-400 font-semibold'
-              }`}
-            >
-              <span className={`text-xl transition-transform ${mainTab === 'reading' ? 'scale-110' : ''}`}>📖</span>
+              <span className={`text-xl transition-transform ${mainTab === 'reading' && !isMobileMenuOpen ? 'scale-110' : ''}`}>📖</span>
               <span className="text-[10px] tracking-tight mt-0.5">독서</span>
             </button>
             <button
               type="button"
-              onClick={() => { setMainTab('english'); triggerHaptic(10); }}
-              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] ${
-                mainTab === 'english' ? 'text-orange-600 font-black' : 'text-slate-400 font-semibold'
+              onClick={() => { setMainTab('english'); setIsMobileMenuOpen(false); triggerHaptic(10); }}
+              className={`flex flex-col items-center justify-center py-1 rounded-2xl transition ${
+                mainTab === 'english' && !isMobileMenuOpen ? 'text-orange-600 font-black' : 'text-slate-400 font-semibold'
               }`}
             >
-              <span className={`text-xl transition-transform ${mainTab === 'english' ? 'scale-110' : ''}`}>✏️</span>
-              <span className="text-[10px] tracking-tight mt-0.5">영어일기</span>
+              <span className={`text-xl transition-transform ${mainTab === 'english' && !isMobileMenuOpen ? 'scale-110' : ''}`}>✏️</span>
+              <span className="text-[10px] tracking-tight mt-0.5">영어</span>
             </button>
             <button
               type="button"
-              onClick={() => { setMainTab('device'); triggerHaptic(10); }}
-              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] ${
-                mainTab === 'device' ? 'text-slate-900 font-black' : 'text-slate-400 font-semibold'
+              onClick={() => { setIsMobileMenuOpen(prev => !prev); triggerHaptic(10); }}
+              className={`flex flex-col items-center justify-center py-1 rounded-2xl transition relative ${
+                isMobileMenuOpen || ['schedule', 'todo', 'game', 'device', 'praise', 'board', 'trip'].includes(mainTab)
+                  ? 'text-slate-900 font-black'
+                  : 'text-slate-400 font-semibold'
               }`}
             >
-              <span className={`text-xl transition-transform ${mainTab === 'device' ? 'scale-110' : ''}`}>📱</span>
-              <span className="text-[10px] tracking-tight mt-0.5">{isParent ? '폰관리' : '폰·위치'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setMainTab('game'); triggerHaptic(10); }}
-              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] ${
-                mainTab === 'game' ? 'text-violet-600 font-black' : 'text-slate-400 font-semibold'
-              }`}
-            >
-              <span className={`text-xl transition-transform ${mainTab === 'game' ? 'scale-110' : ''}`}>🎮</span>
-              <span className="text-[10px] tracking-tight mt-0.5">게임</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setMainTab('praise'); triggerHaptic(10); }}
-              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] ${
-                mainTab === 'praise' ? 'text-amber-600 font-black' : 'text-slate-400 font-semibold'
-              }`}
-            >
-              <span className={`text-xl transition-transform ${mainTab === 'praise' ? 'scale-110' : ''}`}>🌟</span>
-              <span className="text-[10px] tracking-tight mt-0.5">칭찬</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setMainTab('board'); triggerHaptic(10); }}
-              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] relative ${
-                mainTab === 'board' ? 'text-pink-600 font-black' : 'text-slate-400 font-semibold'
-              }`}
-            >
-              <span className={`text-xl transition-transform ${mainTab === 'board' ? 'scale-110' : ''}`}>🎈</span>
-              <span className="text-[10px] tracking-tight mt-0.5">소통</span>
-              {appUnreadLetterCount > 0 ? (
-                <span className="absolute top-1 right-2 px-1 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black animate-bounce shadow-xs">
+              <span className={`text-xl transition-transform ${isMobileMenuOpen ? 'scale-110' : ''}`}>☰</span>
+              <span className="text-[10px] tracking-tight mt-0.5">전체메뉴</span>
+              {appUnreadLetterCount > 0 && (
+                <span className="absolute top-0.5 right-3 px-1 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black shadow-xs">
                   {appUnreadLetterCount}
                 </span>
-              ) : wishlist.filter(w => !w.isFulfilled).length > 0 && (
-                <span className="absolute top-1 right-2 w-2 h-2 rounded-full bg-pink-500 animate-ping" />
               )}
             </button>
-            <button
-              type="button"
-              onClick={() => { setMainTab('trip'); triggerHaptic(10); }}
-              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] ${
-                mainTab === 'trip' ? 'text-emerald-600 font-black' : 'text-slate-400 font-semibold'
-              }`}
-            >
-              <span className={`text-xl transition-transform ${mainTab === 'trip' ? 'scale-110' : ''}`}>✈️</span>
-              <span className="text-[10px] tracking-tight mt-0.5">여행</span>
-            </button>
           </nav>
+
+          {/* 모바일 전체 메뉴 바텀 시트 */}
+          {isMobileMenuOpen && (
+            <div
+              className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end md:hidden animate-in fade-in duration-150"
+              onClick={() => setIsMobileMenuOpen(false)}
+            >
+              <div
+                className="bg-white rounded-t-3xl w-full p-5 pb-[max(1.5rem,env(safe-area-inset-bottom,1.5rem))] space-y-4 shadow-2xl border-t border-slate-100"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <span className="text-sm font-black text-slate-900">📌 전체 메뉴</span>
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="w-7 h-7 rounded-full bg-slate-100 text-slate-500 text-xs font-black flex items-center justify-center"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2.5">
+                  {[
+                    { id: 'all', icon: '🏠', label: '전체 보기' },
+                    { id: 'schedule', icon: '📅', label: '일정·캘린더' },
+                    { id: 'timetable', icon: '🕒', label: '시간표' },
+                    { id: 'todo', icon: '✅', label: '할 일 체크' },
+                    { id: 'reading', icon: '📖', label: '독서 기록' },
+                    { id: 'english', icon: '✏️', label: '영어·단어장' },
+                    { id: 'device', icon: '📱', label: isParent ? '자녀 폰 관리' : '내 폰·위치' },
+                    { id: 'game', icon: '🎮', label: '게임 시간' },
+                    { id: 'praise', icon: '🌟', label: '칭찬 스티커' },
+                    { id: 'board', icon: '🎈', label: '소통·소원', badge: appUnreadLetterCount },
+                    { id: 'trip', icon: '✈️', label: '여행 계획' }
+                  ].map(item => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setMainTab(item.id);
+                        setIsMobileMenuOpen(false);
+                        triggerHaptic(10);
+                      }}
+                      className={`relative p-3 rounded-2xl border flex flex-col items-center justify-center space-y-1 transition active:scale-95 ${
+                        mainTab === item.id
+                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                          : 'bg-slate-50 text-slate-700 border-slate-200/80 hover:bg-slate-100'
+                      }`}
+                    >
+                      <span className="text-2xl">{item.icon}</span>
+                      <span className="text-[11px] font-extrabold">{item.label}</span>
+                      {item.badge > 0 && (
+                        <span className="absolute top-1.5 right-2 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black">
+                          N {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* 알림 토스트 */}
           {toastMessage && (
