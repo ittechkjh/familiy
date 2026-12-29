@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
   <title>주원·주아 영어 일기 조립소 — 초등·중등·고등 단계별 영어 문장 만들기</title>
   <meta name="description" content="한국어 일기 문장을 입력하면 초등·중등·고등 수준별 영어 단어 블록이 나열되어 톡톡 눌러 문장을 완성하는 가족 영어 일기 학습 앱. 발음 듣기, 문법 해설, A4 일기장 인쇄 지원." />
   <meta property="og:title" content="주원·주아 영어 일기 조립소 — 초등·중등·고등 단어 레벨별 영어 일기" />
@@ -1039,19 +1040,102 @@
           showToast('일기 내용을 클립보드에 복사했어요! 📋');
         } catch (e) { showToast('자동 복사를 지원하지 않는 환경입니다.'); }
       }
+      let _ttsAudio = null;
+      let _ttsPlayToken = 0;
+      function playHtmlAudioTts(text, rate, onAllDone) {
+        const clean = String(text || '').replace(/\s+/g, ' ').trim();
+        if (!clean) return;
+        _ttsPlayToken++;
+        const myToken = _ttsPlayToken;
+        if (_ttsAudio) {
+          try { _ttsAudio.pause(); _ttsAudio.src = ''; } catch (e) {}
+          _ttsAudio = null;
+        }
+        // Split into <=150 char chunks so Google TTS handles long diaries too
+        const chunks = [];
+        let rem = clean;
+        while (rem.length > 150) {
+          let cut = rem.lastIndexOf('. ', 150);
+          if (cut < 40) cut = rem.lastIndexOf(' ', 150);
+          if (cut < 20) cut = 150;
+          chunks.push(rem.slice(0, cut + 1).trim());
+          rem = rem.slice(cut + 1).trim();
+        }
+        if (rem) chunks.push(rem);
+
+        let idx = 0;
+        const playNext = () => {
+          if (myToken !== _ttsPlayToken) return;
+          if (idx >= chunks.length) { if (onAllDone) onAllDone(); return; }
+          const chunk = chunks[idx++];
+          const gUrl = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=' + encodeURIComponent(chunk);
+          const yUrl = 'https://dict.youdao.com/dictvoice?audio=' + encodeURIComponent(chunk.replace(/[^a-zA-Z0-9\s'-]/g, '')) + '&type=2';
+          const audio = new Audio(gUrl);
+          _ttsAudio = audio;
+          audio.playbackRate = Math.max(0.65, Math.min(1.25, Number(rate) || 0.92));
+          let triedFallback = false;
+          audio.onended = () => playNext();
+          audio.onerror = () => {
+            if (myToken !== _ttsPlayToken) return;
+            if (!triedFallback && !chunk.includes(' ')) {
+              triedFallback = true;
+              audio.src = yUrl;
+              audio.play().catch(() => playNext());
+            } else {
+              playNext();
+            }
+          };
+          audio.play().catch(() => {
+            if (myToken !== _ttsPlayToken) return;
+            if (!triedFallback && !chunk.includes(' ')) {
+              triedFallback = true;
+              audio.src = yUrl;
+              audio.play().catch(() => {});
+            }
+          });
+        };
+        playNext();
+      }
+
       function safeSpeak(text, customRate, silentToast) {
+        const cleanText = String(text || '').trim();
+        if (!cleanText) return;
+        const rate = customRate || (state.vocabLevel === 'elem' ? 0.84 : state.vocabLevel === 'mid' ? 0.92 : 0.98);
+        const toastMsg = customRate && customRate < 0.75 ? '천천히 발음을 들려주고 있어요 🐢' : '원어민 발음을 들려주고 있어요 🔊';
+
+        // 1) Native Android TTS bridge if available
         try {
-          if ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
-            window.speechSynthesis.cancel();
-            const utter = new SpeechSynthesisUtterance(text);
-            utter.lang = 'en-US';
-            utter.rate = customRate || (state.vocabLevel === 'elem' ? 0.84 : state.vocabLevel === 'mid' ? 0.92 : 0.98);
-            window.speechSynthesis.speak(utter);
-            if (!silentToast) showToast(customRate && customRate < 0.75 ? '천천히 발음을 들려주고 있어요 🐢' : '원어민 발음을 들려주고 있어요 🔊');
+          const nativeTts = window.AndroidTTS || (window.parent && window.parent.AndroidTTS);
+          if (nativeTts && typeof nativeTts.speak === 'function') {
+            nativeTts.speak(cleanText, Number(rate));
+            if (!silentToast) showToast(toastMsg);
             return;
           }
         } catch (e) {}
-        if (!silentToast) showToast('이 브라우저에서는 발음 듣기(TTS)를 지원하지 않아요.');
+
+        // 2) Android WebView (where window.speechSynthesis is unsupported/silent) -> HTML5 Audio TTS
+        const ua = navigator.userAgent || '';
+        const isAndroidWv = /Android/i.test(ua) && (/; wv\)/i.test(ua) || /Version\/\d+\.\d+/i.test(ua));
+        const hasSpeechSynth = ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined');
+        if (isAndroidWv || !hasSpeechSynth) {
+          playHtmlAudioTts(cleanText, rate);
+          if (!silentToast) showToast(toastMsg);
+          return;
+        }
+
+        // 3) Standard browsers: Web Speech Synthesis with HTML5 Audio fallback on error
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(cleanText);
+          utter.lang = 'en-US';
+          utter.rate = rate;
+          utter.onerror = () => playHtmlAudioTts(cleanText, rate);
+          window.speechSynthesis.speak(utter);
+          if (!silentToast) showToast(toastMsg);
+          return;
+        } catch (e) {}
+        playHtmlAudioTts(cleanText, rate);
+        if (!silentToast) showToast(toastMsg);
       }
       function speakText(text, silentToast, rate) {
         safeSpeak(text, rate || 0.85, silentToast !== false);
