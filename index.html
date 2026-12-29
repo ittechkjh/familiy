@@ -14601,7 +14601,7 @@
           )}
 
           <main className="max-w-5xl mx-auto px-3 sm:px-4 py-4 sm:py-5 w-full space-y-5 sm:space-y-6 flex-1">
-            <nav className="flex items-center space-x-1.5 border-b border-slate-200 pb-2.5 overflow-x-auto no-scrollbar">
+            <nav className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 pb-3">
               <button
                 type="button"
                 onClick={() => setMainTab('all')}
@@ -17215,12 +17215,12 @@
             </div>
           )}
 
-          {/* 모바일 전용 하단 고정 네비게이션 바 */}
-          <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-1.5 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom,0.5rem))] flex items-center justify-around md:hidden shadow-lg shadow-slate-900/10">
+          {/* 모바일 전용 하단 고정 네비게이션 바 (부드러운 좌우 슬라이드 + 전체 메뉴 포함) */}
+          <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom,0.5rem))] flex items-center gap-1 overflow-x-auto no-scrollbar md:hidden shadow-lg shadow-slate-900/10">
             <button
               type="button"
               onClick={() => { setMainTab('all'); triggerHaptic(10); }}
-              className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-2xl transition flex-1 ${
+              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] ${
                 mainTab === 'all' ? 'text-indigo-600 font-black' : 'text-slate-400 font-semibold'
               }`}
             >
@@ -17230,7 +17230,7 @@
             <button
               type="button"
               onClick={() => { setMainTab('schedule'); triggerHaptic(10); }}
-              className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-2xl transition flex-1 ${
+              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] ${
                 mainTab === 'schedule' ? 'text-indigo-600 font-black' : 'text-slate-400 font-semibold'
               }`}
             >
@@ -17240,7 +17240,7 @@
             <button
               type="button"
               onClick={() => { setMainTab('timetable'); triggerHaptic(10); }}
-              className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-2xl transition flex-1 ${
+              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] ${
                 mainTab === 'timetable' ? 'text-cyan-600 font-black' : 'text-slate-400 font-semibold'
               }`}
             >
@@ -17250,7 +17250,7 @@
             <button
               type="button"
               onClick={() => { setMainTab('todo'); triggerHaptic(10); }}
-              className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-2xl transition flex-1 ${
+              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] ${
                 mainTab === 'todo' ? 'text-emerald-600 font-black' : 'text-slate-400 font-semibold'
               }`}
             >
@@ -17260,7 +17260,7 @@
             <button
               type="button"
               onClick={() => { setMainTab('reading'); triggerHaptic(10); }}
-              className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-2xl transition flex-1 ${
+              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] ${
                 mainTab === 'reading' ? 'text-amber-800 font-black' : 'text-slate-400 font-semibold'
               }`}
             >
@@ -17269,8 +17269,28 @@
             </button>
             <button
               type="button"
+              onClick={() => { setMainTab('english'); triggerHaptic(10); }}
+              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] ${
+                mainTab === 'english' ? 'text-orange-600 font-black' : 'text-slate-400 font-semibold'
+              }`}
+            >
+              <span className={`text-xl transition-transform ${mainTab === 'english' ? 'scale-110' : ''}`}>✏️</span>
+              <span className="text-[10px] tracking-tight mt-0.5">영어일기</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => { setMainTab('device'); triggerHaptic(10); }}
+              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] ${
+                mainTab === 'device' ? 'text-slate-900 font-black' : 'text-slate-400 font-semibold'
+              }`}
+            >
+              <span className={`text-xl transition-transform ${mainTab === 'device' ? 'scale-110' : ''}`}>📱</span>
+              <span className="text-[10px] tracking-tight mt-0.5">{isParent ? '폰관리' : '폰·위치'}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => { setMainTab('game'); triggerHaptic(10); }}
-              className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-2xl transition flex-1 ${
+              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] ${
                 mainTab === 'game' ? 'text-violet-600 font-black' : 'text-slate-400 font-semibold'
               }`}
             >
@@ -17280,7 +17300,7 @@
             <button
               type="button"
               onClick={() => { setMainTab('praise'); triggerHaptic(10); }}
-              className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-2xl transition flex-1 ${
+              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] ${
                 mainTab === 'praise' ? 'text-amber-600 font-black' : 'text-slate-400 font-semibold'
               }`}
             >
@@ -17290,7 +17310,7 @@
             <button
               type="button"
               onClick={() => { setMainTab('board'); triggerHaptic(10); }}
-              className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-2xl transition flex-1 relative ${
+              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] relative ${
                 mainTab === 'board' ? 'text-pink-600 font-black' : 'text-slate-400 font-semibold'
               }`}
             >
@@ -17307,7 +17327,7 @@
             <button
               type="button"
               onClick={() => { setMainTab('trip'); triggerHaptic(10); }}
-              className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-2xl transition flex-1 ${
+              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition shrink-0 min-w-[54px] ${
                 mainTab === 'trip' ? 'text-emerald-600 font-black' : 'text-slate-400 font-semibold'
               }`}
             >
