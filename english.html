@@ -494,46 +494,49 @@
 
     .print-sheet { display: none; }
     @media (max-width: 640px) {
-      .app-shell { padding: 8px 8px 40px; }
-      .topbar { padding: 11px 12px; border-radius: 16px; gap: 8px; margin-bottom: 10px; }
-      .brand-icon { width: 38px; height: 38px; border-radius: 11px; }
-      .brand h1 { font-size: 1.05rem; }
+      html { font-size: 13px; }
+      .app-shell { padding: 6px 6px 24px; }
+      body.in-iframe .app-shell { padding: 4px 2px 14px; }
+      .topbar { padding: 9px 11px; border-radius: 14px; gap: 6px; margin-bottom: 8px; }
+      .brand-icon { width: 32px; height: 32px; border-radius: 10px; }
+      .brand h1 { font-size: 0.98rem; }
       .brand p { display: none; }
-      .stats-row { width: 100%; gap: 5px; }
-      .stat-pill { padding: 5px 8px; font-size: 0.76rem; }
-      .card { padding: 12px 12px; border-radius: 16px; margin-bottom: 10px; }
-      .level-bar { padding: 10px; gap: 8px; margin-bottom: 10px; }
+      .stats-row { width: 100%; gap: 4px; }
+      .stat-pill { padding: 3px 7px; font-size: 0.72rem; }
+      .card { padding: 10px 10px; border-radius: 14px; margin-bottom: 8px; }
+      .level-bar { padding: 9px; gap: 6px; margin-bottom: 8px; }
       .level-bar-title { font-size: 0.82rem; }
-      .level-bar-sub { font-size: 0.74rem; }
-      .vocab-level-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: 5px; }
-      .vlevel-btn { justify-content: center; padding: 8px 6px; font-size: 0.82rem; }
-      .search-bar { gap: 6px; }
-      .search-input, .dictation-input, .meta-input { font-size: 16px; }
-      .search-bar .btn { flex: 1 1 auto; padding: 10px 10px; font-size: 0.86rem; }
+      .level-bar-sub { font-size: 0.72rem; }
+      .vocab-level-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: 4px; }
+      .vlevel-btn { justify-content: center; padding: 6px 4px; font-size: 0.78rem; }
+      .search-bar { gap: 5px; }
+      .search-input, .dictation-input, .meta-input { font-size: 13px; padding: 8px 10px; }
+      .search-bar .btn { flex: 1 1 auto; padding: 8px 8px; font-size: 0.78rem; }
       .example-chips, .cat-chips {
         flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
         padding-bottom: 4px; scrollbar-width: none;
       }
       .example-chips::-webkit-scrollbar, .cat-chips::-webkit-scrollbar { display: none; }
-      .ex-chip, .cat-chip { flex-shrink: 0; }
-      .quick-row { gap: 6px; }
+      .ex-chip, .cat-chip { flex-shrink: 0; font-size: 0.76rem; padding: 5px 9px; }
+      .quick-row { gap: 5px; }
       .difficulty-group { flex: 1 1 auto; justify-content: space-between; }
-      .diff-btn { flex: 1; text-align: center; padding: 6px 4px; font-size: 0.76rem; }
-      .prompt-box { padding: 12px 13px; gap: 10px; }
-      .prompt-ko { font-size: 1.18rem; }
-      .prompt-audio-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: 5px; }
-      .prompt-audio-btns .btn { padding: 8px 4px; font-size: 0.78rem; }
-      .mode-toolbar { gap: 6px; }
+      .diff-btn { flex: 1; text-align: center; padding: 5px 4px; font-size: 0.74rem; }
+      .prompt-box { padding: 10px 11px; gap: 8px; }
+      .prompt-ko { font-size: 1.02rem; }
+      .prompt-audio-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: 4px; }
+      .prompt-audio-btns .btn { padding: 6px 4px; font-size: 0.74rem; }
+      .mode-toolbar { gap: 5px; }
       .mode-tabs { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); }
-      .mode-tab { text-align: center; padding: 7px 6px; font-size: 0.8rem; }
-      .word-tile { padding: 9px 12px; min-height: 44px; font-size: 0.96rem; }
-      .action-bar .btn { flex: 1 1 calc(50% - 5px); padding: 10px 8px; font-size: 0.86rem; }
-      .sentence-grid { grid-template-columns: 1fr; max-height: 200px; }
-      .diary-meta-grid { grid-template-columns: 1fr; gap: 8px; }
-      .diary-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-      .diary-actions .btn { padding: 9px 6px; font-size: 0.82rem; }
-      .vocab-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-      .flashcard { padding: 10px; min-height: 84px; }
+      .mode-tab { text-align: center; padding: 6px 5px; font-size: 0.76rem; }
+      .word-tile { padding: 7px 10px; min-height: 36px; font-size: 0.86rem; }
+      .action-bar .btn { flex: 1 1 calc(50% - 4px); padding: 8px 6px; font-size: 0.78rem; }
+      .sentence-grid { grid-template-columns: 1fr; max-height: 180px; }
+      .diary-header h2 { font-size: 1rem; }
+      .diary-meta-grid { grid-template-columns: 1fr; gap: 6px; }
+      .diary-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+      .diary-actions .btn { padding: 7px 5px; font-size: 0.76rem; }
+      .vocab-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .flashcard { padding: 8px; min-height: 76px; }
     }
 
     @page { size: A4 portrait; margin: 14mm; }
