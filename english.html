@@ -853,6 +853,9 @@
         </div>
         <div class="elem800-quiz-opts" id="elem800-quiz-opts"></div>
         <div id="elem800-quiz-feedback" class="elem800-quiz-feedback-box"></div>
+        <div style="text-align:center;margin-top:10px;">
+          <button type="button" class="btn btn-green" id="btn-elem800-quiz-next" style="display:none;width:100%;max-width:280px;">확인했어요 · 다음 문제 ➡️</button>
+        </div>
       </div>
 
       <!-- 필터 & 검색 바 -->
@@ -3236,6 +3239,7 @@
         quizMic: document.getElementById('btn-elem800-quiz-mic'),
         quizOpts: document.getElementById('elem800-quiz-opts'),
         quizFeedback: document.getElementById('elem800-quiz-feedback'),
+        quizNext: document.getElementById('btn-elem800-quiz-next'),
         quizClose: document.getElementById('btn-elem800-quiz-close')
       };
 
@@ -3540,11 +3544,9 @@
         e8.quizFeedback.style.color = '';
         const scoreNote = prevScore > 0 ? '-1점 → 🏆 ' + state.vocabQuizScore + '점' : '0점 유지';
         e8.quizFeedback.textContent = detailMsg || ('❌ 틀렸어요! (' + scoreNote + ') · 정답: [' + qItem.w + ' = ' + qItem.m + ']');
-        setTimeout(() => {
-          if (!elem800State.quizActive) return;
-          drawNextElem800QuizItem();
-          renderElem800QuizQuestion();
-        }, 1500);
+        if (e8.quizSpeak) e8.quizSpeak.style.display = 'inline-flex';
+        if (e8.quizNext) e8.quizNext.style.display = 'inline-flex';
+        setTimeout(notifyParentHeight, 60);
       }
 
       function checkKoreanVoiceMatch(transcripts, meaningStr) {
@@ -3660,6 +3662,7 @@
         e8.quizFeedback.className = 'elem800-quiz-feedback-box';
         e8.quizFeedback.style.color = '';
         e8.quizFeedback.textContent = '';
+        if (e8.quizNext) e8.quizNext.style.display = 'none';
 
         if (e8.quizMic) {
           e8.quizMic.style.display = 'inline-flex';
@@ -3751,6 +3754,11 @@
       if (e8.btnQuiz) e8.btnQuiz.addEventListener('click', () => startElem800Quiz());
       if (e8.quizClose) e8.quizClose.addEventListener('click', () => { stopElem800QuizVoice(); elem800State.quizActive = false; e8.quizBox.classList.remove('show'); setTimeout(notifyParentHeight, 60); });
       if (e8.quizSpeak) e8.quizSpeak.addEventListener('click', () => { const cur = elem800State.quizCurrent; if (cur) speakText(cur.w, true, 0.85); });
+      if (e8.quizNext) e8.quizNext.addEventListener('click', () => {
+        if (!elem800State.quizActive) return;
+        drawNextElem800QuizItem();
+        renderElem800QuizQuestion();
+      });
       if (e8.quizMic) e8.quizMic.addEventListener('click', startElem800QuizVoice);
       if (e8.quizScopeBar) {
         e8.quizScopeBar.addEventListener('click', (ev) => {

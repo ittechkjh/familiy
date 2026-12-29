@@ -15159,7 +15159,7 @@
               const targetMemberId = englishDiaryMemberId || (isParent ? 'child1' : currentMember.id);
               const targetMemberObj = FAMILY_MEMBERS.find(m => m.id === targetMemberId) || currentMember;
               const isEnglishReadOnly = !isParent && targetMemberObj.id !== currentMember.id;
-              const diaryUrl = `english.html?uid=${encodeURIComponent(targetMemberObj.id)}&name=${encodeURIComponent(targetMemberObj.name)}&view=${englishSubView}&readonly=${isEnglishReadOnly ? '1' : '0'}&v=20261229k`;
+              const diaryUrl = `english.html?uid=${encodeURIComponent(targetMemberObj.id)}&name=${encodeURIComponent(targetMemberObj.name)}&view=${englishSubView}&readonly=${isEnglishReadOnly ? '1' : '0'}&v=20261229l`;
               return (
                 <section className="space-y-2">
                   <div className="bg-white rounded-2xl p-2 sm:p-3 border border-orange-200/80 shadow-xs space-y-1.5">
