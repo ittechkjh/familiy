@@ -390,6 +390,27 @@
     .elem800-quiz-opt.correct { background: #dcfce7; border-color: #16a34a; color: #166534; }
     .elem800-quiz-opt.wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
 
+    /* View Mode Separation (Diary vs Vocab) */
+    body.view-vocab .app-shell > section:not(#elem800-section):not(#vocab-section) { display: none !important; }
+    body.view-diary #elem800-section,
+    body.view-diary #vocab-section { display: none !important; }
+    body.in-iframe { background: transparent; overflow: hidden; }
+    body.in-iframe .app-shell { padding: 8px 6px 18px; max-width: 100%; }
+
+    @media (max-width: 640px) {
+      .elem800-controls { flex-direction: column; align-items: stretch; gap: 6px; }
+      .elem800-status-tabs { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+      .elem800-tab { text-align: center; padding: 6px 4px; font-size: 0.76rem; }
+      .elem800-select, .elem800-search { width: 100%; flex: none; font-size: 0.82rem; }
+      .elem800-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+      .elem800-card { padding: 8px 9px; gap: 5px; }
+      .elem800-word { font-size: 0.94rem; }
+      .elem800-cat { font-size: 0.62rem; padding: 1px 5px; }
+      .elem800-meaning { font-size: 0.78rem; }
+      .elem800-mini-btn, .elem800-check-label { font-size: 0.7rem; padding: 3px 6px; }
+      .elem800-quiz-opts { grid-template-columns: 1fr; }
+    }
+
     .feedback-banner {
       display: none; margin-top: 14px; padding: 14px 16px; border-radius: 16px; font-weight: 800;
       align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
@@ -3185,6 +3206,7 @@
 
           e8.grid.appendChild(card);
         });
+        setTimeout(notifyParentHeight, 60);
       }
 
       function startElem800Quiz() {
@@ -3284,26 +3306,29 @@
       /* ---------------- View Mode Filter (?view=diary | ?view=vocab) ---------------- */
       function applyViewModeFromUrl() {
         try {
+          if (window.parent && window.parent !== window) {
+            document.body.classList.add('in-iframe');
+          }
           const view = new URLSearchParams(window.location.search).get('view');
           const appShell = document.querySelector('.app-shell');
           if (!appShell) return;
-          const allSections = Array.from(appShell.querySelectorAll(':scope > section'));
-          const vocabIds = new Set(['elem800-section', 'vocab-section']);
           if (view === 'vocab') {
-            allSections.forEach(sec => {
-              sec.style.display = vocabIds.has(sec.id) ? '' : 'none';
-            });
-            // 단어장 모드에서는 초등 필수 800단어장을 가장 위로 배치
+            document.body.classList.add('view-vocab');
+            document.body.classList.remove('view-diary');
             const e8Sec = document.getElementById('elem800-section');
             const vSec = document.getElementById('vocab-section');
             if (e8Sec && vSec && vSec.parentNode === appShell) {
               appShell.insertBefore(e8Sec, vSec);
             }
           } else if (view === 'diary') {
-            allSections.forEach(sec => {
-              sec.style.display = vocabIds.has(sec.id) ? 'none' : '';
-            });
+            document.body.classList.add('view-diary');
+            document.body.classList.remove('view-vocab');
           }
+          if (typeof ResizeObserver !== 'undefined') {
+            const ro = new ResizeObserver(() => notifyParentHeight());
+            ro.observe(appShell);
+          }
+          setTimeout(notifyParentHeight, 120);
         } catch (e) {}
       }
 
