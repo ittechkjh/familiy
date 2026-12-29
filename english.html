@@ -514,10 +514,10 @@
       .search-bar .btn { flex: 1 1 auto; padding: 8px 8px; font-size: 0.78rem; }
       .example-chips, .cat-chips {
         flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
-        padding-bottom: 4px; scrollbar-width: none;
+        padding-bottom: 4px; scrollbar-width: none; align-items: center;
       }
       .example-chips::-webkit-scrollbar, .cat-chips::-webkit-scrollbar { display: none; }
-      .ex-chip, .cat-chip { flex-shrink: 0; font-size: 0.76rem; padding: 5px 9px; }
+      .example-chips > span, .ex-chip, .cat-chip { flex-shrink: 0; white-space: nowrap; font-size: 0.76rem; padding: 5px 9px; }
       .quick-row { gap: 5px; }
       .difficulty-group { flex: 1 1 auto; justify-content: space-between; }
       .diff-btn { flex: 1; text-align: center; padding: 5px 4px; font-size: 0.74rem; }
@@ -600,12 +600,12 @@
 
       <div class="search-bar">
         <div class="search-input-wrap">
-          <span class="search-icon" aria-hidden="true">✍️</span>
           <input
             type="text"
             id="search-input"
             class="search-input"
-            placeholder="어떤 일상 일기든 자유롭게 써 보세요! 여러 문장도 가능 (예: 오늘 아파트 놀이터에서 길고양이에게 간식을 주었다. 너무 귀여웠다.)"
+            style="padding-left:12px;"
+            placeholder="✍️ 어떤 일상 일기든 자유롭게 써 보세요! (예: 오늘 놀이터에서 친구와 놀았다.)"
             autocomplete="off"
           />
         </div>
