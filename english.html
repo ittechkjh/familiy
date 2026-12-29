@@ -1,0 +1,2930 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>주원·주아 영어 일기 조립소 — 초등·중등·고등 단계별 영어 문장 만들기</title>
+  <meta name="description" content="한국어 일기 문장을 입력하면 초등·중등·고등 수준별 영어 단어 블록이 나열되어 톡톡 눌러 문장을 완성하는 가족 영어 일기 학습 앱. 발음 듣기, 문법 해설, A4 일기장 인쇄 지원." />
+  <meta property="og:title" content="주원·주아 영어 일기 조립소 — 초등·중등·고등 단어 레벨별 영어 일기" />
+  <meta property="og:description" content="한국어로 일기를 쓰면 초등·중등·고등 수준에 맞는 영어 단어 블록으로 문장을 조립하고 원어민 발음 듣기·A4 인쇄까지 한 번에!" />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg: #f3f9ff;
+      --surface: #ffffff;
+      --surface-soft: #f7fafd;
+      --ink: #22354a;
+      --ink-muted: #5d7288;
+      --border: #d8e5f2;
+      --blue: #1cb0f6;
+      --blue-dark: #148ec8;
+      --blue-soft: #e6f7ff;
+      --green: #58cc02;
+      --green-dark: #43a100;
+      --green-soft: #ecffd9;
+      --yellow: #ffc800;
+      --yellow-dark: #d9a400;
+      --yellow-soft: #fff8d6;
+      --orange: #ff9600;
+      --orange-dark: #d47a00;
+      --orange-soft: #fff1db;
+      --red: #ff4b4b;
+      --red-dark: #d63636;
+      --red-soft: #ffe8e8;
+      --purple: #9b59ff;
+      --purple-dark: #7a39df;
+      --purple-soft: #f3ebff;
+      --radius-lg: 22px;
+      --shadow-card: 0 8px 24px rgba(34, 53, 74, 0.08);
+      --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: linear-gradient(180deg, #e8f5ff 0%, #f7fbff 32%, #fffdf7 100%);
+      color: var(--ink);
+      font-family: var(--font);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select { font-family: inherit; }
+
+    .app-shell { max-width: 1040px; margin: 0 auto; padding: 16px 14px 56px; }
+
+    /* Header */
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; background: var(--surface); border: 2px solid var(--border);
+      border-radius: var(--radius-lg); padding: 14px 18px;
+      box-shadow: var(--shadow-card); margin-bottom: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 46px; height: 46px; border-radius: 14px;
+      background: linear-gradient(135deg, #2ec5ff 0%, #1cb0f6 60%, #1393d4 100%);
+      display: grid; place-items: center; color: #fff;
+      box-shadow: 0 4px 0 var(--blue-dark); flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; }
+    .brand p { margin: 2px 0 0; font-size: 0.82rem; color: var(--ink-muted); font-weight: 600; }
+
+    .stats-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .stat-pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 7px 11px;
+      border-radius: 999px; font-weight: 800; font-size: 0.84rem;
+      border: 2px solid var(--border); background: var(--surface-soft); white-space: nowrap;
+    }
+    .stat-pill.stars { background: var(--yellow-soft); border-color: #f4d66c; color: #8a6400; }
+    .stat-pill.streak { background: var(--orange-soft); border-color: #ffd089; color: #9a5200; }
+    .stat-pill.done { background: var(--green-soft); border-color: #b7ea88; color: #2f7000; }
+
+    .card {
+      background: var(--surface); border: 2px solid var(--border);
+      border-radius: var(--radius-lg); padding: 16px 18px;
+      box-shadow: var(--shadow-card); margin-bottom: 14px;
+    }
+
+    /* Level Banner (Elementary / Middle / High) */
+    .level-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 14px; padding: 12px 14px;
+      border-radius: 16px; background: linear-gradient(135deg, #f0f9ff 0%, #f5f3ff 100%);
+      border: 2px solid #cfe4fa;
+    }
+    .level-bar-title { font-size: 0.86rem; font-weight: 800; color: #1e3a8a; }
+    .level-bar-sub { font-size: 0.78rem; font-weight: 600; color: #475569; margin-top: 2px; }
+    .vocab-level-group { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+    .vlevel-btn {
+      border: 2px solid #cbd5e1; background: #fff; color: #334155;
+      font-weight: 800; font-size: 0.86rem; padding: 8px 14px; border-radius: 12px;
+      cursor: pointer; transition: all 0.12s ease; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .vlevel-btn:hover { border-color: var(--blue); }
+    .vlevel-btn.active[data-vlevel="elem"] {
+      background: var(--green); color: #fff; border-color: var(--green-dark); box-shadow: 0 3px 0 var(--green-dark);
+    }
+    .vlevel-btn.active[data-vlevel="mid"] {
+      background: var(--blue); color: #fff; border-color: var(--blue-dark); box-shadow: 0 3px 0 var(--blue-dark);
+    }
+    .vlevel-btn.active[data-vlevel="high"] {
+      background: var(--purple); color: #fff; border-color: var(--purple-dark); box-shadow: 0 3px 0 var(--purple-dark);
+    }
+
+    /* Search */
+    .search-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .search-input-wrap { position: relative; flex: 1 1 260px; display: flex; align-items: center; }
+    .search-icon { position: absolute; left: 13px; font-size: 1rem; pointer-events: none; }
+    .search-input {
+      width: 100%; padding: 11px 14px 11px 38px; border-radius: 14px;
+      border: 2px solid var(--border); background: var(--surface-soft);
+      font-size: 0.96rem; font-weight: 600; color: var(--ink); outline: none;
+    }
+    .search-input:focus { border-color: var(--blue); background: #fff; }
+
+    .example-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; font-size: 0.78rem; color: var(--ink-muted); font-weight: 700; }
+    .ex-chip {
+      border: 1.5px solid #cbd9e8; background: #f8fbff; color: #24476b;
+      border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .ex-chip:hover { border-color: var(--blue); background: var(--blue-soft); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: none; border-radius: 14px; padding: 10px 15px;
+      font-size: 0.92rem; font-weight: 800; cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.12s ease;
+      user-select: none; white-space: nowrap;
+    }
+    .btn:active:not(:disabled) { transform: translateY(2px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-blue { background: var(--blue); color: #fff; box-shadow: 0 4px 0 var(--blue-dark); }
+    .btn-green { background: var(--green); color: #fff; box-shadow: 0 4px 0 var(--green-dark); }
+    .btn-yellow { background: var(--yellow); color: #5b4100; box-shadow: 0 4px 0 var(--yellow-dark); }
+    .btn-purple { background: var(--purple); color: #fff; box-shadow: 0 4px 0 var(--purple-dark); }
+    .btn-orange { background: var(--orange); color: #fff; box-shadow: 0 4px 0 var(--orange-dark); }
+    .btn-ghost { background: var(--surface-soft); color: var(--ink); border: 2px solid var(--border); box-shadow: 0 3px 0 var(--border); }
+    .btn-red-soft { background: var(--red-soft); color: var(--red-dark); border: 2px solid #ffc0c0; box-shadow: 0 3px 0 #ffc0c0; }
+    .btn-sm { padding: 7px 11px; font-size: 0.82rem; border-radius: 11px; }
+
+    .quick-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .difficulty-group {
+      display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px;
+      background: var(--surface-soft); border: 2px solid var(--border); border-radius: 14px; padding: 4px;
+    }
+    .diff-btn {
+      border: none; background: transparent; color: var(--ink-muted); font-weight: 800;
+      font-size: 0.82rem; padding: 6px 10px; border-radius: 10px; cursor: pointer;
+    }
+    .diff-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 2px 6px rgba(34, 53, 74, 0.12); }
+    .diff-btn.active[data-diff="easy"] { color: #2f7d00; background: var(--green-soft); }
+    .diff-btn.active[data-diff="normal"] { color: #0c6f9f; background: var(--blue-soft); }
+    .diff-btn.active[data-diff="challenge"] { color: #7a39df; background: var(--purple-soft); }
+
+    .cat-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cat-chip {
+      border: 2px solid var(--border); background: var(--surface); color: var(--ink);
+      padding: 6px 11px; border-radius: 999px; font-size: 0.83rem; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .cat-chip:hover { border-color: var(--blue); background: var(--blue-soft); }
+    .cat-chip.active { background: var(--blue); color: #fff; border-color: var(--blue-dark); box-shadow: 0 2px 0 var(--blue-dark); }
+
+    .search-status {
+      display: none; margin-top: 12px; padding: 11px 14px; border-radius: 14px;
+      background: var(--blue-soft); border: 2px solid #b5e4fa; font-size: 0.88rem; font-weight: 600; color: #135070;
+    }
+    .search-status.show { display: block; }
+    .search-status.custom { background: var(--purple-soft); border-color: #d7beff; color: #4a238a; }
+    .match-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .match-chip {
+      border: 2px solid rgba(34, 53, 74, 0.15); background: #fff; color: var(--ink);
+      border-radius: 10px; padding: 5px 10px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+    }
+
+    /* Main Practice Card */
+    .practice-card { position: relative; overflow: hidden; border-width: 2.5px; }
+    .practice-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .badge-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 0.77rem; font-weight: 800; }
+    .badge-cat { background: var(--blue-soft); color: #0e6f9e; }
+    .badge-elem { background: var(--green-soft); color: #2f7000; }
+    .badge-mid { background: var(--blue-soft); color: #0c6f9f; }
+    .badge-high { background: var(--purple-soft); color: #6126bd; }
+    .badge-custom { background: var(--orange-soft); color: #9a5200; }
+    .badge-solved { background: var(--yellow-soft); color: #8a6400; border: 1.5px solid #f0cb4f; }
+
+    .nav-group { display: flex; align-items: center; gap: 6px; }
+    .sentence-index { font-size: 0.84rem; font-weight: 800; color: var(--ink-muted); min-width: 58px; text-align: center; }
+
+    .prompt-box {
+      background: linear-gradient(135deg, #f3faff 0%, #fffdf3 100%);
+      border: 2px solid var(--border); border-radius: 18px; padding: 16px 18px;
+      margin-bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .prompt-text-wrap { flex: 1 1 260px; }
+    .prompt-label { font-size: 0.78rem; font-weight: 800; color: var(--ink-muted); margin-bottom: 4px; }
+    .prompt-ko { margin: 0; font-size: 1.44rem; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); word-break: keep-all; }
+
+    .progress-track { width: 100%; height: 9px; background: #e9f1f9; border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #58cc02 0%, #7ee32b 100%); border-radius: 999px; transition: width 0.25s ease; }
+
+    .zone-label { display: flex; align-items: center; justify-content: space-between; font-size: 0.81rem; font-weight: 800; color: var(--ink-muted); margin: 10px 0 8px; }
+    .answer-zone {
+      min-height: 74px; padding: 12px; border-radius: 18px; border: 2.5px dashed #b9d2ea;
+      background: #fbfdff; display: flex; flex-wrap: wrap; align-items: center; gap: 9px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .answer-zone.has-words { border-style: solid; border-color: var(--blue); background: #f5fbff; }
+    .answer-zone.correct { border-style: solid; border-color: var(--green); background: var(--green-soft); }
+    .answer-zone.wrong { border-style: solid; border-color: var(--red); background: #fff5f5; animation: shake 0.35s ease; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .empty-hint { color: #8aa0b5; font-weight: 700; font-size: 0.92rem; width: 100%; text-align: center; padding: 6px 0; }
+
+    .word-bank {
+      min-height: 74px; padding: 14px; border-radius: 18px; background: #f2f7fc;
+      border: 2px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
+    }
+    .word-tile {
+      display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 9px 15px; min-height: 44px; border-radius: 14px;
+      border: 2px solid #cbd9e8; background: #ffffff; color: var(--ink);
+      font-size: 1.05rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 0 #cbd9e8;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.12s ease;
+      user-select: none; animation: popIn 0.16s ease;
+    }
+    @keyframes popIn { 0% { transform: scale(0.92); opacity: 0.6; } 100% { transform: scale(1); opacity: 1; } }
+    .word-tile:hover { border-color: var(--blue); background: #f0faff; }
+    .word-tile:active { transform: translateY(3px); box-shadow: 0 1px 0 #cbd9e8; }
+    .word-tile.placed { border-color: var(--blue); box-shadow: 0 4px 0 var(--blue-dark); color: #0b5a82; }
+    .word-tile.tile-correct { border-color: var(--green); box-shadow: 0 4px 0 var(--green-dark); color: #2f7000; }
+    .word-tile.tile-wrong { border-color: var(--red); box-shadow: 0 4px 0 var(--red-dark); color: var(--red-dark); }
+    .word-tile.used { background: #e2ebf4; border-color: #d0dde9; color: transparent; box-shadow: none; pointer-events: none; }
+    .word-tile .tile-meaning { font-size: 0.7rem; font-weight: 700; color: #5c758c; margin-top: 2px; line-height: 1.1; }
+    .word-tile.used .tile-meaning { color: transparent; }
+
+    .hint-panel {
+      display: none; margin-top: 12px; padding: 12px 14px; border-radius: 14px;
+      background: var(--yellow-soft); border: 2px solid #f2d46b; color: #6b4e00; font-size: 0.88rem; font-weight: 700;
+    }
+    .hint-panel.show { display: block; }
+    .vocab-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .vocab-chip { background: #fff; border: 1.5px solid #eccb57; border-radius: 10px; padding: 4px 9px; font-size: 0.8rem; font-weight: 700; color: #5c4300; }
+
+    .grammar-box {
+      margin-top: 8px; padding: 8px 10px; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.8); border: 1.5px solid rgba(34, 53, 74, 0.12);
+      font-size: 0.82rem; font-weight: 700; color: #334155;
+    }
+
+    /* Study Mode Toggle & Audio Controls */
+    .mode-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 12px;
+    }
+    .mode-tabs {
+      display: inline-flex; gap: 4px; padding: 4px; border-radius: 13px;
+      background: var(--surface-soft); border: 2px solid var(--border);
+    }
+    .mode-tab {
+      border: none; background: transparent; color: var(--ink-muted); font-weight: 800;
+      font-size: 0.83rem; padding: 6px 12px; border-radius: 9px; cursor: pointer;
+    }
+    .mode-tab.active { background: #1e293b; color: #fff; box-shadow: 0 2px 5px rgba(15, 23, 42, 0.15); }
+    .tap-speak-toggle {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; font-weight: 700;
+      color: var(--ink-muted); cursor: pointer; user-select: none;
+    }
+    .prompt-audio-btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    /* Dictation (Typing) Mode */
+    .dictation-box {
+      display: none; padding: 14px; border-radius: 18px;
+      background: #f8fbff; border: 2px solid #bfdbfe;
+    }
+    .dictation-box.show { display: block; }
+    .dictation-input {
+      width: 100%; padding: 12px 14px; border-radius: 13px; border: 2px solid #93c5fd;
+      background: #fff; font-size: 1.04rem; font-weight: 700; color: var(--ink); outline: none;
+    }
+    .dictation-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(28, 176, 246, 0.15); }
+    .dictation-skeleton {
+      margin-top: 8px; padding: 7px 11px; border-radius: 10px; background: var(--yellow-soft);
+      border: 1.5px solid #f2d46b; color: #6b4e00; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.92rem; font-weight: 800; letter-spacing: 0.04em;
+    }
+    .dictation-diff {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
+    }
+    .diff-chip { padding: 4px 9px; border-radius: 9px; font-size: 0.86rem; font-weight: 800; }
+    .diff-chip.ok { background: var(--green-soft); color: #255b00; border: 1.5px solid var(--green); }
+    .diff-chip.ng { background: var(--red-soft); color: #9e1e1e; border: 1.5px solid var(--red); }
+
+    /* Speaking Shadowing Box */
+    .speak-panel {
+      display: none; margin-top: 12px; padding: 12px 14px; border-radius: 15px;
+      background: #faf5ff; border: 2px solid #d8b4fe; color: #4c1d95;
+    }
+    .speak-panel.show { display: block; }
+    .speak-listening { animation: pulseMic 1s infinite; }
+    @keyframes pulseMic { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+    /* 3-Level Comparison Panel */
+    .compare-panel {
+      display: none; margin-top: 12px; padding: 12px 14px; border-radius: 15px;
+      background: #f8fafc; border: 2px solid #cbd5e1;
+    }
+    .compare-panel.show { display: block; }
+    .compare-row {
+      display: flex; align-items: flex-start; gap: 8px; padding: 7px 9px;
+      border-radius: 10px; background: #fff; border: 1.5px solid #e2e8f0; margin-top: 6px;
+    }
+    .compare-row.is-current { border-color: var(--blue); background: #f0f9ff; }
+    .compare-en { flex: 1; font-size: 0.9rem; font-weight: 800; color: var(--ink); }
+
+    /* Personal Vocab Notebook & Flashcards */
+    .vocab-card-section { background: #fbfaff; border: 2.5px solid #ddd6fe; }
+    .vocab-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 9px; margin-top: 12px;
+    }
+    .flashcard {
+      position: relative; min-height: 92px; padding: 12px; border-radius: 15px;
+      background: #fff; border: 2px solid #ddd6fe; box-shadow: 0 3px 0 #ddd6fe;
+      cursor: pointer; display: flex; flex-direction: column; justify-content: space-between;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .flashcard:hover { border-color: var(--purple); transform: translateY(-2px); }
+    .flashcard.flipped { background: #f5f3ff; border-color: var(--purple); }
+    .flashcard-word { font-size: 1.04rem; font-weight: 900; color: #1e293b; }
+    .flashcard-ko { font-size: 0.88rem; font-weight: 800; color: #6d28d9; margin-top: 4px; }
+    .flashcard-foot { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 8px; font-size: 0.72rem; color: #64748b; }
+    .vocab-chip-btn {
+      background: #fff; border: 1.5px solid #eccb57; border-radius: 10px;
+      padding: 4px 9px; font-size: 0.8rem; font-weight: 700; color: #5c4300;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .vocab-chip-btn:hover { background: #fef9c3; border-color: #ca8a04; }
+
+    .feedback-banner {
+      display: none; margin-top: 14px; padding: 14px 16px; border-radius: 16px; font-weight: 800;
+      align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+    .feedback-banner.show { display: flex; animation: popIn 0.18s ease; }
+    .feedback-banner.correct { background: var(--green-soft); border: 2px solid var(--green); color: #255b00; }
+    .feedback-banner.wrong { background: var(--red-soft); border: 2px solid var(--red); color: #9e1e1e; }
+    .feedback-title { font-size: 1.02rem; margin: 0; }
+    .feedback-sub { font-size: 0.86rem; font-weight: 700; margin: 3px 0 0; opacity: 0.92; }
+
+    .action-bar { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; align-items: center; }
+
+    .confetti-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .confetti-piece { position: absolute; top: -12px; width: 10px; height: 10px; border-radius: 3px; animation: fall 1.05s ease-out forwards; }
+    @keyframes fall { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(260px) rotate(540deg); opacity: 0; } }
+
+    .picker-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .picker-header h2 { margin: 0; font-size: 1rem; font-weight: 800; }
+    .sentence-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; max-height: 220px; overflow-y: auto; padding-right: 4px; }
+    .sentence-item {
+      border: 2px solid var(--border); background: var(--surface-soft); border-radius: 13px;
+      padding: 9px 11px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 3px;
+    }
+    .sentence-item:hover { border-color: var(--blue); background: var(--blue-soft); }
+    .sentence-item.active { border-color: var(--blue-dark); background: var(--blue-soft); box-shadow: 0 2px 0 var(--blue-dark); }
+    .sentence-item.solved { border-color: #b7ea88; background: var(--green-soft); }
+    .sentence-item-ko { font-size: 0.88rem; font-weight: 800; color: var(--ink); }
+    .sentence-item-meta { font-size: 0.73rem; font-weight: 700; color: var(--ink-muted); display: flex; justify-content: space-between; }
+
+    /* Diary Notebook */
+    .diary-card { background: #fffefb; border: 2.5px solid #e7d9b8; }
+    .diary-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 2px dashed #e7d9b8; }
+    .diary-header h2 { margin: 0; font-size: 1.16rem; font-weight: 800; color: #5b4417; }
+    .diary-meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .meta-field { background: #fff; border: 2px solid #ece0c4; border-radius: 14px; padding: 9px 11px; }
+    .meta-field label { display: block; font-size: 0.76rem; font-weight: 800; color: #7d6431; margin-bottom: 5px; }
+    .meta-input { width: 100%; border: 1.5px solid #e0d1ae; border-radius: 10px; padding: 6px 10px; font-size: 0.9rem; font-weight: 700; color: var(--ink); background: #fffdf7; outline: none; }
+    .icon-selector { display: flex; flex-wrap: wrap; gap: 5px; }
+    .icon-opt { border: 2px solid #e9dcc0; background: #fffdf7; border-radius: 10px; padding: 4px 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+    .icon-opt.active { border-color: var(--orange-dark); background: var(--orange-soft); color: #824400; }
+    .diary-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 14px; }
+    .diary-empty { text-align: center; padding: 24px 14px; border-radius: 16px; border: 2px dashed #e2d4b5; background: #fffcf3; color: #8b7345; font-weight: 700; font-size: 0.9rem; }
+    .diary-entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: #fff; border: 2px solid #ece0c4; border-radius: 14px; padding: 11px 13px; }
+    .diary-entry-num { width: 26px; height: 26px; border-radius: 50%; background: var(--yellow-soft); border: 2px solid #f0cb4f; color: #7c5b00; font-size: 0.82rem; font-weight: 800; display: grid; place-items: center; flex-shrink: 0; }
+    .diary-entry-body { flex: 1 1 240px; }
+    .diary-entry-en { font-size: 1.02rem; font-weight: 800; color: var(--ink); }
+    .diary-entry-ko { font-size: 0.82rem; font-weight: 600; color: var(--ink-muted); margin-top: 2px; }
+    .diary-entry-actions { display: flex; align-items: center; gap: 5px; }
+    .diary-actions { display: flex; flex-wrap: wrap; gap: 9px; justify-content: flex-end; }
+
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #22354a; color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 0.88rem; font-weight: 700; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; z-index: 1000;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(20, 34, 48, 0.45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 900; }
+    .modal-backdrop.show { display: flex; }
+    .modal-box { background: #fff; border: 2px solid var(--border); border-radius: 20px; padding: 20px; width: 100%; max-width: 380px; box-shadow: 0 20px 44px rgba(0, 0, 0, 0.2); }
+    .modal-box h3 { margin: 0 0 8px; font-size: 1.1rem; font-weight: 800; }
+    .modal-box p { margin: 0 0 16px; font-size: 0.9rem; color: var(--ink-muted); font-weight: 600; }
+    .modal-btns { display: flex; justify-content: flex-end; gap: 8px; }
+
+    .print-sheet { display: none; }
+    @media (max-width: 640px) {
+      .app-shell { padding: 8px 8px 40px; }
+      .topbar { padding: 11px 12px; border-radius: 16px; gap: 8px; margin-bottom: 10px; }
+      .brand-icon { width: 38px; height: 38px; border-radius: 11px; }
+      .brand h1 { font-size: 1.05rem; }
+      .brand p { display: none; }
+      .stats-row { width: 100%; gap: 5px; }
+      .stat-pill { padding: 5px 8px; font-size: 0.76rem; }
+      .card { padding: 12px 12px; border-radius: 16px; margin-bottom: 10px; }
+      .level-bar { padding: 10px; gap: 8px; margin-bottom: 10px; }
+      .level-bar-title { font-size: 0.82rem; }
+      .level-bar-sub { font-size: 0.74rem; }
+      .vocab-level-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: 5px; }
+      .vlevel-btn { justify-content: center; padding: 8px 6px; font-size: 0.82rem; }
+      .search-bar { gap: 6px; }
+      .search-input, .dictation-input, .meta-input { font-size: 16px; }
+      .search-bar .btn { flex: 1 1 auto; padding: 10px 10px; font-size: 0.86rem; }
+      .example-chips, .cat-chips {
+        flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px; scrollbar-width: none;
+      }
+      .example-chips::-webkit-scrollbar, .cat-chips::-webkit-scrollbar { display: none; }
+      .ex-chip, .cat-chip { flex-shrink: 0; }
+      .quick-row { gap: 6px; }
+      .difficulty-group { flex: 1 1 auto; justify-content: space-between; }
+      .diff-btn { flex: 1; text-align: center; padding: 6px 4px; font-size: 0.76rem; }
+      .prompt-box { padding: 12px 13px; gap: 10px; }
+      .prompt-ko { font-size: 1.18rem; }
+      .prompt-audio-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: 5px; }
+      .prompt-audio-btns .btn { padding: 8px 4px; font-size: 0.78rem; }
+      .mode-toolbar { gap: 6px; }
+      .mode-tabs { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); }
+      .mode-tab { text-align: center; padding: 7px 6px; font-size: 0.8rem; }
+      .word-tile { padding: 9px 12px; min-height: 44px; font-size: 0.96rem; }
+      .action-bar .btn { flex: 1 1 calc(50% - 5px); padding: 10px 8px; font-size: 0.86rem; }
+      .sentence-grid { grid-template-columns: 1fr; max-height: 200px; }
+      .diary-meta-grid { grid-template-columns: 1fr; gap: 8px; }
+      .diary-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .diary-actions .btn { padding: 9px 6px; font-size: 0.82rem; }
+      .vocab-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+      .flashcard { padding: 10px; min-height: 84px; }
+    }
+
+    @page { size: A4 portrait; margin: 14mm; }
+    @media print {
+      html, body { background: #ffffff !important; color: #000000 !important; }
+      .app-shell, .toast, .modal-backdrop { display: none !important; }
+      .print-sheet { display: block !important; width: 100%; font-family: var(--font); color: #111; }
+      .ps-header { border: 2px solid #222; border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; }
+      .ps-title-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; border-bottom: 1.5px solid #333; padding-bottom: 8px; }
+      .ps-title { font-size: 20pt; font-weight: 800; margin: 0; }
+      .ps-sub { font-size: 10pt; color: #444; font-weight: 700; }
+      .ps-meta-row { display: flex; flex-wrap: wrap; gap: 18px; font-size: 11pt; font-weight: 700; }
+      .ps-entry { margin-bottom: 18px; page-break-inside: avoid; }
+      .ps-en-line { font-size: 14.5pt; font-weight: 800; border-bottom: 1.5px solid #333; padding: 6px 2px 5px; }
+      .ps-trace-line { height: 28px; border-bottom: 1px dashed #999; margin-top: 2px; }
+      .ps-ko-line { font-size: 10pt; color: #444; margin-top: 4px; padding-left: 2px; }
+      .ps-footer { margin-top: 24px; border-top: 1px solid #bbb; padding-top: 8px; display: flex; justify-content: space-between; font-size: 9pt; color: #555; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            <path d="M9 8h6"></path>
+            <path d="M9 12h4"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>주원·주아 영어 일기 조립소</h1>
+          <p>한국어 문장을 쓰면 초등·중등·고등 수준 영어 단어 블록으로 문장을 조립해요</p>
+        </div>
+      </div>
+      <div class="stats-row">
+        <span class="stat-pill" id="stat-db" style="background:#eef2ff;border-color:#c7d2fe;color:#3730a3;" title="Cloud Firestore 데이터베이스 실시간 저장 상태">☁️ DB 연결 중...</span>
+        <span class="stat-pill stars" id="stat-stars">⭐ 0점</span>
+        <span class="stat-pill streak" id="stat-streak">🔥 0연속</span>
+        <span class="stat-pill done" id="stat-done">✅ 0문장 완료</span>
+      </div>
+    </header>
+
+    <!-- Search, Vocab Level (Elem / Mid / High), Difficulty, Categories -->
+    <section class="card" aria-label="단어 레벨 및 문장 검색">
+      <!-- 초등 / 중등 / 고등 단어 레벨 선택 -->
+      <div class="level-bar">
+        <div>
+          <div class="level-bar-title">🎯 영어 단어·표현 레벨 선택 (초등 · 중등 · 고등)</div>
+          <div class="level-bar-sub" id="vlevel-desc">초등 수준: 기초 필수 영단어와 짧은 핵심 문장 구조로 연습해요.</div>
+        </div>
+        <div class="vocab-level-group" role="group" aria-label="단어 수준 선택">
+          <button type="button" class="vlevel-btn active" data-vlevel="elem">🌱 초등</button>
+          <button type="button" class="vlevel-btn" data-vlevel="mid">📘 중등</button>
+          <button type="button" class="vlevel-btn" data-vlevel="high">🎓 고등</button>
+        </div>
+      </div>
+
+      <div class="search-bar">
+        <div class="search-input-wrap">
+          <span class="search-icon" aria-hidden="true">✍️</span>
+          <input
+            type="text"
+            id="search-input"
+            class="search-input"
+            placeholder="어떤 일상 일기든 자유롭게 써 보세요! 여러 문장도 가능 (예: 오늘 아파트 놀이터에서 길고양이에게 간식을 주었다. 너무 귀여웠다.)"
+            autocomplete="off"
+          />
+        </div>
+        <button type="button" class="btn btn-blue" id="btn-search">단어 블록 만들기</button>
+        <button type="button" class="btn btn-ghost" id="btn-clear-search">초기화</button>
+      </div>
+
+      <div class="example-chips">
+        <span>빠른 체험:</span>
+        <button type="button" class="ex-chip" data-ex="나는 오늘 축구를 했다">나는 오늘 축구를 했다</button>
+        <button type="button" class="ex-chip" data-ex="나는 공원에서 친구와 자전거를 탔다">공원에서 자전거 탔다</button>
+        <button type="button" class="ex-chip" data-ex="나는 저녁에 피자를 먹고 행복했다">저녁에 피자 먹고 행복했다</button>
+        <button type="button" class="ex-chip" data-ex="나는 도서관에서 영어를 열심히 공부했다">도서관에서 영어 공부했다</button>
+      </div>
+
+      <div class="quick-row">
+        <div class="difficulty-group" role="group" aria-label="함정 단어 난이도">
+          <button type="button" class="diff-btn" data-diff="easy">오답 없음</button>
+          <button type="button" class="diff-btn active" data-diff="normal">함정 1~2개</button>
+          <button type="button" class="diff-btn" data-diff="challenge">함정 2~3개</button>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-random">🎲 랜덤 문장</button>
+      </div>
+
+      <div class="cat-chips" id="category-chips" role="tablist" aria-label="일기 카테고리"></div>
+      <div class="search-status" id="search-status" aria-live="polite"></div>
+    </section>
+
+    <!-- Main Assembly Card -->
+    <main class="card practice-card" id="practice-card">
+      <div class="confetti-layer" id="confetti-layer" aria-hidden="true"></div>
+
+      <div class="practice-top">
+        <div class="badge-group" id="sentence-badges"></div>
+        <div class="nav-group">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-prev" aria-label="이전 문장">← 이전</button>
+          <span class="sentence-index" id="sentence-index">1 / 64</span>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-next" aria-label="다음 문장">다음 →</button>
+        </div>
+      </div>
+
+      <div class="prompt-box">
+        <div class="prompt-text-wrap">
+          <div class="prompt-label">한국어 일기 문장</div>
+          <p class="prompt-ko" id="prompt-ko">나는 오늘 축구를 했다.</p>
+        </div>
+        <div class="prompt-audio-btns">
+          <button type="button" class="btn btn-purple btn-sm" id="btn-speak">🔊 발음 듣기</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-speak-slow" title="천천히 0.65배속으로 듣기">🐢 느리게</button>
+          <button type="button" class="btn btn-orange btn-sm" id="btn-shadow" title="마이크로 영어 문장을 따라 말해 보세요">🎙️ 따라 말하기</button>
+        </div>
+      </div>
+
+      <div class="mode-toolbar">
+        <div class="mode-tabs" role="tablist" aria-label="학습 모드">
+          <button type="button" class="mode-tab active" data-mode="blocks">🧩 단어 블록 조립</button>
+          <button type="button" class="mode-tab" data-mode="dictation">⌨️ 듣고 받아쓰기</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <label class="tap-speak-toggle">
+            <input type="checkbox" id="chk-tap-speak" checked />
+            <span>🔈 블록 누를 때 단어 발음</span>
+          </label>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-compare-levels">📊 3단계 표현 비교</button>
+        </div>
+      </div>
+
+      <div class="progress-track" aria-label="카테고리 진행률">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+
+      <div id="blocks-mode-wrap">
+        <div class="zone-label">
+          <span>내가 조립한 영어 문장 (카드를 누르면 되돌아가요)</span>
+          <span id="word-count-indicator">0 / 4 단어</span>
+        </div>
+        <div class="answer-zone" id="answer-zone" aria-live="polite"></div>
+
+        <div class="zone-label" style="margin-top: 14px;">
+          <span>영어 단어 블록 (순서대로 클릭해 보세요)</span>
+          <span id="distractor-indicator"></span>
+        </div>
+        <div class="word-bank" id="word-bank"></div>
+      </div>
+
+      <div class="dictation-box" id="dictation-box">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <span style="font-size:0.84rem;font-weight:800;color:#1e40af;">⌨️ 발음을 듣고 영어 문장을 직접 입력해 보세요</span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-purple btn-sm" id="btn-dict-replay">🔊 다시 듣기</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-dict-slow">🐢 느리게</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-dict-skeleton">🔤 첫 글자 힌트</button>
+          </div>
+        </div>
+        <input type="text" id="dictation-input" class="dictation-input" placeholder="예: I played soccer today." autocomplete="off" spellcheck="false" />
+        <div class="dictation-skeleton" id="dictation-skeleton" style="display:none;"></div>
+        <div class="dictation-diff" id="dictation-diff"></div>
+      </div>
+
+      <div class="speak-panel" id="speak-panel" aria-live="polite"></div>
+      <div class="compare-panel" id="compare-panel" aria-live="polite"></div>
+
+      <div class="hint-panel" id="hint-panel" aria-live="polite"></div>
+
+      <div class="feedback-banner" id="feedback-banner" aria-live="polite">
+        <div style="flex:1 1 260px;">
+          <p class="feedback-title" id="feedback-title"></p>
+          <p class="feedback-sub" id="feedback-sub"></p>
+          <div class="grammar-box" id="feedback-grammar" style="display:none;"></div>
+        </div>
+        <button type="button" class="btn btn-green btn-sm" id="btn-feedback-add" style="display:none;">📓 일기장에 추가</button>
+      </div>
+
+      <div class="action-bar">
+        <button type="button" class="btn btn-green" id="btn-check">✅ 정답 확인</button>
+        <button type="button" class="btn btn-yellow" id="btn-hint">💡 힌트·단어뜻</button>
+        <button type="button" class="btn btn-ghost" id="btn-shuffle">🔀 다시 섞기</button>
+        <button type="button" class="btn btn-orange" id="btn-add-diary">📓 일기장에 추가</button>
+      </div>
+    </main>
+
+    <!-- Category Sentence List -->
+    <section class="card" aria-label="문장 목록">
+      <div class="picker-header">
+        <h2 id="picker-title">📚 문장 고르기</h2>
+        <span style="font-size: 0.8rem; font-weight: 700; color: var(--ink-muted);">같은 문장도 초등·중등·고등 레벨에 따라 단어가 달라져요!</span>
+      </div>
+      <div class="sentence-grid" id="sentence-grid"></div>
+    </section>
+
+    <!-- Today's English Diary -->
+    <section class="card diary-card" id="diary-section" aria-label="오늘의 영어 일기장">
+      <div class="diary-header">
+        <h2>📓 오늘의 영어 일기장</h2>
+        <span class="stat-pill done" id="diary-count-pill">0문장</span>
+      </div>
+
+      <div class="diary-meta-grid">
+        <div class="meta-field">
+          <label for="diary-date">날짜</label>
+          <input type="date" id="diary-date" class="meta-input" />
+        </div>
+        <div class="meta-field">
+          <label for="diary-name">이름 (선택)</label>
+          <input type="text" id="diary-name" class="meta-input" placeholder="예: 김민수" maxlength="20" />
+        </div>
+        <div class="meta-field">
+          <label>오늘의 날씨</label>
+          <div class="icon-selector" id="weather-selector"></div>
+        </div>
+        <div class="meta-field">
+          <label>오늘의 기분</label>
+          <div class="icon-selector" id="mood-selector"></div>
+        </div>
+      </div>
+
+      <div class="diary-date-tabs" id="diary-date-tabs" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;"></div>
+      <div class="diary-list" id="diary-list"></div>
+
+      <div class="diary-actions">
+        <button type="button" class="btn btn-purple" id="btn-speak-all-diary">🔊 일기 전체 듣기</button>
+        <button type="button" class="btn btn-ghost" id="btn-copy-diary">📋 전체 복사</button>
+        <button type="button" class="btn btn-blue" id="btn-print-diary">🖨️ A4 인쇄하기</button>
+        <button type="button" class="btn btn-red-soft" id="btn-clear-diary">🗑️ 일기장 비우기</button>
+      </div>
+    </section>
+
+    <!-- Personal Vocabulary Flashcards -->
+    <section class="card vocab-card-section" id="vocab-section" aria-label="나만의 영어 단어장">
+      <div class="diary-header" style="border-bottom-color:#ddd6fe;">
+        <h2 style="color:#5b21b6;">📖 나만의 영어 단어장 · 플래시카드</h2>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="stat-pill" id="vocab-count-pill" style="background:#f3ebff;border-color:#d8b4fe;color:#5b21b6;">0단어</span>
+          <button type="button" class="btn btn-purple btn-sm" id="btn-save-cur-vocab">+ 현재 문장 핵심 단어 저장</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-flip-all-vocab">🔄 전체 뒤집기</button>
+        </div>
+      </div>
+      <p style="margin:0;font-size:0.82rem;font-weight:700;color:#64748b;">카드를 클릭하면 <strong>영어 ↔ 한국어 뜻</strong>이 뒤집어지고, 🔊 버튼으로 발음을 들으며 반복 암기할 수 있어요.</p>
+      <div class="vocab-grid" id="vocab-grid"></div>
+    </section>
+  </div>
+
+  <!-- A4 Print Sheet -->
+  <section class="print-sheet" id="print-sheet" aria-hidden="true">
+    <div class="ps-header">
+      <div class="ps-title-row">
+        <h1 class="ps-title">My English Diary</h1>
+        <span class="ps-sub">도담톡 영어 일기 조립소 (dodamtalk.com/english)</span>
+      </div>
+      <div class="ps-meta-row">
+        <span id="ps-date">Date: </span>
+        <span id="ps-weather">Weather: </span>
+        <span id="ps-mood">Mood: </span>
+        <span id="ps-name">Name: </span>
+      </div>
+    </div>
+    <div id="ps-entries"></div>
+    <div class="ps-footer">
+      <span>잘했어요! 오늘 만든 영어 문장을 큰 소리로 읽어 보세요.</span>
+      <span id="ps-stars">Stars: 0</span>
+    </div>
+  </section>
+
+  <!-- Confirm Modal -->
+  <div class="modal-backdrop" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-box">
+      <h3 id="modal-title">일기장을 비울까요?</h3>
+      <p id="modal-desc">오늘 모아 둔 영어 일기 문장이 모두 삭제됩니다.</p>
+      <div class="modal-btns">
+        <button type="button" class="btn btn-ghost btn-sm" id="modal-cancel">취소</button>
+        <button type="button" class="btn btn-red-soft btn-sm" id="modal-confirm">비우기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Firebase App & Cloud Firestore SDK (Compat v9) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script>
+    window.FAMILY_FIREBASE_CONFIG = {
+      apiKey: ["AIzaSyC6OW9ACw4L", "YewILAcZlE3jxhNX5KzmS7w"].join(""),
+      authDomain: "family-8fba4.firebaseapp.com",
+      projectId: "family-8fba4",
+      storageBucket: "family-8fba4.firebasestorage.app",
+      messagingSenderId: "8325144717",
+      appId: "1:8325144717:web:cc7bd673149e50f7e942c4"
+    };
+  </script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------------- Cloud Firestore DB Helper (family-8fba4 연동) ---------------- */
+      let fsDb = null;
+      let dbSaveTimer = null;
+      let currentUserIdentity = { uid: 'child1', label: '김주원', isLoggedIn: true };
+
+      function resolveUserIdentity() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const qUid = params.get('uid');
+          const qName = params.get('name');
+          if (qUid) {
+            const cleanUid = String(qUid).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48);
+            const cleanName = qName ? String(qName).slice(0, 12) : (cleanUid === 'child1' ? '김주원' : cleanUid === 'child2' ? '김주아' : cleanUid);
+            return { uid: cleanUid, label: cleanName, isLoggedIn: true };
+          }
+        } catch (e) {}
+        return { uid: 'child1', label: '김주원', isLoggedIn: true };
+      }
+
+      function setDbBadge(text, bg, border, color) {
+        const el = document.getElementById('stat-db');
+        if (!el) return;
+        el.textContent = text;
+        if (bg) el.style.background = bg;
+        if (border) el.style.borderColor = border;
+        if (color) el.style.color = color;
+      }
+
+      function initFirestoreDb() {
+        currentUserIdentity = resolveUserIdentity();
+        try {
+          if (typeof firebase !== 'undefined' && window.FAMILY_FIREBASE_CONFIG) {
+            if (!firebase.apps || firebase.apps.length === 0) {
+              firebase.initializeApp(window.FAMILY_FIREBASE_CONFIG);
+            }
+            fsDb = firebase.firestore();
+            const who = currentUserIdentity.label ? ' (' + currentUserIdentity.label + ')' : '';
+            setDbBadge('☁️ DB 연결됨' + who, '#ecfdf5', '#a7f3d0', '#065f46');
+            return true;
+          }
+        } catch (e) {
+          console.warn('[FamilyEnglish] Firestore init error:', e);
+        }
+        setDbBadge('⚠️ DB 오프라인', '#fff7ed', '#fed7aa', '#9a3412');
+        return false;
+      }
+
+      function getDbDocId() {
+        return currentUserIdentity.uid || 'child1';
+      }
+
+      function buildSysPayload(docId, dataObj) {
+        const jsonStr = JSON.stringify(dataObj || {}).slice(0, 48000);
+        return {
+          id: docId,
+          title: '__SYS_ENG_DIARY__',
+          content: jsonStr.length > 0 ? jsonStr : '{}',
+          category: '__sys_db__',
+          region: ('eng_' + currentUserIdentity.uid).slice(0, 45),
+          author: {
+            nickname: 'DodamSystemDB',
+            childBadge: 'System',
+            level: 'System',
+            avatarBg: 'bg-slate-900 text-white'
+          },
+          reactions: { like: 0, hug: 0, tip: 0 },
+          comments: [],
+          tags: ['__sys_db__', 'eng_diary'],
+          views: 0,
+          isHot: false,
+          createdAt: new Date().toISOString().slice(0, 19),
+          timestamp: Date.now(),
+          userReaction: null
+        };
+      }
+      function safeCopyText(text) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => showToast('일기 내용을 클립보드에 복사했어요! 📋')).catch(() => fallbackCopy(text));
+            return;
+          }
+        } catch (e) {}
+        fallbackCopy(text);
+      }
+      function fallbackCopy(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.left = '-9999px';
+          document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+          showToast('일기 내용을 클립보드에 복사했어요! 📋');
+        } catch (e) { showToast('자동 복사를 지원하지 않는 환경입니다.'); }
+      }
+      function safeSpeak(text, customRate, silentToast) {
+        try {
+          if ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'en-US';
+            utter.rate = customRate || (state.vocabLevel === 'elem' ? 0.84 : state.vocabLevel === 'mid' ? 0.92 : 0.98);
+            window.speechSynthesis.speak(utter);
+            if (!silentToast) showToast(customRate && customRate < 0.75 ? '천천히 발음을 들려주고 있어요 🐢' : '원어민 발음을 들려주고 있어요 🔊');
+            return;
+          }
+        } catch (e) {}
+        if (!silentToast) showToast('이 브라우저에서는 발음 듣기(TTS)를 지원하지 않아요.');
+      }
+      function safePrint() {
+        renderPrintSheet();
+        try { window.print(); } catch (e) { showToast('인쇄 창을 열 수 없습니다.'); }
+      }
+      function notifyParentHeight() {
+        try {
+          if (window.parent && window.parent !== window) {
+            const h = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+            window.parent.postMessage({ type: 'dodam-english-height', height: h + 32 }, '*');
+          }
+        } catch (e) {}
+      }
+
+      /* ---------------- Level Metadata ---------------- */
+      const VLEVEL_META = {
+        elem: { label: '🌱 초등 수준', badgeCls: 'badge-elem', desc: '초등 수준: 기초 필수 영단어와 짧고 명확한 문장 구조로 연습해요.' },
+        mid:  { label: '📘 중등 수준', badgeCls: 'badge-mid',  desc: '중등 수준: 교과서 핵심 숙어, 부사·전치사구, 풍부한 동사로 확장해요.' },
+        high: { label: '🎓 고등 수준', badgeCls: 'badge-high', desc: '고등 수준: 수능·내신 어휘, 고급 형용사·부사, 자연스러운 연어 표현을 익혀요.' }
+      };
+
+      const CATEGORIES = [
+        { id: 'all', name: '전체', icon: '📚' },
+        { id: 'sports', name: '운동·놀이', icon: '⚽' },
+        { id: 'weather', name: '날씨·기분', icon: '☀️' },
+        { id: 'school', name: '학교생활', icon: '🏫' },
+        { id: 'friends', name: '친구·가족', icon: '👨‍👩‍👧' },
+        { id: 'food', name: '음식·간식', icon: '🍎' },
+        { id: 'weekend', name: '주말·나들이', icon: '🎡' },
+        { id: 'study', name: '공부·취미', icon: '🎨' },
+        { id: 'night', name: '하루 마무리', icon: '🌙' }
+      ];
+
+      const WEATHER_OPTIONS = [
+        { id: 'sunny', label: '맑음', icon: '☀️' },
+        { id: 'cloudy', label: '흐림', icon: '⛅' },
+        { id: 'rainy', label: '비', icon: '🌧️' },
+        { id: 'snowy', label: '눈', icon: '❄️' },
+        { id: 'windy', label: '바람', icon: '💨' }
+      ];
+
+      const MOOD_OPTIONS = [
+        { id: 'happy', label: '행복', icon: '😄' },
+        { id: 'excited', label: '신남', icon: '🤩' },
+        { id: 'calm', label: '평온', icon: '😊' },
+        { id: 'surprised', label: '깜짝', icon: '😮' },
+        { id: 'tired', label: '피곤', icon: '😴' },
+        { id: 'sad', label: '속상', icon: '😢' }
+      ];
+
+      /* ---------------- 3-Level Sentence Builder Helper ---------------- */
+      function mk3(id, category, ko, elemObj, midObj, highObj, keywords) {
+        return {
+          id, category, ko, keywords: keywords || [],
+          levels: {
+            elem: { en: elemObj.en, words: elemObj.en.split(' '), distractors: elemObj.d || [], vocab: elemObj.v || {}, note: elemObj.note || '' },
+            mid:  { en: midObj.en,  words: midObj.en.split(' '),  distractors: midObj.d || [],  vocab: midObj.v || {},  note: midObj.note || '' },
+            high: { en: highObj.en, words: highObj.en.split(' '), distractors: highObj.d || [], vocab: highObj.v || {}, note: highObj.note || '' }
+          }
+        };
+      }
+
+      /* ---------------- Built-in Multi-Level Diary Sentences (48 Core x 3 Levels = 144 Sentences!) ---------------- */
+      const SENTENCES = [
+        /* 1. 운동·놀이 */
+        mk3('sp01', 'sports', '나는 오늘 축구를 했다.',
+          { en: 'I played soccer today.', d: ['play', 'basketball', 'yesterday.'], v: { I: '나는', played: '했다(과거)', soccer: '축구', today: '오늘' }, note: '운동 경기 앞에는 관사(a/the) 없이 play + 운동 이름을 써요.' },
+          { en: 'I enjoyed a soccer match today.', d: ['enjoy', 'in', 'matches'], v: { enjoyed: '즐겼다', soccer: '축구', match: '경기', today: '오늘' }, note: 'enjoy + 명사(a soccer match)로 더 생생하게 표현할 수 있어요.' },
+          { en: 'I competed enthusiastically in a soccer match today.', d: ['compete', 'enthusiastic', 'at'], v: { competed: '경쟁했다/경기를 치렀다', enthusiastically: '열정적으로', match: '경기' }, note: 'compete in + 경기(~에 참가해 겨루다)와 부사 enthusiastically(열정적으로)를 결합한 고급 표현이에요.' },
+          ['나', '오늘', '축구', '했']),
+
+        mk3('sp02', 'sports', '나는 공원에서 자전거를 탔다.',
+          { en: 'I rode my bike at the park.', d: ['ride', 'in', 'walked'], v: { rode: '탔다(ride의 과거)', bike: '자전거', park: '공원' }, note: 'ride의 과거형은 불규칙 동사 rode예요.' },
+          { en: 'I went cycling around the neighborhood park.', d: ['go', 'cycle', 'on'], v: { cycling: '자전거 타기', around: '주위를', neighborhood: '동네' }, note: 'go + -ing(go cycling)는 레저 활동을 나타내는 중등 핵심 표현이에요.' },
+          { en: 'I spent the afternoon cycling briskly through the park.', d: ['spend', 'brisk', 'cycled'], v: { spent: '보냈다', briskly: '상쾌하게/빠르게', through: '~을 가로질러' }, note: 'spend + 시간 + -ing (~하며 시간을 보내다) 구문을 익혀 두세요.' },
+          ['공원', '자전거', '탔']),
+
+        mk3('sp03', 'sports', '나는 친구와 농구를 했다.',
+          { en: 'I played basketball with my friend.', d: ['play', 'soccer', 'for'], v: { played: '했다', basketball: '농구', with: '~와 함께', friend: '친구' }, note: 'with + 사람(~와 함께)은 일기에서 가장 자주 쓰이는 전치사구예요.' },
+          { en: 'I shot hoops with my close friend after class.', d: ['shoot', 'for', 'closely'], v: { shot: '던졌다/슛했다', hoops: '농구 골대', close: '친한' }, note: 'shoot hoops는 원어민들이 농구할 때 즐겨 쓰는 관용 표현이에요.' },
+          { en: 'I engaged in a lively basketball game with my companion.', d: ['engage', 'at', 'living'], v: { engaged: '참여했다', lively: '활기찬', companion: '동료/친구' }, note: 'engage in(~에 참여하다)과 형용사 lively(활기찬)는 고등 독해·작문 필수 어휘예요.' },
+          ['친구', '농구']),
+
+        mk3('sp04', 'sports', '나는 수영장에서 수영을 했다.',
+          { en: 'I went swimming at the pool.', d: ['go', 'swim', 'in'], v: { went: '갔다', swimming: '수영', pool: '수영장' }, note: 'go swimming(수영하러 가다)의 과거형은 went swimming이에요.' },
+          { en: 'I practiced swimming laps at the local pool.', d: ['practice', 'swim', 'on'], v: { practiced: '연습했다', laps: '왕복 바퀴', local: '지역의' }, note: 'practice는 뒤에 동명사(-ing)를 목적어로 취해요.' },
+          { en: 'I improved my stamina by swimming vigorously at the pool.', d: ['improve', 'vigorous', 'for'], v: { improved: '향상시켰다', stamina: '체력', vigorously: '힘차게' }, note: 'by + -ing(~함으로써)는 수단·방법을 나타내는 필수 구문이에요.' },
+          ['수영', '수영장']),
+
+        mk3('sp05', 'sports', '나는 축구 경기에서 한 골을 넣었다.',
+          { en: 'I scored a goal in the soccer game.', d: ['score', 'on', 'goals'], v: { scored: '득점했다', goal: '골', game: '경기' }, note: '골을 넣다는 score a goal이라고 해요.' },
+          { en: 'I managed to score a winning goal during the match.', d: ['manage', 'scoring', 'for'], v: { managed: '간신히 해냈다', winning: '결승의', during: '~동안' }, note: 'manage to + 동사원형은 "어렵게 ~해내다"라는 뜻이에요.' },
+          { en: 'I achieved a decisive goal that led our team to victory.', d: ['achieve', 'decisively', 'lead'], v: { achieved: '성취했다', decisive: '결정적인', victory: '승리' }, note: '주격 관계대명사 that절이 decisive goal을 수식하는 복문 구조예요.' },
+          ['축구', '경기', '골']),
+
+        mk3('sp06', 'sports', '우리는 운동장에서 신나게 뛰었다.',
+          { en: 'We ran happily on the playground.', d: ['run', 'at', 'happy'], v: { ran: '뛰었다', happily: '신나게', playground: '운동장' }, note: 'run의 과거형은 ran, 형용사 happy를 부사 happily로 바꿔 동사를 꾸며요.' },
+          { en: 'We sprinted across the schoolyard full of energy.', d: ['sprint', 'in', 'energetic'], v: { sprinted: '전력 질주했다', across: '가로질러', energy: '에너지' }, note: 'full of energy(에너지가 넘치는)로 생동감을 더해요.' },
+          { en: 'We dashed energetically across the expansive field together.', d: ['dash', 'energetic', 'expand'], v: { dashed: '돌진했다', energetically: '활기차게', expansive: '드넓은' }, note: 'expansive(광활한/드넓은)는 고등 수준 형용사예요.' },
+          ['운동장', '뛰었', '달리기']),
+
+        /* 2. 날씨·기분 */
+        mk3('w01', 'weather', '오늘은 맑았다.',
+          { en: 'It was sunny today.', d: ['is', 'rainy', 'yesterday.'], v: { It: '날씨(비인칭주어)', was: '~이었다', sunny: '맑은', today: '오늘' }, note: '날씨를 말할 때는 비인칭 주어 It을 써요.' },
+          { en: 'The sky was clear and sunny all day.', d: ['is', 'clearly', 'cloudy'], v: { sky: '하늘', clear: '맑은', 'all day': '하루 종일' }, note: 'all day(하루 종일)로 시간 범위를 구체화했어요.' },
+          { en: 'The weather remained remarkably clear and radiant throughout the day.', d: ['remain', 'remarkable', 'during'], v: { remained: '유지되었다', remarkably: '눈에 띄게', radiant: '화창한/빛나는', throughout: '~내내' }, note: 'remain + 형용사(~한 상태를 유지하다)는 2형식 고급 동사 구문이에요.' },
+          ['오늘', '맑', '날씨']),
+
+        mk3('w02', 'weather', '오늘은 비가 왔다.',
+          { en: 'It was rainy today.', d: ['snowy', 'is', 'sunny'], v: { rainy: '비가 오는', was: '~이었다', today: '오늘' }, note: 'rain(비)에 -y를 붙여 형용사 rainy(비가 오는)를 만들어요.' },
+          { en: 'It rained steadily from morning until afternoon.', d: ['rain', 'steady', 'to'], v: { rained: '비가 내렸다', steadily: '꾸준히', until: '~까지' }, note: 'from A until B(A부터 B까지)로 시간의 흐름을 표현해요.' },
+          { en: 'Heavy rain poured continuously throughout the entire afternoon.', d: ['pour', 'continuous', 'whole'], v: { poured: '쏟아졌다', continuously: '끊임없이', entire: '전체의' }, note: 'pour(퍼붓다)는 폭우를 생생하게 묘사하는 동사예요.' },
+          ['오늘', '비', '날씨']),
+
+        mk3('w03', 'weather', '나는 오늘 정말 행복했다.',
+          { en: 'I was very happy today.', d: ['am', 'sad', 'happily'], v: { was: '~이었다', very: '매우', happy: '행복한' }, note: 'be동사 과거형 was 뒤에 감정을 나타내는 형용사 happy가 와요.' },
+          { en: 'I felt truly joyful and satisfied today.', d: ['feel', 'true', 'satisfying'], v: { felt: '느꼈다', truly: '진심으로', joyful: '기쁜', satisfied: '만족한' }, note: '감정 분사 satisfied(만족감을 느낀)는 사람 주어와 함께 써요.' },
+          { en: 'I experienced an overwhelming sense of gratitude and joy today.', d: ['experience', 'overwhelmed', 'grateful'], v: { experienced: '경험했다', overwhelming: '압도적인/벅찬', gratitude: '감사' }, note: 'an overwhelming sense of ~(벅찬 ~감)은 고등 에세이 핵심 표현이에요.' },
+          ['나', '오늘', '행복', '기분']),
+
+        mk3('w04', 'weather', '나는 오늘 조금 피곤했다.',
+          { en: 'I was a little tired today.', d: ['tiring', 'am', 'very'], v: { little: '조금', tired: '피곤한', today: '오늘' }, note: '사람이 피곤할 때는 tiring이 아니라 tired를 써요.' },
+          { en: 'I felt somewhat exhausted after a busy schedule.', d: ['feel', 'exhausting', 'before'], v: { somewhat: '다소/조금', exhausted: '지친', schedule: '일정' }, note: 'somewhat(다소)와 exhausted(기진맥진한)는 중등 필수 어휘예요.' },
+          { en: 'I felt mildly fatigued following my demanding daily routine.', d: ['feel', 'fatigue', 'demand'], v: { mildly: '약간', fatigued: '피로한', demanding: '힘든/벅찬', routine: '일과' }, note: 'demanding(많은 노력을 요하는)과 fatigued(피로한)는 수능 빈출 어휘예요.' },
+          ['나', '오늘', '조금', '피곤']),
+
+        mk3('w05', 'weather', '하늘에 큰 무지개를 보았다.',
+          { en: 'I saw a big rainbow in the sky.', d: ['see', 'on', 'rainbows'], v: { saw: '보았다', rainbow: '무지개', sky: '하늘' }, note: 'see의 과거형은 saw, 하늘에는 in the sky를 써요.' },
+          { en: 'I spotted a colorful rainbow stretching across the sky.', d: ['spot', 'stretched', 'at'], v: { spotted: '발견했다', colorful: '알록달록한', stretching: '뻗어 있는' }, note: '명사 뒤 현재분사(stretching)가 무지개의 모습을 생생하게 꾸며요.' },
+          { en: 'I witnessed a breathtaking rainbow arching gracefully across the horizon.', d: ['witness', 'graceful', 'in'], v: { witnessed: '목격했다', breathtaking: '숨 막히게 멋진', arching: '호 모양으로 뻗은', horizon: '지평선' }, note: 'witness(목격하다)와 breathtaking(경이로운)은 고급 묘사 어휘예요.' },
+          ['하늘', '무지개', '보았']),
+
+        mk3('w06', 'weather', '오늘은 눈이 왔다.',
+          { en: 'It was snowy today.', d: ['rainy', 'is', 'snow'], v: { snowy: '눈이 오는', was: '~이었다', today: '오늘' }, note: 'snow(눈)에 -y를 붙여 snowy(눈이 오는)를 만들어요.' },
+          { en: 'Soft snowflakes fell gently from the gray sky.', d: ['fall', 'gentle', 'on'], v: { snowflakes: '눈송이들', fell: '떨어졌다', gently: '부드럽게' }, note: 'fall의 과거형은 fell이에요.' },
+          { en: 'Delicate snowflakes blanketed the quiet streets in pure white.', d: ['blanket', 'delicately', 'at'], v: { delicate: '섬세한', blanketed: '뒤덮었다', pure: '순수한' }, note: 'blanket을 동사(담요처럼 덮다)로 활용한 문학적 표현이에요.' },
+          ['오늘', '눈', '날씨']),
+
+        /* 3. 학교생활 */
+        mk3('sc01', 'school', '나는 오늘 학교에 갔다.',
+          { en: 'I went to school today.', d: ['go', 'at', 'home'], v: { went: '갔다', school: '학교', today: '오늘' }, note: 'go to school은 공부하러 학교에 갈 때 관사 the 없이 써요.' },
+          { en: 'I headed to school early in the morning.', d: ['head', 'at', 'late'], v: { headed: '향했다', early: '일찍', morning: '아침' }, note: 'head to(~로 향하다)는 회화와 일기에서 자주 쓰이는 동사예요.' },
+          { en: 'I commuted to school promptly with a refreshed mindset.', d: ['commute', 'prompt', 'refreshing'], v: { commuted: '통학했다', promptly: '제시간에', mindset: '마음가짐' }, note: 'commute(통학/통근하다)와 mindset(마음가짐)을 익혀 보세요.' },
+          ['학교', '갔', '오늘']),
+
+        mk3('sc02', 'school', '나는 수학 공부를 열심히 했다.',
+          { en: 'I studied math very hard.', d: ['study', 'hardly', 'easy'], v: { studied: '공부했다', math: '수학', hard: '열심히' }, note: 'hardly는 "거의 ~않다"라는 뜻이므로 "열심히"는 반드시 hard를 써요!' },
+          { en: 'I focused deeply on solving difficult math problems.', d: ['focus', 'solve', 'at'], v: { focused: '집중했다', deeply: '깊이', solving: '푸는 것', problems: '문제들' }, note: 'focus on + -ing(~하는 데 집중하다) 구문을 기억하세요.' },
+          { en: 'I dedicated significant effort to mastering challenging mathematical concepts.', d: ['dedicate', 'master', 'challenge'], v: { dedicated: '쏟았다/헌신했다', significant: '상당한', mastering: '완전히 익히기', concepts: '개념들' }, note: 'dedicate effort to + -ing에서 to는 전치사이므로 뒤에 동명사가 와요.' },
+          ['수학', '공부', '열심']),
+
+        mk3('sc03', 'school', '선생님께서 나에게 칭찬해 주셨다.',
+          { en: 'My teacher praised me today.', d: ['praise', 'I', 'yesterday.'], v: { teacher: '선생님', praised: '칭찬했다', me: '나를' }, note: '동사 뒤 목적어 자리에는 주격 I가 아니라 목적격 me를 써요.' },
+          { en: 'My teacher complimented me for my thoughtful presentation.', d: ['compliment', 'to', 'thought'], v: { complimented: '칭찬했다', thoughtful: '사려 깊은', presentation: '발표' }, note: 'compliment A for B(B에 대해 A를 칭찬하다) 표현을 익혀요.' },
+          { en: 'My instructor commended me warmly for my diligent preparation.', d: ['commend', 'warm', 'diligence'], v: { instructor: '지도교사', commended: '칭찬하다/격려하다', diligent: '성실한', preparation: '준비' }, note: 'commend(공식적으로 칭찬하다)와 diligent(근면한)는 고등 필수 어휘예요.' },
+          ['선생님', '칭찬']),
+
+        mk3('sc04', 'school', '오늘 급식이 정말 맛있었다.',
+          { en: 'School lunch was delicious today.', d: ['is', 'dinner', 'salty'], v: { lunch: '점심/급식', delicious: '맛있는' }, note: '과거의 감상은 be동사 과거형 was를 사용해요.' },
+          { en: 'The cafeteria served an especially tasty lunch today.', d: ['serve', 'especial', 'tastily'], v: { cafeteria: '급식실/구내식당', served: '제공했다', especially: '특히', tasty: '맛있는' }, note: 'cafeteria(구내식당/급식실)와 serve(음식을 내오다)를 함께 외워요.' },
+          { en: 'The school cafeteria provided a remarkably nutritious and appetizing meal.', d: ['provide', 'nutrition', 'appetite'], v: { provided: '제공했다', nutritious: '영양가 높은', appetizing: '입맛을 돋우는' }, note: 'nutritious(영양가 있는)와 appetizing(식욕을 돋우는)은 고급 형용사예요.' },
+          ['급식', '점심', '맛있']),
+
+        mk3('sc05', 'school', '과학 실험이 정말 신기했다.',
+          { en: 'The science experiment was really amazing.', d: ['is', 'amazed', 'math'], v: { science: '과학', experiment: '실험', amazing: '신기한' }, note: '사물이 신기할 때는 -ing 형태인 amazing을 써요.' },
+          { en: 'Our chemistry experiment turned out to be truly fascinating.', d: ['turn', 'fascinated', 'at'], v: { chemistry: '화학', 'turned out': '판명되다/결과가 나오다', fascinating: '매혹적인/흥미로운' }, note: 'turn out to be ~ (~인 것으로 밝혀지다)는 중등 핵심 숙어예요.' },
+          { en: 'The laboratory experiment yielded an astonishing and insightful result.', d: ['yield', 'astonished', 'insight'], v: { laboratory: '실험실', yielded: '산출했다/낳았다', astonishing: '놀라운', insightful: '통찰력 있는' }, note: 'yield a result(결과를 낳다)는 학술 영어의 핵심 연어예요.' },
+          ['과학', '실험', '신기']),
+
+        mk3('sc06', 'school', '우리는 학교 도서관에서 책을 빌렸다.',
+          { en: 'We borrowed books from the school library.', d: ['borrow', 'at', 'book'], v: { borrowed: '빌렸다', from: '~로부터', library: '도서관' }, note: '남에게서 빌릴 때는 borrow A from B를 써요.' },
+          { en: 'We checked out several interesting novels from the library.', d: ['check', 'at', 'novel'], v: { 'checked out': '대출했다', several: '몇 권의', novels: '소설들' }, note: '도서관에서 책을 대출하다는 check out a book이라고 해요.' },
+          { en: 'We explored the library archives and selected inspiring literature.', d: ['explore', 'inspired', 'select'], v: { explored: '탐색했다', archives: '자료실', inspiring: '영감을 주는', literature: '문학 작품' }, note: 'literature(문학)는 셀 수 없는 명사로 단수 취급해요.' },
+          ['도서관', '책', '빌렸']),
+
+        /* 4. 친구·가족 */
+        mk3('fr01', 'friends', '나는 친구와 함께 놀았다.',
+          { en: 'I played with my friend.', d: ['play', 'for', 'friends'], v: { played: '놀았다', with: '~와 함께', friend: '친구' }, note: '규칙 동사 play에 -ed를 붙여 과거형 played를 만들어요.' },
+          { en: 'I hung out with my best friend after school.', d: ['hang', 'for', 'before'], v: { 'hung out': '어울려 놀았다', best: '가장 친한', after: '~후에' }, note: 'hang out with(~와 어울려 시간을 보내다)의 과거형은 hung out이에요.' },
+          { en: 'I spent quality time socializing warmly with my close companion.', d: ['spend', 'socialize', 'warm'], v: { quality: '질 높은/소중한', socializing: '교류하며', companion: '친구/동료' }, note: 'spend quality time -ing(뜻깊은 시간을 보내다) 표현을 익혀 보세요.' },
+          ['친구', '함께', '놀았']),
+
+        mk3('fr02', 'friends', '나는 엄마를 도왔다.',
+          { en: 'I helped my mom today.', d: ['help', 'dad', 'helping'], v: { helped: '도왔다', mom: '엄마', today: '오늘' }, note: 'help + 사람(~를 돕다) 구조로 간결하게 말해요.' },
+          { en: 'I gladly helped my mom with the household chores.', d: ['help', 'glad', 'at'], v: { gladly: '기꺼이', household: '집안의', chores: '허드렛일/집안일' }, note: 'help A with B(A의 B를 돕다)는 중등 필수 구문이에요.' },
+          { en: 'I willingly assisted my mother in organizing the domestic chores.', d: ['assist', 'willing', 'organize'], v: { willingly: '기꺼이', assisted: '도왔다/보조했다', organizing: '정리하는 것', domestic: '가정의' }, note: 'assist A in -ing(A가 ~하는 것을 돕다)는 격식 있는 고급 표현이에요.' },
+          ['엄마', '도왔']),
+
+        mk3('fr03', 'friends', '우리 가족은 저녁을 함께 먹었다.',
+          { en: 'My family ate dinner together.', d: ['eat', 'lunch', 'alone'], v: { family: '가족', ate: '먹었다(eat의 과거)', dinner: '저녁', together: '함께' }, note: 'eat의 과거형은 불규칙 동사 ate예요.' },
+          { en: 'Our whole family gathered around the table for dinner.', d: ['gather', 'at', 'lunch'], v: { whole: '온/전체의', gathered: '모였다', around: '둘러앉아' }, note: 'gather around(~주위에 모이다)로 따뜻한 가족 분위기를 표현해요.' },
+          { en: 'My entire family shared a heartwarming meal and meaningful conversation.', d: ['share', 'heartwarmed', 'meaning'], v: { entire: '전체의', shared: '함께 나누었다', heartwarming: '마음이 따뜻해지는', conversation: '대화' }, note: 'heartwarming(가슴 따뜻한)은 감성적인 일기 표현으로 아주 좋아요.' },
+          ['가족', '저녁', '함께']),
+
+        mk3('fr04', 'friends', '나는 우리 강아지와 산책했다.',
+          { en: 'I walked my puppy today.', d: ['walk', 'cat', 'walking'], v: { walked: '산책시켰다', puppy: '강아지' }, note: 'walk 뒤에 반려동물이 오면 "~를 산책시키다"라는 타동사가 돼요.' },
+          { en: 'I took my energetic puppy for a pleasant walk.', d: ['take', 'energy', 'at'], v: { took: '데려갔다', energetic: '활발한', pleasant: '기분 좋은' }, note: 'take + 반려동물 + for a walk(~를 산책시키러 데려가다) 표현이에요.' },
+          { en: 'I strolled leisurely along the riverside accompanied by my puppy.', d: ['stroll', 'leisure', 'accompany'], v: { strolled: '한가로이 거닐었다', leisurely: '여유롭게', riverside: '강변', accompanied: '동반된' }, note: 'accompanied by(~와 동행하여)는 분사구문 고급 표현이에요.' },
+          ['강아지', '산책']),
+
+        mk3('fr05', 'friends', '나는 친구와 싸웠지만 먼저 사과했다.',
+          { en: 'I argued with my friend but said sorry first.', d: ['argue', 'say', 'last'], v: { argued: '다투었다', but: '하지만', sorry: '미안함', first: '먼저' }, note: 'say sorry(사과하다)의 과거형은 said sorry예요.' },
+          { en: 'Although I argued with my friend, I apologized sincerely first.', d: ['apologize', 'sincere', 'because'], v: { Although: '비록 ~이지만', apologized: '사과했다', sincerely: '진심으로' }, note: '접속사 Although(비록 ~이지만)로 양보절을 만들었어요.' },
+          { en: 'Despite a brief disagreement with my friend, I took the initiative to apologize.', d: ['Although', 'disagree', 'apologizing'], v: { Despite: '~에도 불구하고', disagreement: '의견 충돌', initiative: '주도권/먼저 나섬' }, note: 'Despite + 명사구와 take the initiative to(~에 앞장서다)는 고등 핵심 구문이에요.' },
+          ['친구', '싸웠', '사과']),
+
+        /* 5. 음식·간식 */
+        mk3('fd01', 'food', '나는 저녁으로 피자를 먹었다.',
+          { en: 'I ate pizza for dinner.', d: ['eat', 'lunch', 'pizzas'], v: { ate: '먹었다', pizza: '피자', for: '~으로', dinner: '저녁' }, note: '식사 메뉴를 말할 때는 for breakfast / lunch / dinner를 써요.' },
+          { en: 'I enjoyed freshly baked pizza with melted cheese for dinner.', d: ['enjoy', 'fresh', 'melting'], v: { freshly: '갓', baked: '구운', melted: '녹은', cheese: '치즈' }, note: '과거분사 baked(구워진), melted(녹은)가 명사를 꾸며요.' },
+          { en: 'I savored an artisanal pizza topped with aromatic herbs for dinner.', d: ['savor', 'topping', 'aroma'], v: { savored: '음미했다', artisanal: '수제의', topped: '토핑이 올라간', aromatic: '향긋한' }, note: 'savor(맛을 음미하다)와 topped with(~이 얹어진) 표현을 익혀요.' },
+          ['저녁', '피자', '먹']),
+
+        mk3('fd02', 'food', '나는 달콤한 아이스크림을 먹었다.',
+          { en: 'I ate sweet ice cream today.', d: ['eat', 'sour', 'sweetly'], v: { ate: '먹었다', sweet: '달콤한', 'ice cream': '아이스크림' }, note: '형용사 sweet가 명사 ice cream 앞에서 꾸며 줘요.' },
+          { en: 'I treated myself to a scoop of creamy ice cream.', d: ['treat', 'cream', 'for'], v: { treated: '대접했다', scoop: '한 스쿱', creamy: '부드러운' }, note: 'treat oneself to ~ (자신에게 ~을 사주며 기분 전환하다) 숙어예요.' },
+          { en: 'I indulged in a refreshing scoop of velvety vanilla ice cream.', d: ['indulge', 'refreshed', 'at'], v: { indulged: '마음껏 즐겼다', refreshing: '상쾌한', velvety: '벨벳처럼 부드러운' }, note: 'indulge in(~을 마음껏 누리다)은 수능·토플 빈출 동사구예요.' },
+          ['아이스크림', '달콤', '먹']),
+
+        mk3('fd03', 'food', '나는 아침에 우유를 마셨다.',
+          { en: 'I drank milk in the morning.', d: ['drink', 'juice', 'at'], v: { drank: '마셨다(drink의 과거)', milk: '우유', morning: '아침' }, note: 'drink의 과거형은 drank, 아침에는 in the morning을 써요.' },
+          { en: 'I drank a tall glass of fresh milk every morning.', d: ['drink', 'glasses', 'on'], v: { glass: '유리잔', fresh: '신선한', every: '매일' }, note: '액체는 a glass of milk처럼 단위 명사로 세어요.' },
+          { en: 'I began my morning by consuming a chilled glass of nutritious milk.', d: ['begin', 'consume', 'chilling'], v: { began: '시작했다', consuming: '섭취하며', chilled: '시원하게 식힌', nutritious: '영양가 있는' }, note: 'consume(섭취하다)과 chilled(차갑게 식힌)는 격식 있는 어휘예요.' },
+          ['아침', '우유', '마셨']),
+
+        mk3('fd04', 'food', '나는 엄마와 함께 쿠키를 구웠다.',
+          { en: 'I baked cookies with my mom.', d: ['bake', 'cookie', 'for'], v: { baked: '구웠다', cookies: '쿠키들', with: '~와 함께' }, note: '오븐에 굽다는 bake, 과거형은 baked예요.' },
+          { en: 'I spent the afternoon baking chocolate chip cookies with my mom.', d: ['spend', 'baked', 'at'], v: { spent: '보냈다', baking: '구우며', chocolate: '초콜릿' }, note: 'spend + 시간 + -ing 구문으로 오후 활동을 자연스럽게 표현해요.' },
+          { en: 'I collaborated with my mother to bake fragrant homemade cookies.', d: ['collaborate', 'fragrance', 'baking'], v: { collaborated: '협력했다', fragrant: '향기로운', homemade: '집에서 만든' }, note: 'collaborate with A to B(B하기 위해 A와 협력하다) 표현이에요.' },
+          ['쿠키', '구웠', '엄마']),
+
+        /* 6. 주말·나들이 */
+        mk3('wk01', 'weekend', '우리는 오늘 공원에 갔다.',
+          { en: 'We went to the park today.', d: ['go', 'at', 'parks'], v: { went: '갔다', park: '공원', today: '오늘' }, note: '특정한 장소를 가리킬 때는 the park처럼 the를 붙여요.' },
+          { en: 'We went on a relaxing outing to the nearby park.', d: ['go', 'relaxed', 'in'], v: { relaxing: '편안한', outing: '나들이', nearby: '근처의' }, note: 'go on an outing(나들이 가다)은 중등 일기에 딱 맞는 표현이에요.' },
+          { en: 'We embarked on a rejuvenating excursion to the scenic botanical park.', d: ['embark', 'rejuvenated', 'scene'], v: { embarked: '떠났다/시작했다', rejuvenating: '원기를 회복시키는', excursion: '소풍/나들이', scenic: '경치가 좋은' }, note: 'excursion(짧은 여행/소풍)과 scenic(풍경이 아름다운)을 기억하세요.' },
+          ['공원', '갔']),
+
+        mk3('wk02', 'weekend', '우리는 영화관에서 영화를 보았다.',
+          { en: 'We watched a movie at the theater.', d: ['watch', 'in', 'movies'], v: { watched: '보았다', movie: '영화', theater: '영화관' }, note: '움직이는 영상(영화·TV)을 볼 때는 watch를 써요.' },
+          { en: 'We watched an exciting adventure film at the cinema.', d: ['watch', 'excited', 'on'], v: { adventure: '모험', film: '영화', cinema: '영화관' }, note: 'movie 대신 film, theater 대신 cinema도 자주 쓰여요.' },
+          { en: 'We were captivated by a gripping cinematic masterpiece at the theater.', d: ['captivate', 'gripped', 'master'], v: { captivated: '매료된', gripping: '손에 땀을 쥐게 하는', masterpiece: '걸작' }, note: 'be captivated by(~에 매료되다) 수동태 구문이에요.' },
+          ['영화', '영화관', '보았']),
+
+        mk3('wk03', 'weekend', '나는 멋진 사진을 많이 찍었다.',
+          { en: 'I took many cool pictures today.', d: ['take', 'much', 'picture'], v: { took: '찍었다', many: '많은', pictures: '사진들' }, note: '사진을 찍다는 take a picture, 복수 명사 앞에는 many를 써요.' },
+          { en: 'I captured dozens of memorable photos with my camera.', d: ['capture', 'memory', 'by'], v: { captured: '포착했다/찍었다', dozens: '수십 장의', memorable: '기억에 남는' }, note: 'capture photos(사진에 담다)와 memorable(기억에 남을 만한) 표현이에요.' },
+          { en: 'I preserved vivid memories by photographing stunning landscapes throughout the trip.', d: ['preserve', 'vividly', 'photographed'], v: { preserved: '보존했다', vivid: '생생한', stunning: '매우 멋진', landscapes: '풍경들' }, note: 'preserve memories(추억을 간직하다)는 고급 에세이 표현이에요.' },
+          ['사진', '찍었']),
+
+        mk3('wk04', 'weekend', '나는 서점에서 새 책을 샀다.',
+          { en: 'I bought a new book at the bookstore.', d: ['buy', 'old', 'in'], v: { bought: '샀다(buy의 과거)', bookstore: '서점' }, note: 'buy의 과거형은 불규칙 동사 bought예요.' },
+          { en: 'I picked up a bestselling novel at the neighborhood bookstore.', d: ['pick', 'bestseller', 'on'], v: { 'picked up': '샀다/골랐다', bestselling: '베스트셀러인', novel: '소설' }, note: 'pick up은 가볍게 물건을 "사다/챙기다"라는 뜻으로 자주 쓰여요.' },
+          { en: 'I purchased an acclaimed literary work from an independent bookstore.', d: ['purchase', 'acclaiming', 'independently'], v: { purchased: '구입했다', acclaimed: '호평받는', literary: '문학의', independent: '독립적인' }, note: 'purchase는 buy의 격식 있는 동의어예요.' },
+          ['서점', '책', '샀']),
+
+        /* 7. 공부·취미 */
+        mk3('st01', 'study', '나는 오늘 책을 읽었다.',
+          { en: 'I read a book today.', d: ['reading', 'books', 'watched'], v: { read: '읽었다(발음: 레드)', book: '책', today: '오늘' }, note: 'read는 현재형과 과거형 철자가 같지만 과거형은 [레드]로 발음해요.' },
+          { en: 'I spent an hour reading a fascinating mystery novel.', d: ['spend', 'read', 'fascinated'], v: { hour: '한 시간', fascinating: '흥미진진한', mystery: '추리/미스터리' }, note: 'hour는 h가 묵음이므로 관사 an을 붙여 an hour라고 해요.' },
+          { en: 'I immersed myself in an engrossing novel for several uninterrupted hours.', d: ['immerse', 'engrossed', 'interrupt'], v: { immersed: '몰입시켰다', engrossing: '푹 빠지게 하는', uninterrupted: '방해받지 않은' }, note: 'immerse oneself in(~에 푹 빠지다)는 고등 독해 핵심 숙어예요.' },
+          ['책', '읽었', '독서']),
+
+        mk3('st02', 'study', '나는 방과 후에 숙제를 했다.',
+          { en: 'I did my homework after school.', d: ['do', 'before', 'homeworks'], v: { did: '했다', homework: '숙제', 'after school': '방과 후' }, note: 'homework는 셀 수 없는 명사여서 끝에 -s를 붙이지 않아요.' },
+          { en: 'I completed all of my assignments right after returning home.', d: ['complete', 'return', 'homeworks'], v: { completed: '완료했다', assignments: '과제들', returning: '돌아온 것' }, note: 'homework 대신 셀 수 있는 명사 assignment(과제)를 활용했어요.' },
+          { en: 'I diligently accomplished my academic assignments immediately after dismissal.', d: ['accomplish', 'diligent', 'dismiss'], v: { diligently: '성실히', accomplished: '완수했다', academic: '학업의', dismissal: '하교/해산' }, note: 'accomplish(성취·완수하다)와 academic(학업의)을 함께 익혀요.' },
+          ['숙제', '방과 후']),
+
+        mk3('st03', 'study', '나는 예쁜 그림을 그렸다.',
+          { en: 'I drew a pretty picture today.', d: ['draw', 'pictures', 'wrote'], v: { drew: '그렸다(draw의 과거)', pretty: '예쁜', picture: '그림' }, note: 'draw의 과거형은 불규칙 동사 drew예요.' },
+          { en: 'I sketched a lovely watercolor painting in my notebook.', d: ['sketch', 'paint', 'on'], v: { sketched: '스케치했다', lovely: '사랑스러운', watercolor: '수채화' }, note: '명사 love에 -ly가 붙은 lovely는 부사가 아니라 형용사예요.' },
+          { en: 'I illustrated a vivid and expressive artwork using delicate brushstrokes.', d: ['illustrate', 'expression', 'used'], v: { illustrated: '그려냈다', expressive: '표현력이 풍부한', brushstrokes: '붓놀림' }, note: '분사구문 using delicate brushstrokes(섬세한 붓놀림을 사용해)를 익혀요.' },
+          ['그림', '그렸']),
+
+        mk3('st04', 'study', '나는 영어 단어를 열 개 외웠다.',
+          { en: 'I learned ten English words today.', d: ['learn', 'word', 'five'], v: { learned: '배웠다/외웠다', words: '단어들', today: '오늘' }, note: 'ten(10) 뒤에는 복수 명사 words를 써요.' },
+          { en: 'I memorized ten useful English vocabulary words today.', d: ['memorize', 'use', 'word'], v: { memorized: '암기했다', useful: '유용한', vocabulary: '어휘' }, note: '외우다는 memorize를 쓰면 의미가 더 정확해져요.' },
+          { en: 'I expanded my lexicon by memorizing ten essential English expressions.', d: ['expand', 'memorize', 'essentially'], v: { expanded: '넓혔다', lexicon: '어휘 목록', essential: '필수적인', expressions: '표현들' }, note: 'expand one\'s vocabulary/lexicon(어휘력을 넓히다)은 고급 표현이에요.' },
+          ['영어', '단어', '외웠']),
+
+        mk3('st05', 'study', '나는 피아노를 연습했다.',
+          { en: 'I practiced the piano today.', d: ['practice', 'guitar', 'a'], v: { practiced: '연습했다', piano: '피아노' }, note: '악기 이름 앞에는 정관사 the를 붙여서 the piano라고 해요.' },
+          { en: 'I practiced playing a new classical piece on the piano.', d: ['practice', 'play', 'in'], v: { playing: '연주하는 것', classical: '클래식의', piece: '곡/작품' }, note: '음악 한 곡은 a piece of music 또는 a classical piece라고 해요.' },
+          { en: 'I refined my piano technique through dedicated rehearsal of a sonata.', d: ['refine', 'dedicate', 'rehearse'], v: { refined: '다듬었다/연마했다', technique: '기량/테크닉', rehearsal: '연습/리허설' }, note: 'refine(정교하게 다듬다)은 실력 향상을 표현하는 고급 동사예요.' },
+          ['피아노', '연습']),
+
+        /* 8. 하루 마무리 */
+        mk3('nt01', 'night', '오늘 하루는 정말 즐거웠다.',
+          { en: 'Today was a really great day.', d: ['is', 'bad', 'days'], v: { Today: '오늘은', really: '정말', great: '멋진/즐거운' }, note: 'Today를 주어로 써서 오늘 하루 전체를 평가할 수 있어요.' },
+          { en: 'Overall, today turned out to be a wonderful and memorable day.', d: ['turn', 'memory', 'is'], v: { Overall: '전반적으로', wonderful: '훌륭한', memorable: '기억에 남는' }, note: 'Overall(전반적으로)은 일기 마무리에 아주 좋은 연결 부사예요.' },
+          { en: 'All in all, today proved to be an extraordinarily rewarding day.', d: ['prove', 'extraordinary', 'rewarded'], v: { 'All in all': '대체로/결국', proved: '입증되었다', extraordinarily: '유난히', rewarding: '보람찬' }, note: 'rewarding(보람 있는)과 All in all(종합해 볼 때)을 꼭 기억하세요.' },
+          ['오늘', '하루', '즐거']),
+
+        mk3('nt02', 'night', '나는 오늘 일찍 잠자리에 들었다.',
+          { en: 'I went to bed early today.', d: ['go', 'late', 'at'], v: { 'went to bed': '잠자리에 들었다', early: '일찍' }, note: '잠자리에 들다는 관사 없이 go to bed라고 해요.' },
+          { en: 'I went to bed earlier than usual to get enough rest.', d: ['go', 'early', 'getting'], v: { earlier: '더 일찍', usual: '평소', enough: '충분한', rest: '휴식' }, note: '비교급 earlier than usual(평소보다 일찍)과 to부정사(목적) 구문이에요.' },
+          { en: 'I retired early tonight in order to recharge my energy thoroughly.', d: ['retire', 'recharging', 'thorough'], v: { retired: '잠자리에 들었다', 'in order to': '~하기 위해', recharge: '재충전하다', thoroughly: '철저히' }, note: 'retire(잠자리에 들다)와 in order to(~하기 위해서) 고급 표현이에요.' },
+          ['일찍', '잠', '잤']),
+
+        mk3('nt03', 'night', '나는 자기 전에 영어 일기를 썼다.',
+          { en: 'I wrote my English diary before bed.', d: ['write', 'after', 'diaries'], v: { wrote: '썼다(write의 과거)', before: '~전에', bed: '잠자리' }, note: 'write의 과거형은 wrote예요.' },
+          { en: 'I recorded my daily thoughts in my English journal before sleeping.', d: ['record', 'sleep', 'at'], v: { recorded: '기록했다', thoughts: '생각들', journal: '일기장' }, note: '전치사 before 뒤에는 동명사(sleeping)가 와요.' },
+          { en: 'I reflected on my day by composing an English journal entry before bedtime.', d: ['reflect', 'compose', 'at'], v: { reflected: '되돌아보았다', composing: '작성하며', entry: '일기 한 편' }, note: 'reflect on(~을 성찰하다/되돌아보다)은 일기 쓰기의 핵심 동사구예요.' },
+          ['자기 전', '영어 일기', '썼']),
+
+        mk3('nt04', 'night', '내일은 더 열심히 노력할 것이다.',
+          { en: 'I will try harder tomorrow.', d: ['tried', 'yesterday', 'hard'], v: { will: '~할 것이다', try: '노력하다', harder: '더 열심히', tomorrow: '내일' }, note: '미래의 다짐은 조동사 will + 동사원형으로 표현해요.' },
+          { en: 'I am determined to make a greater effort tomorrow.', d: ['determine', 'making', 'great'], v: { determined: '결심한', effort: '노력', greater: '더 큰' }, note: 'be determined to + 동사원형(~하기로 결심하다) 구문이에요.' },
+          { en: 'I resolve to strive even more diligently toward my goals tomorrow.', d: ['resolved', 'striving', 'diligent'], v: { resolve: '다짐하다', strive: '분투하다/애쓰다', diligently: '성실히', goals: '목표들' }, note: 'resolve to + 동사원형(~하기로 굳게 다짐하다)는 고등 수준 표현이에요.' },
+          ['내일', '열심', '노력'])
+      ];
+
+      /* ---------------- 3-Level Compositional Korean -> English Engine (250+ Concepts!) ---------------- */
+      const RULE_SUBJECTS = [
+        { k: ['우리는', '우리가', '우리 가족은', '저희는', '우리 반은'], elem: 'We', mid: 'We', high: 'We', ko: '우리는', d: 'They' },
+        { k: ['엄마는', '엄마가', '어머니는', '어머니께서'], elem: 'My mom', mid: 'My mom', high: 'My mother', ko: '엄마는', d: 'My dad' },
+        { k: ['아빠는', '아빠가', '아버지는', '아버지께서'], elem: 'My dad', mid: 'My dad', high: 'My father', ko: '아빠는', d: 'My mom' },
+        { k: ['부모님은', '부모님께서'], elem: 'My parents', mid: 'My parents', high: 'My parents', ko: '부모님은', d: 'My family' },
+        { k: ['할머니는', '할머니가', '할머니께서'], elem: 'My grandma', mid: 'My grandmother', high: 'My grandmother', ko: '할머니는', d: 'My grandpa' },
+        { k: ['할아버지는', '할아버지가', '할아버지께서'], elem: 'My grandpa', mid: 'My grandfather', high: 'My grandfather', ko: '할아버지는', d: 'My grandma' },
+        { k: ['선생님은', '선생님이', '선생님께서'], elem: 'My teacher', mid: 'My teacher', high: 'My instructor', ko: '선생님은', d: 'My friend' },
+        { k: ['친구는', '친구가', '친구들은', '친구들이'], elem: 'My friend', mid: 'My close friend', high: 'My companion', ko: '친구는', d: 'My friends' },
+        { k: ['동생은', '동생이'], elem: 'My little brother', mid: 'My younger sibling', high: 'My younger sibling', ko: '동생은', d: 'My sister' },
+        { k: ['형은', '형이', '오빠는', '오빠가'], elem: 'My brother', mid: 'My older brother', high: 'My elder brother', ko: '형/오빠는', d: 'My sister' },
+        { k: ['누나는', '누나가', '언니는', '언니가'], elem: 'My sister', mid: 'My older sister', high: 'My elder sister', ko: '누나/언니는', d: 'My brother' },
+        { k: ['강아지는', '강아지가'], elem: 'My puppy', mid: 'My energetic puppy', high: 'My adorable puppy', ko: '강아지는', d: 'My cat' },
+        { k: ['고양이는', '고양이가'], elem: 'My cat', mid: 'My cute cat', high: 'My gentle cat', ko: '고양이는', d: 'My puppy' },
+        { k: ['나는', '내가', '저는', '제가'], elem: 'I', mid: 'I', high: 'I', ko: '나는', d: 'We' }
+      ];
+
+      const RULE_WITH = [
+        { k: ['친구들과', '친구들이랑'], elem: 'with my friends', mid: 'with my close friends', high: 'alongside my companions', ko: '친구들과' },
+        { k: ['친구와', '친구랑'], elem: 'with my friend', mid: 'with my best friend', high: 'with my close companion', ko: '친구와' },
+        { k: ['가족과', '가족이랑', '가족들과'], elem: 'with my family', mid: 'with my whole family', high: 'with my entire family', ko: '가족과' },
+        { k: ['엄마와', '엄마랑', '어머니와'], elem: 'with my mom', mid: 'with my mom', high: 'with my mother', ko: '엄마와' },
+        { k: ['아빠와', '아빠랑', '아버지와'], elem: 'with my dad', mid: 'with my dad', high: 'with my father', ko: '아빠와' },
+        { k: ['부모님과', '부모님이랑'], elem: 'with my parents', mid: 'with my parents', high: 'accompanied by my parents', ko: '부모님과' },
+        { k: ['동생과', '동생이랑'], elem: 'with my little brother', mid: 'with my younger sibling', high: 'with my younger sibling', ko: '동생과' },
+        { k: ['형과', '형이랑', '오빠와', '오빠랑'], elem: 'with my brother', mid: 'with my older brother', high: 'with my elder brother', ko: '형/오빠와' },
+        { k: ['누나와', '누나랑', '언니와', '언니랑'], elem: 'with my sister', mid: 'with my older sister', high: 'with my elder sister', ko: '누나/언니와' },
+        { k: ['할머니와', '할머니랑'], elem: 'with my grandma', mid: 'with my grandmother', high: 'with my grandmother', ko: '할머니와' },
+        { k: ['강아지와', '강아지랑'], elem: 'with my puppy', mid: 'with my energetic puppy', high: 'accompanied by my puppy', ko: '강아지와' },
+        { k: ['고양이와', '고양이랑'], elem: 'with my cat', mid: 'with my cute cat', high: 'with my gentle cat', ko: '고양이와' },
+        { k: ['혼자', '혼자서'], elem: 'by myself', mid: 'on my own', high: 'independently on my own', ko: '혼자서' }
+      ];
+
+      /* 115+ Everyday Objects (kind: food|drink|sport|game|instrument|study|media|item|event|health|nature) */
+      const RULE_OBJECTS = [
+        // Foods
+        { k: ['떡볶이'], elem: 'tteokbokki', mid: 'spicy tteokbokki', high: 'flavorful spicy tteokbokki', kind: 'food', ko: '떡볶이' },
+        { k: ['삼겹살'], elem: 'pork belly', mid: 'grilled pork belly', high: 'sizzling grilled pork belly', kind: 'food', ko: '삼겹살' },
+        { k: ['돈까스', '돈가스'], elem: 'pork cutlet', mid: 'crispy pork cutlet', high: 'golden crispy pork cutlet', kind: 'food', ko: '돈까스' },
+        { k: ['스파게티', '파스타'], elem: 'spaghetti', mid: 'creamy pasta', high: 'rich artisanal pasta', kind: 'food', ko: '파스타' },
+        { k: ['햄버거', '버거'], elem: 'a hamburger', mid: 'a juicy burger', high: 'a savory gourmet burger', kind: 'food', ko: '햄버거' },
+        { k: ['아이스크림'], elem: 'ice cream', mid: 'creamy ice cream', high: 'refreshing velvety ice cream', kind: 'food', ko: '아이스크림' },
+        { k: ['피자'], elem: 'pizza', mid: 'freshly baked pizza', high: 'artisanal cheese pizza', kind: 'food', ko: '피자' },
+        { k: ['치킨', '닭고기'], elem: 'chicken', mid: 'crispy fried chicken', high: 'golden seasoned chicken', kind: 'food', ko: '치킨' },
+        { k: ['라면'], elem: 'ramen', mid: 'a warm bowl of ramen', high: 'a steaming bowl of savory ramen', kind: 'food', ko: '라면' },
+        { k: ['김밥'], elem: 'gimbap', mid: 'freshly rolled gimbap', high: 'nutritious homemade gimbap', kind: 'food', ko: '김밥' },
+        { k: ['떡국'], elem: 'rice cake soup', mid: 'warm rice cake soup', high: 'traditional Korean rice cake soup', kind: 'food', ko: '떡국' },
+        { k: ['김치찌개', '된장찌개', '찌개'], elem: 'Korean stew', mid: 'warm Korean stew', high: 'hearty traditional stew', kind: 'food', ko: '찌개' },
+        { k: ['불고기'], elem: 'bulgogi', mid: 'tender bulgogi', high: 'savory marinated bulgogi', kind: 'food', ko: '불고기' },
+        { k: ['초밥', '스시'], elem: 'sushi', mid: 'fresh sushi', high: 'delicate assorted sushi', kind: 'food', ko: '초밥' },
+        { k: ['국수', '우동', '짜장면', '짬뽕'], elem: 'noodles', mid: 'a warm bowl of noodles', high: 'a savory bowl of noodles', kind: 'food', ko: '국수/면' },
+        { k: ['카레'], elem: 'curry', mid: 'warm curry and rice', high: 'aromatic spiced curry', kind: 'food', ko: '카레' },
+        { k: ['케이크'], elem: 'cake', mid: 'sweet birthday cake', high: 'a slice of rich cake', kind: 'food', ko: '케이크' },
+        { k: ['쿠키'], elem: 'cookies', mid: 'chocolate chip cookies', high: 'fragrant homemade cookies', kind: 'food', ko: '쿠키' },
+        { k: ['초콜릿', '초코'], elem: 'chocolate', mid: 'sweet chocolate', high: 'rich dark chocolate', kind: 'food', ko: '초콜릿' },
+        { k: ['사탕', '젤리'], elem: 'candy', mid: 'sweet candy', high: 'assorted sweet treats', kind: 'food', ko: '사탕/젤리' },
+        { k: ['과자', '간식'], elem: 'snacks', mid: 'tasty snacks', high: 'light afternoon refreshments', kind: 'food', ko: '과자/간식' },
+        { k: ['빵', '샌드위치', '토스트'], elem: 'bread', mid: 'freshly baked bread', high: 'warm bakery bread', kind: 'food', ko: '빵' },
+        { k: ['딸기'], elem: 'strawberries', mid: 'sweet fresh strawberries', high: 'juicy ripe strawberries', kind: 'food', ko: '딸기' },
+        { k: ['사과'], elem: 'an apple', mid: 'a crisp red apple', high: 'a fresh organic apple', kind: 'food', ko: '사과' },
+        { k: ['바나나'], elem: 'a banana', mid: 'a sweet banana', high: 'a ripe nutritious banana', kind: 'food', ko: '바나나' },
+        { k: ['수박'], elem: 'watermelon', mid: 'cool sweet watermelon', high: 'refreshing juicy watermelon', kind: 'food', ko: '수박' },
+        { k: ['포도', '귤', '오렌지', '과일'], elem: 'fruit', mid: 'fresh sweet fruit', high: 'seasonal ripe fruit', kind: 'food', ko: '과일' },
+        { k: ['급식'], elem: 'school lunch', mid: 'a tasty school lunch', high: 'a nutritious cafeteria meal', kind: 'food', ko: '급식' },
+        { k: ['아침밥', '점심밥', '저녁밥', '밥', '음식'], elem: 'a meal', mid: 'a delicious meal', high: 'a hearty homemade meal', kind: 'food', ko: '밥/음식' },
+        // Drinks
+        { k: ['우유'], elem: 'milk', mid: 'a glass of fresh milk', high: 'a chilled glass of nutritious milk', kind: 'drink', ko: '우유' },
+        { k: ['주스', '쥬스'], elem: 'juice', mid: 'fresh orange juice', high: 'refreshing freshly squeezed juice', kind: 'drink', ko: '주스' },
+        { k: ['코코아', '차', '음료수', '콜라'], elem: 'a drink', mid: 'a refreshing drink', high: 'a soothing beverage', kind: 'drink', ko: '음료' },
+        { k: ['물'], elem: 'water', mid: 'plenty of fresh water', high: 'enough cold water', kind: 'drink', ko: '물' },
+        // Sports & Play
+        { k: ['축구'], elem: 'soccer', mid: 'a soccer match', high: 'an intense soccer match', kind: 'sport', ko: '축구' },
+        { k: ['농구'], elem: 'basketball', mid: 'a lively basketball game', high: 'a competitive basketball match', kind: 'sport', ko: '농구' },
+        { k: ['야구'], elem: 'baseball', mid: 'an exciting baseball game', high: 'a spirited baseball match', kind: 'sport', ko: '야구' },
+        { k: ['배드민턴'], elem: 'badminton', mid: 'a fun badminton match', high: 'an energetic badminton rally', kind: 'sport', ko: '배드민턴' },
+        { k: ['탁구'], elem: 'table tennis', mid: 'a fast table tennis match', high: 'a competitive table tennis rally', kind: 'sport', ko: '탁구' },
+        { k: ['테니스'], elem: 'tennis', mid: 'a tennis match', high: 'an energizing tennis match', kind: 'sport', ko: '테니스' },
+        { k: ['피구'], elem: 'dodgeball', mid: 'an exciting dodgeball game', high: 'a thrilling game of dodgeball', kind: 'sport', ko: '피구' },
+        { k: ['태권도'], elem: 'Taekwondo', mid: 'Taekwondo kicks', high: 'disciplined Taekwondo training', kind: 'sport', ko: '태권도' },
+        { k: ['수영'], elem: 'swimming', mid: 'swimming laps', high: 'vigorous swimming practice', kind: 'sport', ko: '수영' },
+        { k: ['줄넘기'], elem: 'jump rope', mid: 'jumping rope steadily', high: 'endurance jump rope training', kind: 'sport', ko: '줄넘기' },
+        { k: ['자전거'], elem: 'a bike', mid: 'my bicycle', high: 'my bicycle briskly', kind: 'ride', ko: '자전거' },
+        { k: ['킥보드', '인라인', '스케이트', '롤러스케이트'], elem: 'my scooter', mid: 'inline skates', high: 'roller skates smoothly', kind: 'ride', ko: '킥보드/스케이트' },
+        { k: ['롤러코스터', '놀이기구', '그네', '미끄럼틀'], elem: 'a fun ride', mid: 'a thrilling roller coaster', high: 'an exhilarating amusement ride', kind: 'ride', ko: '놀이기구/그네' },
+        { k: ['보드게임'], elem: 'a board game', mid: 'a fun board game', high: 'a strategic board game', kind: 'game', ko: '보드게임' },
+        { k: ['숨바꼭질', '술래잡기'], elem: 'hide and seek', mid: 'a fun game of hide and seek', high: 'a lively game of hide and seek', kind: 'game', ko: '숨바꼭질' },
+        { k: ['레고', '블록'], elem: 'Lego', mid: 'a creative Lego set', high: 'an intricate Lego model', kind: 'game', ko: '레고' },
+        { k: ['퍼즐'], elem: 'a puzzle', mid: 'a challenging puzzle', high: 'a complex jigsaw puzzle', kind: 'game', ko: '퍼즐' },
+        { k: ['로블록스', '마인크래프트', '컴퓨터 게임', '게임'], elem: 'a game', mid: 'a fun video game', high: 'an engaging strategic game', kind: 'game', ko: '게임' },
+        // Instruments
+        { k: ['피아노'], elem: 'the piano', mid: 'a new piece on the piano', high: 'a classical piece on the piano', kind: 'instrument', ko: '피아노' },
+        { k: ['바이올린'], elem: 'the violin', mid: 'a lovely melody on the violin', high: 'an expressive violin piece', kind: 'instrument', ko: '바이올린' },
+        { k: ['기타'], elem: 'the guitar', mid: 'a song on the guitar', high: 'an acoustic melody on the guitar', kind: 'instrument', ko: '기타' },
+        { k: ['리코더', '플루트', '드럼'], elem: 'an instrument', mid: 'a musical instrument', high: 'a melodic piece on my instrument', kind: 'instrument', ko: '악기' },
+        // Study & Hobbies
+        { k: ['영어'], elem: 'English', mid: 'English vocabulary', high: 'advanced English expressions', kind: 'study', ko: '영어' },
+        { k: ['수학'], elem: 'math', mid: 'challenging math problems', high: 'complex mathematical concepts', kind: 'study', ko: '수학' },
+        { k: ['과학', '실험'], elem: 'science', mid: 'a science experiment', high: 'a fascinating scientific concept', kind: 'study', ko: '과학' },
+        { k: ['국어', '사회', '역사', '한국사'], elem: 'history', mid: 'school subjects', high: 'academic subjects thoroughly', kind: 'study', ko: '공부 과목' },
+        { k: ['숙제'], elem: 'my homework', mid: 'all of my assignments', high: 'my academic assignments', kind: 'study', ko: '숙제' },
+        { k: ['시험'], elem: 'a test', mid: 'an important exam', high: 'a challenging examination', kind: 'study', ko: '시험' },
+        { k: ['발표'], elem: 'a presentation', mid: 'a class presentation', high: 'a confident oral presentation', kind: 'study', ko: '발표' },
+        { k: ['만화책'], elem: 'a comic book', mid: 'a funny comic book', high: 'an entertaining graphic novel', kind: 'media', ko: '만화책' },
+        { k: ['동화책', '소설', '책', '독서'], elem: 'a book', mid: 'an interesting novel', high: 'an engrossing book', kind: 'media', ko: '책' },
+        { k: ['유튜브', '영상', '동영상'], elem: 'a video', mid: 'an interesting video', high: 'an informative online video', kind: 'media', ko: '유튜브/영상' },
+        { k: ['영화', '애니메이션', '만화', '드라마'], elem: 'a movie', mid: 'an exciting film', high: 'a captivating film', kind: 'media', ko: '영화/영상' },
+        { k: ['그림', '미술'], elem: 'a picture', mid: 'a lovely drawing', high: 'an expressive artwork', kind: 'art', ko: '그림' },
+        { k: ['종이접기'], elem: 'origami', mid: 'paper crafts', high: 'intricate origami figures', kind: 'art', ko: '종이접기' },
+        { k: ['노래', '음악'], elem: 'a song', mid: 'my favorite song', high: 'a melodious piece of music', kind: 'art', ko: '노래/음악' },
+        { k: ['춤'], elem: 'a dance', mid: 'an energetic dance', high: 'a lively dance routine', kind: 'art', ko: '춤' },
+        { k: ['코딩'], elem: 'coding', mid: 'a simple coding project', high: 'a creative programming project', kind: 'study', ko: '코딩' },
+        { k: ['사진'], elem: 'pictures', mid: 'memorable photos', high: 'vivid photographs', kind: 'item', ko: '사진' },
+        { k: ['일기'], elem: 'my diary', mid: 'my English journal', high: 'a thoughtful journal entry', kind: 'item', ko: '일기' },
+        { k: ['편지', '카드'], elem: 'a letter', mid: 'a heartfelt letter', high: 'a sincere handwritten letter', kind: 'item', ko: '편지' },
+        // Daily items & events
+        { k: ['생일 선물', '선물'], elem: 'a gift', mid: 'a wonderful gift', high: 'a thoughtful present', kind: 'item', ko: '선물' },
+        { k: ['생일 파티', '생일', '파티'], elem: 'a birthday party', mid: 'a joyful birthday celebration', high: 'a memorable birthday gathering', kind: 'event', ko: '생일/파티' },
+        { k: ['용돈'], elem: 'pocket money', mid: 'my allowance', high: 'my weekly allowance', kind: 'item', ko: '용돈' },
+        { k: ['장난감', '인형'], elem: 'a toy', mid: 'a new toy', high: 'a charming new collectible', kind: 'item', ko: '장난감/인형' },
+        { k: ['옷', '신발', '운동화', '가방', '모자'], elem: 'new clothes', mid: 'stylish new shoes', high: 'a fashionable new item', kind: 'item', ko: '옷/신발/가방' },
+        { k: ['연필', '지우개', '공책', '필통'], elem: 'a pencil', mid: 'new stationery', high: 'useful school supplies', kind: 'item', ko: '학용품' },
+        { k: ['우산'], elem: 'an umbrella', mid: 'my umbrella', high: 'a sturdy umbrella', kind: 'item', ko: '우산' },
+        { k: ['양치', '이빨', '이를'], elem: 'my teeth', mid: 'my teeth carefully', high: 'my teeth thoroughly', kind: 'daily', ko: '양치' },
+        { k: ['샤워', '목욕'], elem: 'a warm shower', mid: 'a refreshing warm shower', high: 'a soothing warm shower', kind: 'daily', ko: '샤워' },
+        { k: ['청소', '정리', '설거지'], elem: 'my room', mid: 'my room neatly', high: 'my living space meticulously', kind: 'daily', ko: '청소/정리' },
+        { k: ['산책'], elem: 'a walk', mid: 'a pleasant walk', high: 'a leisurely stroll', kind: 'event', ko: '산책' },
+        { k: ['여행', '캠핑', '소풍', '체험학습'], elem: 'a fun trip', mid: 'an exciting outing', high: 'a rejuvenating excursion', kind: 'event', ko: '여행/소풍' },
+        { k: ['운동회', '학예회', '축제'], elem: 'the school festival', mid: 'the exciting school event', high: 'the vibrant annual festival', kind: 'event', ko: '운동회/축제' },
+        { k: ['감기'], elem: 'a cold', mid: 'a mild cold', high: 'a seasonal cold', kind: 'health', ko: '감기' },
+        { k: ['주사', '약'], elem: 'some medicine', mid: 'my prescribed medicine', high: 'medical treatment', kind: 'health', ko: '약/주사' },
+        { k: ['눈사람'], elem: 'a snowman', mid: 'a cute snowman', high: 'a charming winter snowman', kind: 'nature', ko: '눈사람' },
+        { k: ['모래성'], elem: 'a sandcastle', mid: 'a big sandcastle', high: 'an elaborate sandcastle', kind: 'nature', ko: '모래성' },
+        { k: ['꽃', '무지개', '별', '달'], elem: 'beautiful stars', mid: 'a lovely sight in nature', high: 'breathtaking natural scenery', kind: 'nature', ko: '자연/별/꽃' },
+        { k: ['꿈'], elem: 'a sweet dream', mid: 'a vivid dream', high: 'a remarkably vivid dream', kind: 'event', ko: '꿈' }
+      ];
+
+      /* 40+ Verbs (3 levels) */
+      const RULE_VERBS = [
+        { k: ['먹었', '먹고', '먹어'], elem: 'ate', mid: 'enjoyed', high: 'savored', d: 'eat', ko: '먹었다' },
+        { k: ['마셨', '마시'], elem: 'drank', mid: 'had', high: 'consumed', d: 'drink', ko: '마셨다' },
+        { k: ['다녀왔', '갔', '가서', '갔다'], elem: 'went to', mid: 'visited', high: 'headed to', d: 'go', ko: '갔다', isGo: true },
+        { k: ['읽었', '읽고'], elem: 'read', mid: 'spent time reading', high: 'immersed myself in', d: 'reading', ko: '읽었다' },
+        { k: ['봤', '보았', '시청'], elem: 'watched', mid: 'enjoyed watching', high: 'observed', d: 'watch', ko: '보았다' },
+        { k: ['그렸', '그리고'], elem: 'drew', mid: 'sketched', high: 'illustrated', d: 'draw', ko: '그렸다' },
+        { k: ['만들었', '만들고', '지었'], elem: 'made', mid: 'created', high: 'crafted', d: 'make', ko: '만들었다' },
+        { k: ['구웠', '요리'], elem: 'baked', mid: 'prepared', high: 'cooked', d: 'bake', ko: '요리했다' },
+        { k: ['샀', '구입', '쇼핑'], elem: 'bought', mid: 'picked up', high: 'purchased', d: 'buy', ko: '샀다' },
+        { k: ['받았', '받고'], elem: 'got', mid: 'received', high: 'was given', d: 'get', ko: '받았다' },
+        { k: ['주었', '줬', '선물했'], elem: 'gave', mid: 'offered', high: 'presented', d: 'give', ko: '주었다' },
+        { k: ['배웠', '배우'], elem: 'learned', mid: 'practiced', high: 'acquired', d: 'learn', ko: '배웠다' },
+        { k: ['연습'], elem: 'practiced', mid: 'trained hard on', high: 'refined', d: 'practice', ko: '연습했다' },
+        { k: ['공부'], elem: 'studied', mid: 'focused on studying', high: 'dedicated effort to', d: 'study', ko: '공부했다' },
+        { k: ['탔', '타고'], elem: 'rode', mid: 'enjoyed riding', high: 'rode smoothly on', d: 'ride', ko: '탔다' },
+        { k: ['쳤', '치고'], elem: 'played', mid: 'enjoyed playing', high: 'performed', d: 'play', ko: '쳤다' },
+        { k: ['불렀', '부르'], elem: 'sang', mid: 'performed', high: 'sang passionately', d: 'sing', ko: '불렀다' },
+        { k: ['췄', '추었'], elem: 'danced', mid: 'performed', high: 'danced energetically to', d: 'dance', ko: '췄다' },
+        { k: ['찍었', '찍고'], elem: 'took', mid: 'captured', high: 'photographed', d: 'take', ko: '찍었다' },
+        { k: ['썼', '적었'], elem: 'wrote', mid: 'recorded', high: 'composed', d: 'write', ko: '썼다' },
+        { k: ['도왔', '도와'], elem: 'helped', mid: 'gladly assisted', high: 'willingly supported', d: 'help', ko: '도왔다' },
+        { k: ['청소', '정리', '치웠'], elem: 'cleaned', mid: 'tidied up', high: 'organized', d: 'clean', ko: '정리했다' },
+        { k: ['닦았', '닦고'], elem: 'brushed', mid: 'carefully brushed', high: 'thoroughly brushed', d: 'brush', ko: '닦았다' },
+        { k: ['빌렸', '빌려'], elem: 'borrowed', mid: 'checked out', high: 'borrowed', d: 'borrow', ko: '빌렸다' },
+        { k: ['찾았', '발견'], elem: 'found', mid: 'discovered', high: 'located', d: 'find', ko: '찾았다' },
+        { k: ['잃어버렸', '분실'], elem: 'lost', mid: 'misplaced', high: 'accidentally lost', d: 'lose', ko: '잃어버렸다' },
+        { k: ['이겼', '우승'], elem: 'won', mid: 'achieved victory in', high: 'triumphed in', d: 'win', ko: '이겼다' },
+        { k: ['졌', '패했'], elem: 'lost', mid: 'was defeated in', high: 'suffered a setback in', d: 'lose', ko: '졌다' },
+        { k: ['걸렸', '걸려'], elem: 'caught', mid: 'came down with', high: 'contracted', d: 'catch', ko: '걸렸다' },
+        { k: ['만났', '만나'], elem: 'met', mid: 'caught up with', high: 'encountered', d: 'meet', ko: '만났다' },
+        { k: ['이야기', '얘기', '대화', '말했'], elem: 'talked happily', mid: 'chatted warmly', high: 'had a meaningful conversation', d: 'talk', ko: '이야기했다', intransitive: true },
+        { k: ['싸웠', '다투'], elem: 'argued', mid: 'had a disagreement', high: 'had a brief conflict', d: 'argue', ko: '다투었다', intransitive: true },
+        { k: ['사과'], elem: 'said sorry', mid: 'apologized sincerely', high: 'offered a sincere apology', d: 'apologize', ko: '사과했다', intransitive: true },
+        { k: ['웃었', '웃고'], elem: 'laughed a lot', mid: 'laughed cheerfully', high: 'burst into joyful laughter', d: 'laugh', ko: '웃었다', intransitive: true },
+        { k: ['울었', '울고'], elem: 'cried', mid: 'shed tears', high: 'wept quietly', d: 'cry', ko: '울었다', intransitive: true },
+        { k: ['뛰었', '달렸'], elem: 'ran fast', mid: 'sprinted energetically', high: 'dashed vigorously', d: 'run', ko: '뛰었다', intransitive: true },
+        { k: ['걸었', '걷고'], elem: 'walked', mid: 'strolled pleasantly', high: 'wandered leisurely', d: 'walk', ko: '걸었다', intransitive: true },
+        { k: ['잤', '잠을', '잠들'], elem: 'slept well', mid: 'got plenty of rest', high: 'rested deeply', d: 'sleep', ko: '잤다', intransitive: true },
+        { k: ['일어났', '기상'], elem: 'woke up early', mid: 'got up refreshed', high: 'awakened early', d: 'wake', ko: '일어났다', intransitive: true },
+        { k: ['놀았', '놀고'], elem: 'played happily', mid: 'had a wonderful time playing', high: 'spent quality time socializing', d: 'play', ko: '놀았다', intransitive: true },
+        { k: ['쉬었', '휴식'], elem: 'took a rest', mid: 'relaxed comfortably', high: 'recharged my energy', d: 'rest', ko: '쉬었다', intransitive: true }
+      ];
+
+      /* 30+ Places (matches both ~에서 and ~에) */
+      const RULE_PLACES = [
+        { k: ['영어 학원'], at: ['at English academy', 'at my English academy', 'at the language institute'], to: ['English academy', 'my English academy', 'the language institute'], ko: '영어 학원' },
+        { k: ['수학 학원'], at: ['at math academy', 'at my math academy', 'at the math institute'], to: ['math academy', 'my math academy', 'the math institute'], ko: '수학 학원' },
+        { k: ['미술 학원'], at: ['at art academy', 'at my art studio', 'at the fine arts studio'], to: ['art academy', 'my art studio', 'the fine arts studio'], ko: '미술 학원' },
+        { k: ['피아노 학원'], at: ['at piano academy', 'at my music academy', 'at the music conservatory'], to: ['piano academy', 'my music academy', 'the music conservatory'], ko: '피아노 학원' },
+        { k: ['태권도 학원', '태권도장'], at: ['at Taekwondo gym', 'at the Taekwondo studio', 'at the martial arts academy'], to: ['Taekwondo gym', 'the Taekwondo studio', 'the martial arts academy'], ko: '태권도 학원' },
+        { k: ['학원'], at: ['at the academy', 'at my after-school academy', 'at the private institute'], to: ['the academy', 'my after-school academy', 'the private institute'], ko: '학원' },
+        { k: ['할머니 댁', '할머니 집'], at: ['at my grandma\'s house', 'at my grandmother\'s home', 'at my grandparents\' residence'], to: ['my grandma\'s house', 'my grandmother\'s home', 'my grandparents\' residence'], ko: '할머니 댁' },
+        { k: ['친구 집'], at: ['at my friend\'s house', 'at my close friend\'s home', 'at my companion\'s residence'], to: ['my friend\'s house', 'my close friend\'s home', 'my companion\'s residence'], ko: '친구 집' },
+        { k: ['놀이공원', '에버랜드', '롯데월드'], at: ['at the amusement park', 'at the lively theme park', 'at the bustling amusement park'], to: ['the amusement park', 'the lively theme park', 'the bustling amusement park'], ko: '놀이공원' },
+        { k: ['영화관', '극장'], at: ['at the theater', 'at the cinema', 'at the local multiplex'], to: ['the theater', 'the cinema', 'the local multiplex'], ko: '영화관' },
+        { k: ['도서관'], at: ['at the library', 'at the quiet library', 'in the tranquil public library'], to: ['the library', 'the quiet library', 'the tranquil public library'], ko: '도서관' },
+        { k: ['박물관'], at: ['at the museum', 'at the history museum', 'at the national museum'], to: ['the museum', 'the history museum', 'the national museum'], ko: '박물관' },
+        { k: ['미술관', '전시회'], at: ['at the art gallery', 'at the modern art museum', 'at the art exhibition'], to: ['the art gallery', 'the modern art museum', 'the art exhibition'], ko: '미술관' },
+        { k: ['동물원'], at: ['at the zoo', 'at the wildlife zoo', 'at the zoological park'], to: ['the zoo', 'the wildlife zoo', 'the zoological park'], ko: '동물원' },
+        { k: ['수영장'], at: ['at the pool', 'at the local swimming pool', 'at the aquatic center'], to: ['the pool', 'the local swimming pool', 'the aquatic center'], ko: '수영장' },
+        { k: ['운동장'], at: ['on the playground', 'across the schoolyard', 'on the expansive athletic field'], to: ['the playground', 'the schoolyard', 'the athletic field'], ko: '운동장' },
+        { k: ['놀이터'], at: ['at the playground', 'at the neighborhood playground', 'at the local playground'], to: ['the playground', 'the neighborhood playground', 'the local playground'], ko: '놀이터' },
+        { k: ['교실'], at: ['in the classroom', 'in our classroom', 'inside the classroom'], to: ['the classroom', 'our classroom', 'the classroom'], ko: '교실' },
+        { k: ['학교'], at: ['at school', 'at school', 'on the school campus'], to: ['school', 'school', 'the school campus'], ko: '학교' },
+        { k: ['치과'], at: ['at the dentist', 'at the dental clinic', 'at the dental clinic'], to: ['the dentist', 'the dental clinic', 'the dental clinic'], ko: '치과' },
+        { k: ['병원', '소아과'], at: ['at the hospital', 'at the medical clinic', 'at the hospital'], to: ['the hospital', 'the medical clinic', 'the hospital'], ko: '병원' },
+        { k: ['서점'], at: ['at the bookstore', 'at the neighborhood bookstore', 'at an independent bookstore'], to: ['the bookstore', 'the neighborhood bookstore', 'an independent bookstore'], ko: '서점' },
+        { k: ['식당', '레스토랑'], at: ['at a restaurant', 'at a cozy restaurant', 'at a renowned restaurant'], to: ['a restaurant', 'a cozy restaurant', 'a renowned restaurant'], ko: '식당' },
+        { k: ['카페'], at: ['at a cafe', 'at a cozy cafe', 'at a charming cafe'], to: ['a cafe', 'a cozy cafe', 'a charming cafe'], ko: '카페' },
+        { k: ['백화점', '쇼핑몰'], at: ['at the mall', 'at the department store', 'at the shopping complex'], to: ['the mall', 'the department store', 'the shopping complex'], ko: '백화점/쇼핑몰' },
+        { k: ['마트', '슈퍼', '편의점', '시장'], at: ['at the market', 'at the grocery store', 'at the local market'], to: ['the market', 'the grocery store', 'the local market'], ko: '마트/시장' },
+        { k: ['공원'], at: ['at the park', 'at the neighborhood park', 'at the scenic local park'], to: ['the park', 'the neighborhood park', 'the scenic local park'], ko: '공원' },
+        { k: ['바다', '해변', '해수욕장'], at: ['at the beach', 'along the sunny beach', 'along the picturesque coastline'], to: ['the beach', 'the sunny beach', 'the picturesque coastline'], ko: '바다' },
+        { k: ['캠핑장'], at: ['at the campsite', 'at the forest campsite', 'at the scenic campground'], to: ['the campsite', 'the forest campsite', 'the scenic campground'], ko: '캠핑장' },
+        { k: ['산에', '산에서', '등산'], at: ['on the mountain', 'along the mountain trail', 'on the scenic mountain'], to: ['the mountain', 'the mountain trail', 'the scenic mountain'], ko: '산' },
+        { k: ['방에서', '내 방'], at: ['in my room', 'in my cozy room', 'inside my bedroom'], to: ['my room', 'my cozy room', 'my bedroom'], ko: '방' },
+        { k: ['집에서', '집에'], at: ['at home', 'at home', 'in the comfort of home'], to: ['home', 'home', 'home'], ko: '집' }
+      ];
+
+      const RULE_TIMES = [
+        { k: ['어제'], elem: 'yesterday', mid: 'yesterday', high: 'yesterday', ko: '어제' },
+        { k: ['오늘 밤', '오늘밤'], elem: 'tonight', mid: 'this evening', high: 'later this evening', ko: '오늘 밤' },
+        { k: ['방과 후', '방과후'], elem: 'after school', mid: 'right after school', high: 'immediately after dismissal', ko: '방과 후' },
+        { k: ['쉬는 시간'], elem: 'during break', mid: 'during the school break', high: 'between classes', ko: '쉬는 시간' },
+        { k: ['아침에', '아침'], elem: 'in the morning', mid: 'early in the morning', high: 'during the crisp morning hours', ko: '아침에' },
+        { k: ['점심에', '점심'], elem: 'at lunch', mid: 'during lunchtime', high: 'over the midday break', ko: '점심에' },
+        { k: ['오후에', '오후'], elem: 'in the afternoon', mid: 'during the afternoon', high: 'throughout the afternoon', ko: '오후에' },
+        { k: ['저녁에', '저녁'], elem: 'in the evening', mid: 'in the evening', high: 'during the evening', ko: '저녁에' },
+        { k: ['밤에'], elem: 'at night', mid: 'late at night', high: 'late into the evening', ko: '밤에' },
+        { k: ['주말에', '주말'], elem: 'on the weekend', mid: 'over the weekend', high: 'throughout the weekend', ko: '주말에' },
+        { k: ['토요일'], elem: 'on Saturday', mid: 'on Saturday', high: 'this past Saturday', ko: '토요일에' },
+        { k: ['일요일'], elem: 'on Sunday', mid: 'on Sunday', high: 'this past Sunday', ko: '일요일에' },
+        { k: ['방학'], elem: 'during vacation', mid: 'during the school break', high: 'over the seasonal recess', ko: '방학에' },
+        { k: ['오늘'], elem: 'today', mid: 'today', high: 'today', ko: '오늘' }
+      ];
+
+      const RULE_CAUSES = [
+        { k: ['비가 와서', '비가와서'], elem: 'because it rained', mid: 'because it was raining outside', high: 'due to the heavy rainfall', ko: '비가 와서' },
+        { k: ['눈이 와서', '눈이와서'], elem: 'because it snowed', mid: 'because snow fell softly', high: 'amid the gentle snowfall', ko: '눈이 와서' },
+        { k: ['날씨가 좋아서', '날씨가 맑아서'], elem: 'because the weather was nice', mid: 'since the weather was clear', high: 'thanks to the radiant weather', ko: '날씨가 좋아서' },
+        { k: ['추워서'], elem: 'because it was cold', mid: 'because the air was chilly', high: 'due to the brisk cold weather', ko: '추워서' },
+        { k: ['더워서'], elem: 'because it was hot', mid: 'because the weather was sweltering', high: 'amid the scorching heat', ko: '더워서' },
+        { k: ['감기에 걸려서', '아파서'], elem: 'because I had a cold', mid: 'because I caught a cold', high: 'since I came down with a cold', ko: '감기에 걸려서' }
+      ];
+
+      const RULE_FEELINGS = [
+        { k: ['행복', '기뻤', '기뻐', '기분이 좋'], elem: 'and felt happy', mid: 'and felt truly joyful', high: 'and experienced genuine fulfillment', ko: '행복했다' },
+        { k: ['재미', '신났', '즐거', '재밌'], elem: 'and it was fun', mid: 'and had a wonderful time', high: 'and found it extraordinarily rewarding', ko: '재미있었다' },
+        { k: ['뿌듯', '자랑'], elem: 'and felt proud', mid: 'and felt deeply proud', high: 'and felt a deep sense of accomplishment', ko: '뿌듯했다' },
+        { k: ['감사', '고마'], elem: 'and felt thankful', mid: 'and felt truly grateful', high: 'and felt profound gratitude', ko: '감사했다' },
+        { k: ['맛있'], elem: 'and it was yummy', mid: 'and it was truly delicious', high: 'and found it remarkably appetizing', ko: '맛있었다' },
+        { k: ['멋졌', '최고', '좋았'], elem: 'and it was great', mid: 'and felt really satisfied', high: 'and felt thoroughly refreshed', ko: '좋았다' },
+        { k: ['피곤', '졸렸', '지쳤'], elem: 'and felt tired', mid: 'and felt somewhat exhausted', high: 'and felt mildly fatigued', ko: '피곤했다' },
+        { k: ['힘들었', '어려웠'], elem: 'and it was hard', mid: 'and it was quite challenging', high: 'and found it rather demanding', ko: '힘들었다' },
+        { k: ['슬펐', '속상', '우울'], elem: 'and felt sad', mid: 'and felt a bit upset', high: 'and felt deeply disheartened', ko: '슬펐다' },
+        { k: ['화났', '짜증'], elem: 'and felt angry', mid: 'and felt frustrated', high: 'and felt noticeably irritated', ko: '화났다' },
+        { k: ['무서웠', '떨렸', '긴장'], elem: 'and felt nervous', mid: 'and felt a little anxious', high: 'and felt slightly apprehensive', ko: '긴장되었다' },
+        { k: ['깜짝', '놀랐', '신기'], elem: 'and was surprised', mid: 'and was truly amazed', high: 'and was genuinely astonished', ko: '놀랐다' },
+        { k: ['심심', '지루'], elem: 'and felt bored', mid: 'and felt a little bored', high: 'and felt somewhat restless', ko: '심심했다' },
+        { k: ['아쉬웠'], elem: 'and felt sorry', mid: 'and felt a bit disappointed', high: 'and felt a tinge of regret', ko: '아쉬웠다' },
+        { k: ['설렜', '기대'], elem: 'and felt excited', mid: 'and felt eagerly excited', high: 'and felt filled with anticipation', ko: '설렜다' }
+      ];
+
+      function normalizeKo(str) {
+        return String(str || '').replace(/[.!?~,;:"'()]/g, '').replace(/\s+/g, ' ').trim();
+      }
+      function bigrams(str) {
+        const s = str.replace(/\s+/g, ''); const out = [];
+        for (let i = 0; i < s.length - 1; i++) out.push(s.slice(i, i + 2));
+        return out;
+      }
+      function scoreSentenceMatch(query, item) {
+        const q = normalizeKo(query), t = normalizeKo(item.ko);
+        if (!q) return 0;
+        if (q === t) return 100;
+        if (t.includes(q) && q.length >= 2) return 75 + (q.length / t.length) * 15;
+        if (q.includes(t) && t.length >= 2) return 72;
+        let kwHits = 0;
+        for (let i = 0; i < item.keywords.length; i++) if (q.includes(item.keywords[i])) kwHits++;
+        const qBg = bigrams(q), tBg = bigrams(t);
+        let bgHits = 0;
+        for (let i = 0; i < qBg.length; i++) if (tBg.indexOf(qBg[i]) !== -1) bgHits++;
+        const bgScore = qBg.length ? (bgHits / Math.max(qBg.length, tBg.length)) * 55 : 0;
+        return kwHits * 16 + bgScore;
+      }
+      function findFirstRule(query, list) {
+        for (let i = 0; i < list.length; i++) {
+          for (let j = 0; j < list[i].k.length; j++) if (query.includes(list[i].k[j])) return list[i];
+        }
+        return null;
+      }
+
+      function inferDefaultVerb(obj, lv) {
+        if (!obj) return { elem: 'had a good time', mid: 'spent a memorable time', high: 'experienced a meaningful day', d: 'have', noObj: true }[lv];
+        const map = {
+          food:       { elem: 'ate', mid: 'enjoyed', high: 'savored' },
+          drink:      { elem: 'drank', mid: 'had', high: 'consumed' },
+          sport:      { elem: 'played', mid: 'enjoyed', high: 'competed enthusiastically in' },
+          game:       { elem: 'played', mid: 'enjoyed playing', high: 'engaged in' },
+          ride:       { elem: 'rode', mid: 'enjoyed riding', high: 'rode smoothly on' },
+          instrument: { elem: 'played', mid: 'practiced', high: 'performed' },
+          study:      { elem: 'studied', mid: 'focused on', high: 'dedicated sincere effort to' },
+          media:      { elem: 'enjoyed', mid: 'spent time enjoying', high: 'was captivated by' },
+          art:        { elem: 'made', mid: 'created', high: 'expressed myself through' },
+          daily:      { elem: 'did', mid: 'finished', high: 'completed' },
+          health:     { elem: 'had', mid: 'dealt with', high: 'experienced' },
+          event:      { elem: 'enjoyed', mid: 'participated in', high: 'took part in' },
+          nature:     { elem: 'saw', mid: 'admired', high: 'witnessed' },
+          item:       { elem: 'got', mid: 'prepared', high: 'acquired' }
+        };
+        return (map[obj.kind] || { elem: 'had', mid: 'enjoyed', high: 'experienced' })[lv];
+      }
+
+      function buildCustomSentence3Levels(query) {
+        const q = normalizeKo(query);
+        if (!q || q.length < 2) return null;
+
+        const subj = findFirstRule(q, RULE_SUBJECTS) || { elem: 'I', mid: 'I', high: 'I', ko: '나는', d: 'We' };
+        const comp = findFirstRule(q, RULE_WITH);
+        const obj = findFirstRule(q, RULE_OBJECTS);
+        const verb = findFirstRule(q, RULE_VERBS);
+        const place = findFirstRule(q, RULE_PLACES);
+        const time = findFirstRule(q, RULE_TIMES);
+        const cause = findFirstRule(q, RULE_CAUSES);
+        const feel = findFirstRule(q, RULE_FEELINGS);
+        const effObj = (cause && obj && obj.kind === 'health') ? null : obj;
+        const isNeg = /(안\s|못\s|지 않았|않았|못했)/.test(q);
+        const isFuture = /(할 것이다|할 거야|할거야|내일은|가고 싶다|먹고 싶다)/.test(q);
+
+        // Almost ANY Korean diary sentence with at least 1 cue (or even general diary text) succeeds!
+        const lvIdx = { elem: 0, mid: 1, high: 2 };
+
+        function makeForLevel(lv) {
+          const parts = [subj[lv]];
+          const vocab = {};
+          vocab[subj[lv].split(' ')[0]] = subj.ko;
+          let distractorVerb = (verb && verb.d) ? verb.d : 'have';
+
+          // 1) Pure feeling sentence (no object, no verb, no place)
+          if (!effObj && !verb && !place && feel) {
+            const fCore = feel[lv].replace(/^and\s+/, '');
+            if (fCore.startsWith('it was ')) {
+              parts[0] = 'Today';
+              parts.push(fCore.replace(/^it /, ''));
+            } else {
+              parts.push(fCore);
+            }
+          } else if (verb && verb.isGo && place && !effObj) {
+            // "병원에 갔다", "할머니 댁에 다녀왔다"
+            parts.push(verb[lv]);
+            parts.push(place.to[lvIdx[lv]]);
+            vocab[verb[lv].split(' ')[0]] = verb.ko;
+            const pw = place.to[lvIdx[lv]].split(' ');
+            vocab[pw[pw.length - 1]] = place.ko;
+          } else if (verb && verb.intransitive && !effObj) {
+            parts.push(verb[lv]);
+            vocab[verb[lv].split(' ')[0]] = verb.ko;
+          } else if (effObj) {
+            let vPhrase = verb ? verb[lv] : inferDefaultVerb(effObj, lv);
+            if (isNeg && lv === 'elem') vPhrase = "didn't " + (verb && verb.d ? verb.d : 'do');
+            if (verb && verb.isGo) {
+              vPhrase = lv === 'elem' ? 'went on' : lv === 'mid' ? 'enjoyed' : 'embarked on';
+            }
+            parts.push(vPhrase);
+            parts.push(effObj[lv]);
+            vocab[vPhrase.split(' ')[0]] = verb ? verb.ko : '했다';
+            const ow = effObj[lv].split(' ');
+            vocab[ow[ow.length - 1]] = effObj.ko;
+          } else if (place) {
+            const goV = lv === 'elem' ? 'went to' : lv === 'mid' ? 'visited' : 'headed to';
+            parts.push(goV);
+            parts.push(place.to[lvIdx[lv]]);
+            vocab[goV.split(' ')[0]] = '갔다';
+            const pw = place.to[lvIdx[lv]].split(' ');
+            vocab[pw[pw.length - 1]] = place.ko;
+            distractorVerb = 'go';
+          } else if (verb) {
+            parts.push(verb[lv]);
+            vocab[verb[lv].split(' ')[0]] = verb.ko;
+          } else {
+            parts.push(lv === 'elem' ? 'had a special day' : lv === 'mid' ? 'had a memorable experience' : 'experienced a meaningful moment');
+          }
+
+          // 2) Companion (with my friend / family)
+          if (comp) {
+            parts.push(comp[lv]);
+            const cw = comp[lv].split(' ');
+            vocab[cw[cw.length - 1]] = comp.ko;
+          }
+
+          // 3) Place (if not already used as destination of go/visit)
+          const usedAsDest = (place && ((verb && verb.isGo && !effObj) || (!effObj && !verb)));
+          if (place && !usedAsDest) {
+            parts.push(place.at[lvIdx[lv]]);
+            const pw = place.at[lvIdx[lv]].split(' ');
+            vocab[pw[pw.length - 1]] = place.ko;
+          }
+
+          // 4) Time
+          if (time) {
+            parts.push(time[lv]);
+            const tw = time[lv].split(' ');
+            vocab[tw[tw.length - 1]] = time.ko;
+          } else if (isFuture) {
+            parts.push('tomorrow');
+            vocab.tomorrow = '내일';
+          }
+
+          // 5) Cause clause
+          if (cause) {
+            parts.push(cause[lv]);
+            vocab[cause[lv].split(' ')[0]] = cause.ko;
+          }
+
+          // 6) Feeling clause (if not already main predicate)
+          if (feel && (effObj || verb || place)) {
+            parts.push(feel[lv]);
+            const fw = feel[lv].split(' ');
+            vocab[fw[fw.length - 1]] = feel.ko;
+          }
+
+          const en = parts.join(' ').replace(/\s+/g, ' ').trim() + '.';
+          const d = [distractorVerb, subj.d || 'We', (time && time.elem === 'yesterday') ? 'today.' : 'yesterday.'];
+          const note = lv === 'elem'
+            ? '초등 단계: 주어 + 과거 동사 + (함께한 사람) + 장소 + 시간 순서로 자연스럽게 조립해요.'
+            : lv === 'mid'
+              ? '중등 단계: 구체적인 형용사·부사와 교과서 핵심 동사·전치사구로 문장을 풍부하게 확장했어요.'
+              : '고등 단계: 격식 있는 고급 동사와 수식어·연어 표현을 결합해 세련된 영어 일기 문장으로 완성했어요.';
+          return { en, words: en.split(' '), distractors: d, vocab, note };
+        }
+
+        return {
+          id: 'custom_' + Date.now(),
+          category: 'custom',
+          ko: query.trim().endsWith('.') ? query.trim() : query.trim() + '.',
+          keywords: [],
+          isCustom: true,
+          levels: {
+            elem: makeForLevel('elem'),
+            mid: makeForLevel('mid'),
+            high: makeForLevel('high')
+          }
+        };
+      }
+
+      /* ---------------- Universal Live Translation + 3-Level Lexical Upgrader ---------------- */
+      const TRANSLATE_CACHE = {};
+
+      const MID_UPGRADES = [
+        [/\bso cute\b/gi, 'truly adorable', 'adorable', '사랑스러운'],
+        [/\bvery cute\b/gi, 'truly adorable', 'adorable', '사랑스러운'],
+        [/\bcute\b/gi, 'adorable', 'adorable', '사랑스러운'],
+        [/\bvery happy\b/gi, 'truly joyful', 'joyful', '기쁜'],
+        [/\bhappy\b/gi, 'joyful', 'joyful', '기쁜'],
+        [/\bvery good\b/gi, 'truly wonderful', 'wonderful', '훌륭한'],
+        [/\bgood\b/gi, 'wonderful', 'wonderful', '멋진/훌륭한'],
+        [/\bvery fun\b/gi, 'truly exciting', 'exciting', '신나는'],
+        [/\bfun\b/gi, 'exciting', 'exciting', '흥미진진한'],
+        [/\bvery tired\b/gi, 'completely exhausted', 'exhausted', '지친'],
+        [/\btired\b/gi, 'exhausted', 'exhausted', '지친'],
+        [/\bvery delicious\b/gi, 'especially tasty', 'tasty', '맛있는'],
+        [/\bdelicious\b/gi, 'tasty', 'tasty', '맛있는'],
+        [/\bvery big\b/gi, 'quite large', 'large', '커다란'],
+        [/\bbig\b/gi, 'large', 'large', '큰'],
+        [/\bvery sad\b/gi, 'deeply upset', 'upset', '속상한'],
+        [/\bsad\b/gi, 'upset', 'upset', '속상한'],
+        [/\bangry\b/gi, 'frustrated', 'frustrated', '좌절한/화난'],
+        [/\bhard\b/gi, 'challenging', 'challenging', '도전적인/어려운'],
+        [/\bdifficult\b/gi, 'challenging', 'challenging', '어려운'],
+        [/\binteresting\b/gi, 'engaging', 'engaging', '흥미로운'],
+        [/\bpretty\b/gi, 'lovely', 'lovely', '사랑스러운'],
+        [/\bbeautiful\b/gi, 'gorgeous', 'gorgeous', '매우 아름다운'],
+        [/\bvery\b/gi, 'truly', 'truly', '진심으로'],
+        [/\bate\b/gi, 'enjoyed', 'enjoyed', '즐겨 먹었다'],
+        [/\bwent to\b/gi, 'visited', 'visited', '방문했다'],
+        [/\bsaw\b/gi, 'spotted', 'spotted', '발견했다'],
+        [/\bbought\b/gi, 'picked up', 'picked', '구입했다'],
+        [/\bhelped\b/gi, 'assisted', 'assisted', '도왔다'],
+        [/\bmade\b/gi, 'created', 'created', '만들었다'],
+        [/\bgave\b/gi, 'offered', 'offered', '건네주었다'],
+        [/\bgot\b/gi, 'received', 'received', '받았다'],
+        [/\bwalked\b/gi, 'strolled', 'strolled', '거닐었다'],
+        [/\bran\b/gi, 'sprinted', 'sprinted', '전력 질주했다'],
+        [/\bwatched\b/gi, 'enjoyed watching', 'watching', '감상했다'],
+        [/\bfriend\b/gi, 'close friend', 'close', '친한 친구'],
+        [/\bfriends\b/gi, 'close friends', 'close', '친한 친구들'],
+        [/\bcold\b/gi, 'chilly', 'chilly', '쌀쌀한'],
+        [/\bhot\b/gi, 'warm and sunny', 'warm', '따뜻한/더운'],
+        [/\bclean\b/gi, 'neat and tidy', 'tidy', '깔끔한']
+      ];
+
+      const HIGH_UPGRADES = [
+        [/\bso cute\b/gi, 'remarkably charming', 'charming', '매력적인/귀여운'],
+        [/\bvery cute\b/gi, 'remarkably charming', 'charming', '매력적인'],
+        [/\bcute\b/gi, 'charming', 'charming', '매력적인'],
+        [/\bvery happy\b/gi, 'overwhelmingly delighted', 'delighted', '매우 기쁜'],
+        [/\bhappy\b/gi, 'delighted', 'delighted', '기쁜'],
+        [/\bvery good\b/gi, 'truly extraordinary', 'extraordinary', '비범한/훌륭한'],
+        [/\bgood\b/gi, 'remarkable', 'remarkable', '놀라운/훌륭한'],
+        [/\bfun\b/gi, 'extraordinarily rewarding', 'rewarding', '보람찬'],
+        [/\btired\b/gi, 'mildly fatigued', 'fatigued', '피로한'],
+        [/\bdelicious\b/gi, 'remarkably appetizing', 'appetizing', '입맛을 돋우는'],
+        [/\bbig\b/gi, 'enormous', 'enormous', '거대한'],
+        [/\bsad\b/gi, 'deeply disheartened', 'disheartened', '낙담한'],
+        [/\bangry\b/gi, 'noticeably irritated', 'irritated', '짜증난'],
+        [/\bhard\b/gi, 'demanding', 'demanding', '힘든/까다로운'],
+        [/\bdifficult\b/gi, 'demanding', 'demanding', '까다로운'],
+        [/\binteresting\b/gi, 'fascinating', 'fascinating', '매혹적인'],
+        [/\bbeautiful\b/gi, 'breathtaking', 'breathtaking', '숨 막히게 아름다운'],
+        [/\bpretty\b/gi, 'exquisite', 'exquisite', '우아한/예쁜'],
+        [/\bimportant\b/gi, 'essential', 'essential', '필수적인'],
+        [/\bsurprised\b/gi, 'genuinely astonished', 'astonished', '깜짝 놀란'],
+        [/\bvery\b/gi, 'remarkably', 'remarkably', '눈에 띄게'],
+        [/\bate\b/gi, 'savored', 'savored', '음미했다'],
+        [/\bplayed\b/gi, 'enthusiastically engaged in', 'engaged', '열정적으로 참여했다'],
+        [/\bwent to\b/gi, 'headed to', 'headed', '향했다'],
+        [/\bsaw\b/gi, 'witnessed', 'witnessed', '목격했다'],
+        [/\bbought\b/gi, 'purchased', 'purchased', '구매했다'],
+        [/\bhelped\b/gi, 'willingly supported', 'supported', '지원했다'],
+        [/\bmade\b/gi, 'carefully crafted', 'crafted', '정성껏 만들었다'],
+        [/\bgave\b/gi, 'generously offered', 'generously', '아낌없이 주었다'],
+        [/\bgot\b/gi, 'acquired', 'acquired', '얻었다'],
+        [/\bstarted\b/gi, 'commenced', 'commenced', '시작했다'],
+        [/\bfinished\b/gi, 'accomplished', 'accomplished', '완수했다'],
+        [/\bstudied\b/gi, 'diligently studied', 'diligently', '성실히 공부했다'],
+        [/\bfriend\b/gi, 'close companion', 'companion', '동료/친구'],
+        [/\bfriends\b/gi, 'close companions', 'companions', '동료/친구들']
+      ];
+
+      function generateSmartDistractors(enText) {
+        const traps = [];
+        const pairs = [
+          [/\bplayed\b/i, 'play'], [/\bate\b/i, 'eat'], [/\bwent\b/i, 'go'],
+          [/\bsaw\b/i, 'see'], [/\bfed\b/i, 'feed'], [/\bmade\b/i, 'make'],
+          [/\bgave\b/i, 'give'], [/\bgot\b/i, 'get'], [/\bbought\b/i, 'buy'],
+          [/\bwrote\b/i, 'write'], [/\bdrew\b/i, 'draw'], [/\btook\b/i, 'take'],
+          [/\bwas\b/i, 'is'], [/\bwere\b/i, 'are'], [/\bhad\b/i, 'have'],
+          [/\benjoyed\b/i, 'enjoy'], [/\bvisited\b/i, 'visit'], [/\bsavored\b/i, 'savor'],
+          [/\bwitnessed\b/i, 'witness'], [/\bpurchased\b/i, 'purchase'], [/\bstudied\b/i, 'study'],
+          [/\bat\b/i, 'in'], [/\bin\b/i, 'on'], [/\btoday\b/i, 'yesterday.'], [/\byesterday\b/i, 'today.']
+        ];
+        for (const [re, d] of pairs) {
+          if (re.test(enText) && traps.indexOf(d) === -1) traps.push(d);
+          if (traps.length >= 3) break;
+        }
+        if (traps.length < 2) traps.push('is', 'yesterday.');
+        return traps.slice(0, 3);
+      }
+
+      function applyLexicalUpgrades(baseEn, rules, fallbackPrefix) {
+        let out = baseEn;
+        const vocab = {};
+        let changed = 0;
+        for (const [re, rep, vKey, vKo] of rules) {
+          if (re.test(out)) {
+            out = out.replace(re, rep);
+            vocab[vKey] = vKo;
+            changed++;
+            if (changed >= 3) break;
+          }
+        }
+        if (changed === 0 && fallbackPrefix && !/^(Overall|Honestly|Notably|All in all)/i.test(out)) {
+          out = fallbackPrefix + ' ' + out.charAt(0).toLowerCase() + out.slice(1);
+        }
+        out = out.replace(/\s+/g, ' ').trim();
+        if (!/[.!?]$/.test(out)) out += '.';
+        return { en: out, vocab };
+      }
+
+      function upgradeEnglishTo3Levels(koText, rawEn) {
+        let cleanEn = String(rawEn || '').replace(/\s+/g, ' ').trim();
+        if (!cleanEn) return null;
+        cleanEn = cleanEn.charAt(0).toUpperCase() + cleanEn.slice(1);
+        if (!/[.!?]$/.test(cleanEn)) cleanEn += '.';
+
+        const midRes = applyLexicalUpgrades(cleanEn, MID_UPGRADES, 'Honestly,');
+        const highRes = applyLexicalUpgrades(cleanEn, HIGH_UPGRADES, 'Notably,');
+
+        return {
+          id: 'live_' + Date.now() + '_' + Math.random().toString(16).slice(2, 6),
+          category: 'custom',
+          ko: koText.trim().endsWith('.') || koText.trim().endsWith('!') || koText.trim().endsWith('?') ? koText.trim() : koText.trim() + '.',
+          keywords: [],
+          isCustom: true,
+          isLiveTranslated: true,
+          levels: {
+            elem: {
+              en: cleanEn,
+              words: cleanEn.split(' '),
+              distractors: generateSmartDistractors(cleanEn),
+              vocab: {},
+              note: '초등 단계: 입력한 한국어 일기를 자연스러운 기본 영어 어순으로 변환했어요. 주어와 과거 동사 위치에 집중해 보세요!'
+            },
+            mid: {
+              en: midRes.en,
+              words: midRes.en.split(' '),
+              distractors: generateSmartDistractors(midRes.en),
+              vocab: midRes.vocab,
+              note: '중등 단계: 기본 동사·형용사를 중등 교과서 핵심 어휘와 생생한 표현으로 업그레이드했어요.'
+            },
+            high: {
+              en: highRes.en,
+              words: highRes.en.split(' '),
+              distractors: generateSmartDistractors(highRes.en),
+              vocab: highRes.vocab,
+              note: '고등 단계: 수능·내신 수준의 격식 있는 동사와 고급 형용사·부사 표현으로 다듬었어요.'
+            }
+          }
+        };
+      }
+
+      async function translateKoreanUniversal(koText) {
+        const key = normalizeKo(koText);
+        if (TRANSLATE_CACHE[key]) return TRANSLATE_CACHE[key];
+
+        // 1) Try free CORS-enabled MyMemory API for 100% open-domain Korean diary translation
+        try {
+          const ctrl = new AbortController();
+          const tid = setTimeout(() => ctrl.abort(), 4500);
+          const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(koText) + '&langpair=ko|en';
+          const resp = await fetch(url, { signal: ctrl.signal });
+          clearTimeout(tid);
+          if (resp.ok) {
+            const data = await resp.json();
+            const txt = data && data.responseData && data.responseData.translatedText;
+            if (txt && typeof txt === 'string' && !/MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(txt) && /[a-zA-Z]{2,}/.test(txt)) {
+              const built = upgradeEnglishTo3Levels(koText, txt);
+              if (built) {
+                TRANSLATE_CACHE[key] = built;
+                return built;
+              }
+            }
+          }
+        } catch (e) {}
+
+        // 2) Seamless offline fallback (250+ compositional engine)
+        const offline = buildCustomSentence3Levels(koText);
+        if (offline) TRANSLATE_CACHE[key] = offline;
+        return offline;
+      }
+
+      /* ---------------- App State ---------------- */
+      const STORAGE_KEY = 'dodam_english_diary_v2';
+      const todayIso = (function () {
+        const d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      })();
+
+      const state = {
+        vocabLevel: 'elem', // elem | mid | high
+        studyMode: 'blocks', // blocks | dictation
+        tapSpeak: true,
+        showCompare: false,
+        showDictSkeleton: false,
+        category: 'all',
+        difficulty: 'normal', // easy | normal | challenge
+        filteredList: SENTENCES.slice(),
+        currentIndex: 0,
+        customSentence: null,
+        customQueue: [],
+        customIdx: 0,
+        bankTokens: [],
+        selectedUids: [],
+        hintStep: 0,
+        checkedStatus: null,
+        stars: 0,
+        streak: 0,
+        solvedIds: {}, // id + '_' + vocabLevel -> true
+        diary: [],
+        savedVocab: [], // { word, ko, level, ex }
+        vocabAllFlipped: false,
+        diaryDate: todayIso,
+        diaryFilterDate: 'all', // 'all' | 'YYYY-MM-DD'
+        diaryName: '',
+        weather: 'sunny',
+        mood: 'happy'
+      };
+
+      async function loadStateFromDb() {
+        if (!state.diaryName && currentUserIdentity.label) {
+          state.diaryName = currentUserIdentity.label;
+        }
+        if (!fsDb) return;
+        try {
+          const docId = getDbDocId();
+          const snap = await fsDb.collection('family_english_diaries').doc(docId).get();
+          if (!snap.exists) return;
+          const raw = snap.data() || {};
+          const saved = typeof raw.content === 'string' ? JSON.parse(raw.content) : raw;
+          if (['elem', 'mid', 'high'].includes(saved.vocabLevel)) state.vocabLevel = saved.vocabLevel;
+          if (['blocks', 'dictation'].includes(saved.studyMode)) state.studyMode = saved.studyMode;
+          if (typeof saved.tapSpeak === 'boolean') state.tapSpeak = saved.tapSpeak;
+          if (typeof saved.stars === 'number') state.stars = saved.stars;
+          if (typeof saved.streak === 'number') state.streak = saved.streak;
+          if (saved.solvedIds && typeof saved.solvedIds === 'object') state.solvedIds = saved.solvedIds;
+          if (Array.isArray(saved.diary)) state.diary = saved.diary;
+          if (Array.isArray(saved.savedVocab)) state.savedVocab = saved.savedVocab;
+          if (['easy', 'normal', 'challenge'].includes(saved.difficulty)) state.difficulty = saved.difficulty;
+          if (saved.diaryDate) state.diaryDate = saved.diaryDate;
+          if (typeof saved.diaryName === 'string' && saved.diaryName.trim()) state.diaryName = saved.diaryName;
+          if (saved.weather) state.weather = saved.weather;
+          if (saved.mood) state.mood = saved.mood;
+          const who = currentUserIdentity.label ? ' (' + currentUserIdentity.label + ')' : '';
+          setDbBadge('☁️ DB 동기화 완료' + who, '#ecfdf5', '#a7f3d0', '#065f46');
+        } catch (e) {
+          console.warn('[FamilyEnglish] Firestore load error:', e);
+          setDbBadge('⚠️ DB 불러오기 실패', '#fff7ed', '#fed7aa', '#9a3412');
+        }
+      }
+
+      function saveState() {
+        if (!fsDb) return;
+        clearTimeout(dbSaveTimer);
+        setDbBadge('☁️ DB 저장 중...', '#eef2ff', '#c7d2fe', '#3730a3');
+        dbSaveTimer = setTimeout(async () => {
+          try {
+            const docId = getDbDocId();
+            const dataObj = {
+              uid: currentUserIdentity.uid,
+              userLabel: currentUserIdentity.label,
+              vocabLevel: state.vocabLevel,
+              studyMode: state.studyMode,
+              tapSpeak: state.tapSpeak,
+              stars: state.stars,
+              streak: state.streak,
+              solvedIds: state.solvedIds,
+              diary: state.diary,
+              savedVocab: state.savedVocab,
+              difficulty: state.difficulty,
+              diaryDate: state.diaryDate,
+              diaryName: state.diaryName,
+              weather: state.weather,
+              mood: state.mood,
+              updatedAt: Date.now()
+            };
+            await fsDb.collection('family_english_diaries').doc(docId).set(dataObj, { merge: true });
+            const who = currentUserIdentity.label ? ' (' + currentUserIdentity.label + ')' : '';
+            setDbBadge('☁️ DB 저장됨' + who, '#ecfdf5', '#a7f3d0', '#065f46');
+          } catch (e) {
+            console.warn('[FamilyEnglish] Firestore save error:', e);
+            setDbBadge('⚠️ DB 저장 오류', '#fef2f2', '#fecaca', '#991b1b');
+          }
+        }, 200);
+      }
+
+      /* ---------------- DOM Refs ---------------- */
+      const els = {
+        statStars: document.getElementById('stat-stars'),
+        statStreak: document.getElementById('stat-streak'),
+        statDone: document.getElementById('stat-done'),
+        vlevelDesc: document.getElementById('vlevel-desc'),
+        searchInput: document.getElementById('search-input'),
+        btnSearch: document.getElementById('btn-search'),
+        btnClearSearch: document.getElementById('btn-clear-search'),
+        btnRandom: document.getElementById('btn-random'),
+        categoryChips: document.getElementById('category-chips'),
+        searchStatus: document.getElementById('search-status'),
+        sentenceBadges: document.getElementById('sentence-badges'),
+        btnPrev: document.getElementById('btn-prev'),
+        btnNext: document.getElementById('btn-next'),
+        sentenceIndex: document.getElementById('sentence-index'),
+        promptKo: document.getElementById('prompt-ko'),
+        btnSpeak: document.getElementById('btn-speak'),
+        btnSpeakSlow: document.getElementById('btn-speak-slow'),
+        btnShadow: document.getElementById('btn-shadow'),
+        chkTapSpeak: document.getElementById('chk-tap-speak'),
+        btnCompareLevels: document.getElementById('btn-compare-levels'),
+        blocksModeWrap: document.getElementById('blocks-mode-wrap'),
+        dictationBox: document.getElementById('dictation-box'),
+        dictationInput: document.getElementById('dictation-input'),
+        btnDictReplay: document.getElementById('btn-dict-replay'),
+        btnDictSlow: document.getElementById('btn-dict-slow'),
+        btnDictSkeleton: document.getElementById('btn-dict-skeleton'),
+        dictationSkeleton: document.getElementById('dictation-skeleton'),
+        dictationDiff: document.getElementById('dictation-diff'),
+        speakPanel: document.getElementById('speak-panel'),
+        comparePanel: document.getElementById('compare-panel'),
+        vocabCountPill: document.getElementById('vocab-count-pill'),
+        btnSaveCurVocab: document.getElementById('btn-save-cur-vocab'),
+        btnFlipAllVocab: document.getElementById('btn-flip-all-vocab'),
+        vocabGrid: document.getElementById('vocab-grid'),
+        progressFill: document.getElementById('progress-fill'),
+        wordCountIndicator: document.getElementById('word-count-indicator'),
+        distractorIndicator: document.getElementById('distractor-indicator'),
+        answerZone: document.getElementById('answer-zone'),
+        wordBank: document.getElementById('word-bank'),
+        hintPanel: document.getElementById('hint-panel'),
+        feedbackBanner: document.getElementById('feedback-banner'),
+        feedbackTitle: document.getElementById('feedback-title'),
+        feedbackSub: document.getElementById('feedback-sub'),
+        feedbackGrammar: document.getElementById('feedback-grammar'),
+        btnFeedbackAdd: document.getElementById('btn-feedback-add'),
+        btnCheck: document.getElementById('btn-check'),
+        btnHint: document.getElementById('btn-hint'),
+        btnShuffle: document.getElementById('btn-shuffle'),
+        btnAddDiary: document.getElementById('btn-add-diary'),
+        pickerTitle: document.getElementById('picker-title'),
+        sentenceGrid: document.getElementById('sentence-grid'),
+        confettiLayer: document.getElementById('confetti-layer'),
+        diaryCountPill: document.getElementById('diary-count-pill'),
+        diaryDate: document.getElementById('diary-date'),
+        diaryName: document.getElementById('diary-name'),
+        weatherSelector: document.getElementById('weather-selector'),
+        moodSelector: document.getElementById('mood-selector'),
+        diaryList: document.getElementById('diary-list'),
+        diaryDateTabs: document.getElementById('diary-date-tabs'),
+        btnSpeakAllDiary: document.getElementById('btn-speak-all-diary'),
+        btnCopyDiary: document.getElementById('btn-copy-diary'),
+        btnPrintDiary: document.getElementById('btn-print-diary'),
+        btnClearDiary: document.getElementById('btn-clear-diary'),
+        confirmModal: document.getElementById('confirm-modal'),
+        modalCancel: document.getElementById('modal-cancel'),
+        modalConfirm: document.getElementById('modal-confirm'),
+        toast: document.getElementById('toast'),
+        psDate: document.getElementById('ps-date'),
+        psWeather: document.getElementById('ps-weather'),
+        psMood: document.getElementById('ps-mood'),
+        psName: document.getElementById('ps-name'),
+        psEntries: document.getElementById('ps-entries'),
+        psStars: document.getElementById('ps-stars')
+      };
+
+      /* ---------------- Core Logic ---------------- */
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2400);
+      }
+
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i]; copy[i] = copy[j]; copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      function stripPunct(word) { return String(word || '').replace(/[.!?,;:'"]/g, '').trim(); }
+      function escapeHtml(str) { return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+      function getCurrentBase() {
+        if (state.customQueue.length > 0) {
+          const safeC = Math.max(0, Math.min(state.customIdx, state.customQueue.length - 1));
+          return state.customQueue[safeC];
+        }
+        if (state.customSentence) return state.customSentence;
+        if (state.filteredList.length === 0) return SENTENCES[0];
+        const safeIdx = Math.max(0, Math.min(state.currentIndex, state.filteredList.length - 1));
+        return state.filteredList[safeIdx];
+      }
+
+      function getCurrentActive() {
+        const base = getCurrentBase();
+        const lv = base.levels[state.vocabLevel] || base.levels.elem;
+        return {
+          id: base.id,
+          solvedKey: base.id + '_' + state.vocabLevel,
+          category: base.category,
+          ko: base.ko,
+          isCustom: !!base.isCustom,
+          en: lv.en,
+          words: lv.words,
+          distractors: lv.distractors || [],
+          vocab: lv.vocab || {},
+          note: lv.note || ''
+        };
+      }
+
+      function getCategoryMeta(catId) {
+        if (catId === 'custom') return { id: 'custom', name: '자유 입력 문장', icon: '✨' };
+        return CATEGORIES.find(c => c.id === catId) || CATEGORIES[0];
+      }
+
+      function getWordMeaning(active, tokenText) {
+        const clean = stripPunct(tokenText);
+        if (active.vocab[tokenText]) return active.vocab[tokenText];
+        if (active.vocab[clean]) return active.vocab[clean];
+        const lower = clean.toLowerCase();
+        for (const k of Object.keys(active.vocab)) {
+          if (k.toLowerCase() === lower) return active.vocab[k];
+        }
+        return '';
+      }
+
+      function setupWordBank() {
+        const s = getCurrentActive();
+        const baseTokens = s.words.map((w, idx) => ({ uid: 'w_' + idx + '_' + w, text: w, isDistractor: false, used: false }));
+        const dCount = state.difficulty === 'easy' ? 0 : state.difficulty === 'normal' ? Math.min(2, s.distractors.length) : Math.min(3, s.distractors.length);
+        const extraTokens = s.distractors.slice(0, dCount).map((d, i) => ({ uid: 'd_' + i + '_' + d, text: d, isDistractor: true, used: false }));
+        let combined = shuffleArray(baseTokens.concat(extraTokens));
+        if (combined.length > 2) {
+          const allCorrect = baseTokens.map(t => t.text).join(' ');
+          const curOrder = combined.slice(0, baseTokens.length).map(t => t.text).join(' ');
+          if (curOrder === allCorrect) combined = combined.slice(1).concat(combined[0]);
+        }
+        state.bankTokens = combined;
+        state.selectedUids = [];
+        state.hintStep = 0;
+        state.checkedStatus = null;
+      }
+
+      function launchConfetti() {
+        els.confettiLayer.innerHTML = '';
+        const colors = ['#58cc02', '#ffc800', '#1cb0f6', '#ff9600', '#ff4b4b', '#9b59ff'];
+        for (let i = 0; i < 24; i++) {
+          const piece = document.createElement('span');
+          piece.className = 'confetti-piece';
+          piece.style.left = (Math.random() * 96 + 2) + '%';
+          piece.style.background = colors[i % colors.length];
+          piece.style.animationDelay = (Math.random() * 0.25) + 's';
+          els.confettiLayer.appendChild(piece);
+        }
+        setTimeout(() => { els.confettiLayer.innerHTML = ''; }, 1350);
+      }
+
+      /* ---------------- Renderers ---------------- */
+      function renderStats() {
+        const solvedCount = Object.keys(state.solvedIds).length;
+        els.statStars.textContent = '⭐ ' + state.stars + '점';
+        els.statStreak.textContent = '🔥 ' + state.streak + '연속';
+        els.statDone.textContent = '✅ ' + solvedCount + '문장 완료';
+
+        const list = state.filteredList;
+        const solvedInCat = list.filter(it => state.solvedIds[it.id + '_' + state.vocabLevel]).length;
+        els.progressFill.style.width = (list.length ? Math.round((solvedInCat / list.length) * 100) : 0) + '%';
+      }
+
+      function renderVocabLevelButtons() {
+        document.querySelectorAll('.vlevel-btn').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-vlevel') === state.vocabLevel);
+        });
+        els.vlevelDesc.textContent = VLEVEL_META[state.vocabLevel].desc;
+      }
+
+      function renderDifficultyButtons() {
+        document.querySelectorAll('.diff-btn').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-diff') === state.difficulty);
+        });
+      }
+
+      function renderCategories() {
+        els.categoryChips.innerHTML = '';
+        CATEGORIES.forEach(cat => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cat-chip' + (state.category === cat.id && !state.customSentence ? ' active' : '');
+          const count = cat.id === 'all' ? SENTENCES.length : SENTENCES.filter(s => s.category === cat.id).length;
+          btn.textContent = cat.icon + ' ' + cat.name + ' (' + count + ')';
+          btn.addEventListener('click', () => {
+            state.category = cat.id;
+            state.customSentence = null;
+            state.customQueue = [];
+            state.customIdx = 0;
+            state.filteredList = cat.id === 'all' ? SENTENCES.slice() : SENTENCES.filter(s => s.category === cat.id);
+            state.currentIndex = 0;
+            els.searchStatus.className = 'search-status';
+            els.searchStatus.innerHTML = '';
+            setupWordBank();
+            renderAll();
+          });
+          els.categoryChips.appendChild(btn);
+        });
+      }
+
+      function renderSentenceGrid() {
+        const catMeta = getCategoryMeta(state.category);
+        els.pickerTitle.textContent = catMeta.icon + ' ' + catMeta.name + ' 문장 고르기 (' + state.filteredList.length + '문장 × 3단계)';
+        els.sentenceGrid.innerHTML = '';
+        const current = getCurrentBase();
+
+        state.filteredList.forEach((item, idx) => {
+          const solved = !!state.solvedIds[item.id + '_' + state.vocabLevel];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'sentence-item' + (!state.customSentence && current.id === item.id ? ' active' : '') + (solved ? ' solved' : '');
+          btn.innerHTML = '<div class="sentence-item-ko">' + escapeHtml(item.ko) + '</div>' +
+            '<div class="sentence-item-meta"><span>' + VLEVEL_META[state.vocabLevel].label + '</span><span>' + (solved ? '완료 ⭐' : '도전하기') + '</span></div>';
+          btn.addEventListener('click', () => {
+            state.customSentence = null;
+            state.customQueue = [];
+            state.customIdx = 0;
+            state.currentIndex = idx;
+            setupWordBank();
+            renderAll();
+            window.scrollTo({ top: document.getElementById('practice-card').offsetTop - 16, behavior: 'smooth' });
+          });
+          els.sentenceGrid.appendChild(btn);
+        });
+      }
+
+      function renderPractice() {
+        const s = getCurrentActive();
+        const catMeta = getCategoryMeta(s.category);
+        const lvMeta = VLEVEL_META[state.vocabLevel];
+
+        els.sentenceBadges.innerHTML =
+          '<span class="badge badge-cat">' + catMeta.icon + ' ' + escapeHtml(catMeta.name) + '</span>' +
+          '<span class="badge ' + lvMeta.badgeCls + '">' + lvMeta.label + '</span>' +
+          (s.isCustom ? '<span class="badge badge-custom">✨ 자유 문장 자동 생성</span>' : '') +
+          (state.solvedIds[s.solvedKey] ? '<span class="badge badge-solved">⭐ 완료됨</span>' : '');
+
+        if (state.customQueue.length > 0) {
+          els.sentenceIndex.textContent = '자유 ' + (state.customIdx + 1) + ' / ' + state.customQueue.length;
+          els.btnPrev.disabled = state.customIdx <= 0;
+          els.btnNext.disabled = state.customIdx >= state.customQueue.length - 1;
+        } else if (s.isCustom) {
+          els.sentenceIndex.textContent = '자유 문장';
+          els.btnPrev.disabled = true;
+          els.btnNext.disabled = true;
+        } else {
+          els.sentenceIndex.textContent = (state.currentIndex + 1) + ' / ' + state.filteredList.length;
+          els.btnPrev.disabled = state.currentIndex <= 0;
+          els.btnNext.disabled = state.currentIndex >= state.filteredList.length - 1;
+        }
+
+        els.promptKo.textContent = s.ko;
+        els.wordCountIndicator.textContent = state.selectedUids.length + ' / ' + s.words.length + ' 단어';
+        const dCount = state.bankTokens.filter(t => t.isDistractor).length;
+        els.distractorIndicator.textContent = dCount > 0 ? '함정 단어 ' + dCount + '개 포함' : '오답 단어 없음';
+
+        els.answerZone.className = 'answer-zone' +
+          (state.selectedUids.length > 0 ? ' has-words' : '') +
+          (state.checkedStatus === 'correct' ? ' correct' : state.checkedStatus === 'wrong' ? ' wrong' : '');
+
+        els.answerZone.innerHTML = '';
+        if (state.selectedUids.length === 0) {
+          els.answerZone.innerHTML = '<div class="empty-hint">아래 영어 단어 블록을 순서대로 눌러 문장을 만들어 보세요!</div>';
+        } else {
+          state.selectedUids.forEach((uid, pos) => {
+            const tok = state.bankTokens.find(t => t.uid === uid);
+            if (!tok) return;
+            const tile = document.createElement('button');
+            tile.type = 'button';
+            tile.className = 'word-tile placed' +
+              (state.checkedStatus === 'correct' ? ' tile-correct' : state.checkedStatus === 'wrong' ? (s.words[pos] === tok.text ? ' tile-correct' : ' tile-wrong') : '');
+            const meaning = getWordMeaning(s, tok.text);
+            tile.innerHTML = '<span>' + escapeHtml(tok.text) + '</span>' + (meaning && state.hintStep >= 1 ? '<span class="tile-meaning">' + escapeHtml(meaning) + '</span>' : '');
+            if (meaning) tile.title = meaning;
+            tile.addEventListener('click', () => {
+              tok.used = false;
+              state.selectedUids = state.selectedUids.filter(id => id !== uid);
+              state.checkedStatus = null;
+              renderPractice();
+            });
+            els.answerZone.appendChild(tile);
+          });
+        }
+
+        els.wordBank.innerHTML = '';
+        state.bankTokens.forEach(tok => {
+          const tile = document.createElement('button');
+          tile.type = 'button';
+          tile.className = 'word-tile' + (tok.used ? ' used' : '');
+          const meaning = getWordMeaning(s, tok.text);
+          tile.innerHTML = '<span>' + escapeHtml(tok.text) + '</span>' + (meaning && state.hintStep >= 1 ? '<span class="tile-meaning">' + escapeHtml(meaning) + '</span>' : '');
+          if (meaning) tile.title = meaning;
+          tile.addEventListener('click', () => {
+            if (tok.used) return;
+            tok.used = true;
+            state.selectedUids.push(tok.uid);
+            state.checkedStatus = null;
+            if (state.tapSpeak) safeSpeak(stripPunct(tok.text), 0.92, true);
+            renderPractice();
+          });
+          els.wordBank.appendChild(tile);
+        });
+
+        // Study mode UI (blocks vs dictation)
+        document.querySelectorAll('.mode-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-mode') === state.studyMode));
+        if (els.chkTapSpeak) els.chkTapSpeak.checked = state.tapSpeak;
+        if (els.blocksModeWrap) els.blocksModeWrap.style.display = state.studyMode === 'blocks' ? 'block' : 'none';
+        if (els.dictationBox) els.dictationBox.classList.toggle('show', state.studyMode === 'dictation');
+        if (els.dictationSkeleton) {
+          if (state.showDictSkeleton) {
+            const skel = s.words.map(w => {
+              const clean = stripPunct(w);
+              const punct = w.slice(clean.length);
+              return clean.length <= 1 ? w : clean[0] + '_'.repeat(clean.length - 1) + punct;
+            }).join(' ');
+            els.dictationSkeleton.textContent = '🔤 첫 글자 힌트: ' + skel;
+            els.dictationSkeleton.style.display = 'block';
+          } else {
+            els.dictationSkeleton.style.display = 'none';
+          }
+        }
+
+        // 3-Level Comparison Panel
+        renderComparePanel();
+
+        if (state.hintStep > 0) {
+          els.hintPanel.classList.add('show');
+          const firstWord = s.words[0];
+          const halfPreview = s.words.slice(0, Math.max(1, Math.ceil(s.words.length / 2))).join(' ');
+          let html = '<div>💡 첫 단어 힌트: <strong>' + escapeHtml(firstWord) + '</strong></div>';
+          if (state.hintStep >= 2) html += '<div style="margin-top:4px;">🧩 앞부분 힌트: <strong>' + escapeHtml(halfPreview) + ' ...</strong></div>';
+          const vKeys = Object.keys(s.vocab);
+          if (vKeys.length > 0) {
+            html += '<div class="vocab-list">' + vKeys.map(k => '<button type="button" class="vocab-chip-btn" data-save-word="' + escapeHtml(k) + '" data-save-ko="' + escapeHtml(s.vocab[k]) + '">➕ ' + escapeHtml(k) + ' : ' + escapeHtml(s.vocab[k]) + '</button>').join('') + '</div>';
+          }
+          if (s.note) html += '<div class="grammar-box">📌 표현 포인트: ' + escapeHtml(s.note) + '</div>';
+          els.hintPanel.innerHTML = html;
+          els.hintPanel.querySelectorAll('[data-save-word]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              addVocabWord(btn.getAttribute('data-save-word'), btn.getAttribute('data-save-ko'), s.en);
+            });
+          });
+        } else {
+          els.hintPanel.classList.remove('show');
+          els.hintPanel.innerHTML = '';
+        }
+
+        els.feedbackBanner.className = 'feedback-banner';
+        els.btnFeedbackAdd.style.display = 'none';
+        els.feedbackGrammar.style.display = 'none';
+        if (state.checkedStatus === 'correct') {
+          els.feedbackBanner.classList.add('show', 'correct');
+          els.feedbackTitle.textContent = '🎉 정확하게 완성했어요!';
+          els.feedbackSub.textContent = '완성 문장: "' + s.en + '" (+10⭐)';
+          if (s.note) {
+            els.feedbackGrammar.textContent = '📌 문법·표현 포인트: ' + s.note;
+            els.feedbackGrammar.style.display = 'block';
+          }
+          els.btnFeedbackAdd.style.display = 'inline-flex';
+        } else if (state.checkedStatus === 'wrong') {
+          els.feedbackBanner.classList.add('show', 'wrong');
+          els.feedbackTitle.textContent = '아쉬워요! 다시 한 번 맞춰 볼까요?';
+          if (state.studyMode === 'dictation') {
+            els.feedbackSub.textContent = '위 빨간색 단어의 철자나 순서를 확인하고 다시 입력해 보세요!';
+          } else {
+            els.feedbackSub.textContent = state.selectedUids.length !== s.words.length
+              ? '단어 수가 맞지 않아요. 총 ' + s.words.length + '개 단어를 골라 주세요!'
+              : '빨간색 테두리 단어의 위치나 함정 단어를 확인해 보세요.';
+          }
+        }
+
+        setTimeout(notifyParentHeight, 60);
+      }
+
+      function renderDiaryMeta() {
+        els.diaryDate.value = state.diaryDate;
+        els.diaryName.value = state.diaryName;
+        els.weatherSelector.innerHTML = '';
+        WEATHER_OPTIONS.forEach(w => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'icon-opt' + (state.weather === w.id ? ' active' : '');
+          btn.textContent = w.icon + ' ' + w.label;
+          btn.addEventListener('click', () => { state.weather = w.id; saveState(); renderDiaryMeta(); renderPrintSheet(); });
+          els.weatherSelector.appendChild(btn);
+        });
+        els.moodSelector.innerHTML = '';
+        MOOD_OPTIONS.forEach(m => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'icon-opt' + (state.mood === m.id ? ' active' : '');
+          btn.textContent = m.icon + ' ' + m.label;
+          btn.addEventListener('click', () => { state.mood = m.id; saveState(); renderDiaryMeta(); renderPrintSheet(); });
+          els.moodSelector.appendChild(btn);
+        });
+      }
+
+      function getFilteredDiary() {
+        if (!state.diaryFilterDate || state.diaryFilterDate === 'all') return state.diary;
+        return state.diary.filter(e => (e.date || state.diaryDate || todayIso) === state.diaryFilterDate);
+      }
+
+      function renderDiaryList() {
+        // Build date archive tabs
+        if (els.diaryDateTabs) {
+          const dateCounts = {};
+          state.diary.forEach(e => {
+            const d = e.date || state.diaryDate || todayIso;
+            dateCounts[d] = (dateCounts[d] || 0) + 1;
+          });
+          const dates = Object.keys(dateCounts).sort((a, b) => b.localeCompare(a));
+          if (dates.length > 0) {
+            let html = '<button type="button" class="ex-chip" data-dfilter="all" style="' + (state.diaryFilterDate === 'all' ? 'background:#1cb0f6;color:#fff;border-color:#148ec8;' : '') + '">📅 전체 (' + state.diary.length + ')</button>';
+            dates.forEach(d => {
+              const active = state.diaryFilterDate === d;
+              html += '<button type="button" class="ex-chip" data-dfilter="' + escapeHtml(d) + '" style="' + (active ? 'background:#1cb0f6;color:#fff;border-color:#148ec8;' : '') + '">' + escapeHtml(d) + ' (' + dateCounts[d] + ')</button>';
+            });
+            els.diaryDateTabs.innerHTML = html;
+            els.diaryDateTabs.querySelectorAll('[data-dfilter]').forEach(b => {
+              b.addEventListener('click', () => {
+                state.diaryFilterDate = b.getAttribute('data-dfilter');
+                if (state.diaryFilterDate !== 'all') {
+                  state.diaryDate = state.diaryFilterDate;
+                  if (els.diaryDate) els.diaryDate.value = state.diaryDate;
+                }
+                renderDiaryList();
+              });
+            });
+          } else {
+            els.diaryDateTabs.innerHTML = '';
+          }
+        }
+
+        const visible = getFilteredDiary();
+        els.diaryCountPill.textContent = visible.length + '문장';
+        els.diaryList.innerHTML = '';
+        if (visible.length === 0) {
+          els.diaryList.innerHTML = '<div class="diary-empty">아직 일기장이 비어 있어요. 위에서 영어 문장을 완성하고 [일기장에 추가]를 눌러 보세요!</div>';
+          renderPrintSheet();
+          setTimeout(notifyParentHeight, 60);
+          return;
+        }
+        visible.forEach((entry, vIdx) => {
+          const idx = state.diary.indexOf(entry);
+          const row = document.createElement('div');
+          row.className = 'diary-entry';
+          const lvBadge = entry.vocabLevel ? ' · ' + VLEVEL_META[entry.vocabLevel].label : '';
+          const dateTag = entry.date ? ' · 📅 ' + entry.date : '';
+          row.innerHTML =
+            '<div class="diary-entry-num">' + (vIdx + 1) + '</div>' +
+            '<div class="diary-entry-body"><div class="diary-entry-en">' + escapeHtml(entry.en) + '</div><div class="diary-entry-ko">' + escapeHtml(entry.ko) + escapeHtml(lvBadge + dateTag) + '</div></div>';
+          const actions = document.createElement('div');
+          actions.className = 'diary-entry-actions';
+          const mkBtn = (cls, txt, disabled, fn) => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls + ' btn-sm';
+            b.textContent = txt; b.disabled = disabled; b.addEventListener('click', fn); return b;
+          };
+          actions.appendChild(mkBtn('btn-ghost', '↑', idx <= 0, () => { const t = state.diary[idx - 1]; state.diary[idx - 1] = state.diary[idx]; state.diary[idx] = t; saveState(); renderDiaryList(); }));
+          actions.appendChild(mkBtn('btn-ghost', '↓', idx >= state.diary.length - 1, () => { const t = state.diary[idx + 1]; state.diary[idx + 1] = state.diary[idx]; state.diary[idx] = t; saveState(); renderDiaryList(); }));
+          actions.appendChild(mkBtn('btn-purple', '🔊', false, () => safeSpeak(entry.en)));
+          actions.appendChild(mkBtn('btn-red-soft', '삭제', false, () => { state.diary.splice(idx, 1); saveState(); renderDiaryList(); showToast('문장을 삭제했어요.'); }));
+          row.appendChild(actions);
+          els.diaryList.appendChild(row);
+        });
+        renderPrintSheet();
+        setTimeout(notifyParentHeight, 60);
+      }
+
+      function renderPrintSheet() {
+        const wObj = WEATHER_OPTIONS.find(w => w.id === state.weather) || WEATHER_OPTIONS[0];
+        const mObj = MOOD_OPTIONS.find(m => m.id === state.mood) || MOOD_OPTIONS[0];
+        const printList = getFilteredDiary();
+        els.psDate.textContent = 'Date: ' + (state.diaryFilterDate !== 'all' ? state.diaryFilterDate : (state.diaryDate || todayIso));
+        els.psWeather.textContent = 'Weather: ' + wObj.icon + ' ' + wObj.label;
+        els.psMood.textContent = 'Mood: ' + mObj.icon + ' ' + mObj.label;
+        els.psName.textContent = 'Name: ' + (state.diaryName.trim() || '__________________');
+        els.psStars.textContent = 'Stars: ' + state.stars + '점';
+        els.psEntries.innerHTML = '';
+        if (printList.length === 0) {
+          for (let i = 0; i < 4; i++) els.psEntries.innerHTML += '<div class="ps-entry"><div class="ps-trace-line"></div><div class="ps-trace-line"></div></div>';
+          return;
+        }
+        printList.forEach((entry, idx) => {
+          els.psEntries.innerHTML +=
+            '<div class="ps-entry"><div class="ps-en-line">' + (idx + 1) + '. ' + escapeHtml(entry.en) + '</div><div class="ps-trace-line"></div><div class="ps-ko-line">' + escapeHtml(entry.ko) + '</div></div>';
+        });
+      }
+
+      function renderComparePanel() {
+        if (!els.comparePanel) return;
+        if (!state.showCompare) {
+          els.comparePanel.classList.remove('show');
+          els.comparePanel.innerHTML = '';
+          return;
+        }
+        const base = getCurrentBase();
+        const rows = ['elem', 'mid', 'high'].map(lv => {
+          const item = base.levels[lv];
+          const meta = VLEVEL_META[lv];
+          return '<div class="compare-row ' + (state.vocabLevel === lv ? 'is-current' : '') + '">' +
+            '<span class="badge ' + meta.badgeCls + '">' + meta.label + '</span>' +
+            '<div class="compare-en">' + escapeHtml(item.en) + '</div>' +
+            '<button type="button" class="btn btn-purple btn-sm" data-cmp-speak="' + escapeHtml(item.en) + '">🔊</button>' +
+            '</div>';
+        }).join('');
+        els.comparePanel.classList.add('show');
+        els.comparePanel.innerHTML = '<div style="font-size:0.84rem;font-weight:800;color:#1e293b;">📊 같은 일기 문장의 초등·중등·고등 수준별 표현 비교</div>' + rows;
+        els.comparePanel.querySelectorAll('[data-cmp-speak]').forEach(b => {
+          b.addEventListener('click', () => safeSpeak(b.getAttribute('data-cmp-speak')));
+        });
+      }
+
+      function addVocabWord(word, ko, ex) {
+        const cleanW = stripPunct(word);
+        if (!cleanW) return;
+        if (state.savedVocab.some(v => v.word.toLowerCase() === cleanW.toLowerCase())) {
+          showToast('"' + cleanW + '" 단어는 이미 단어장에 있어요!');
+          return;
+        }
+        state.savedVocab.unshift({ word: cleanW, ko: ko || '핵심 표현', level: state.vocabLevel, ex: ex || '' });
+        saveState();
+        renderVocabNotebook();
+        showToast('📖 "' + cleanW + '" 단어를 나만의 단어장에 저장했어요!');
+      }
+
+      function saveCurrentSentenceVocab() {
+        const s = getCurrentActive();
+        const keys = Object.keys(s.vocab || {});
+        let added = 0;
+        if (keys.length > 0) {
+          keys.forEach(k => {
+            const cleanW = stripPunct(k);
+            if (cleanW.length >= 2 && !state.savedVocab.some(v => v.word.toLowerCase() === cleanW.toLowerCase())) {
+              state.savedVocab.unshift({ word: cleanW, ko: s.vocab[k], level: state.vocabLevel, ex: s.en });
+              added++;
+            }
+          });
+        } else {
+          // Fallback: save longest content words from live-translated sentences
+          const stop = new Set(['the','and','was','were','for','with','from','that','this','today','very','some','into','over']);
+          s.words.map(stripPunct).filter(w => w.length >= 4 && !stop.has(w.toLowerCase())).slice(0, 3).forEach(w => {
+            if (!state.savedVocab.some(v => v.word.toLowerCase() === w.toLowerCase())) {
+              state.savedVocab.unshift({ word: w, ko: s.ko, level: state.vocabLevel, ex: s.en });
+              added++;
+            }
+          });
+        }
+        saveState();
+        renderVocabNotebook();
+        showToast(added > 0 ? '📖 핵심 단어 ' + added + '개를 단어장에 저장했어요!' : '이미 모두 단어장에 저장되어 있어요!');
+      }
+
+      function renderVocabNotebook() {
+        if (!els.vocabGrid || !els.vocabCountPill) return;
+        els.vocabCountPill.textContent = state.savedVocab.length + '단어';
+        els.vocabGrid.innerHTML = '';
+        if (state.savedVocab.length === 0) {
+          els.vocabGrid.innerHTML = '<div class="diary-empty" style="grid-column:1/-1;border-color:#ddd6fe;background:#fff;color:#6d28d9;">아직 저장된 단어가 없어요. [+ 현재 문장 핵심 단어 저장] 또는 힌트의 단어 버튼을 눌러 나만의 플래시카드를 만들어 보세요!</div>';
+          return;
+        }
+        state.savedVocab.forEach((v, idx) => {
+          const card = document.createElement('div');
+          card.className = 'flashcard' + (state.vocabAllFlipped ? ' flipped' : '');
+          const lvLabel = VLEVEL_META[v.level] ? VLEVEL_META[v.level].label.split(' ')[1] : '초등';
+          card.innerHTML =
+            '<div>' +
+              '<div class="flashcard-word">' + escapeHtml(v.word) + '</div>' +
+              '<div class="flashcard-ko" style="display:' + (state.vocabAllFlipped ? 'block' : 'none') + ';">' + escapeHtml(v.ko) + '</div>' +
+            '</div>' +
+            '<div class="flashcard-foot">' +
+              '<span>' + escapeHtml(lvLabel) + ' · 눌러서 뜻 보기</span>' +
+              '<span style="display:inline-flex;gap:4px;">' +
+                '<button type="button" class="btn btn-purple btn-sm" style="padding:3px 7px;font-size:0.74rem;" data-v-say="1">🔊</button>' +
+                '<button type="button" class="btn btn-red-soft btn-sm" style="padding:3px 7px;font-size:0.74rem;" data-v-del="1">×</button>' +
+              '</span>' +
+            '</div>';
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('[data-v-say]')) { e.stopPropagation(); safeSpeak(v.word, 0.88, true); return; }
+            if (e.target.closest('[data-v-del]')) { e.stopPropagation(); state.savedVocab.splice(idx, 1); saveState(); renderVocabNotebook(); return; }
+            const koEl = card.querySelector('.flashcard-ko');
+            const isOpen = card.classList.toggle('flipped');
+            if (koEl) koEl.style.display = isOpen ? 'block' : 'none';
+          });
+          els.vocabGrid.appendChild(card);
+        });
+        setTimeout(notifyParentHeight, 60);
+      }
+
+      let activeRecognition = null;
+      function startShadowing() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          els.speakPanel.classList.add('show');
+          els.speakPanel.innerHTML = '⚠️ 이 브라우저는 음성 인식을 지원하지 않습니다. Chrome 또는 Edge 브라우저에서 <strong>🎙️ 따라 말하기</strong>를 이용해 보세요!';
+          return;
+        }
+        if (activeRecognition) {
+          try { activeRecognition.stop(); } catch (e) {}
+          activeRecognition = null;
+          return;
+        }
+        const s = getCurrentActive();
+        const rec = new SR();
+        activeRecognition = rec;
+        rec.lang = 'en-US';
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+
+        els.btnShadow.textContent = '⏹ 듣는 중...';
+        els.speakPanel.classList.add('show');
+        els.speakPanel.innerHTML = '<div class="speak-listening"><strong>🎙️ 지금 영어 문장을 큰 소리로 읽어 보세요!</strong><div style="margin-top:4px;font-size:0.84rem;">목표 문장: "' + escapeHtml(s.en) + '"</div></div>';
+
+        rec.onresult = (ev) => {
+          const spoken = (ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) ? ev.results[0][0].transcript.trim() : '';
+          const targetWords = s.words.map(w => stripPunct(w).toLowerCase()).filter(Boolean);
+          const spokenSet = new Set(spoken.split(/\s+/).map(w => stripPunct(w).toLowerCase()).filter(Boolean));
+          let hits = 0;
+          const chips = s.words.map(w => {
+            const clean = stripPunct(w).toLowerCase();
+            const ok = spokenSet.has(clean);
+            if (ok) hits++;
+            return '<span class="diff-chip ' + (ok ? 'ok' : 'ng') + '">' + escapeHtml(w) + '</span>';
+          }).join('');
+          const pct = targetWords.length ? Math.round((hits / targetWords.length) * 100) : 0;
+          let bonusMsg = '';
+          if (pct >= 75) {
+            state.stars += 5;
+            saveState();
+            renderStats();
+            bonusMsg = ' (+5⭐ 발음 보너스!)';
+          }
+          els.speakPanel.innerHTML =
+            '<div style="font-weight:800;">🎙️ 인식된 발음: "' + escapeHtml(spoken) + '" — <strong>정확도 ' + pct + '%' + bonusMsg + '</strong></div>' +
+            '<div class="dictation-diff">' + chips + '</div>';
+          setTimeout(notifyParentHeight, 60);
+        };
+        rec.onerror = () => {
+          els.speakPanel.innerHTML = '⚠️ 음성이 잘 들리지 않았어요. 마이크 권한을 허용하고 다시 한 번 또박또박 읽어 보세요!';
+        };
+        rec.onend = () => {
+          activeRecognition = null;
+          els.btnShadow.textContent = '🎙️ 따라 말하기';
+        };
+        try { rec.start(); } catch (e) { activeRecognition = null; els.btnShadow.textContent = '🎙️ 따라 말하기'; }
+      }
+
+      function renderAll() {
+        renderStats();
+        renderVocabLevelButtons();
+        renderDifficultyButtons();
+        renderCategories();
+        renderPractice();
+        renderSentenceGrid();
+        renderDiaryMeta();
+        renderDiaryList();
+        renderVocabNotebook();
+      }
+
+      /* ---------------- Actions ---------------- */
+      function handleCheckAnswer() {
+        const s = getCurrentActive();
+
+        // Dictation (Typing) Mode grading
+        if (state.studyMode === 'dictation') {
+          const typed = (els.dictationInput.value || '').trim();
+          if (!typed) { showToast('발음을 듣고 영어 문장을 입력해 주세요!'); els.dictationInput.focus(); return; }
+          const typedWords = typed.split(/\s+/).map(w => stripPunct(w).toLowerCase()).filter(Boolean);
+          const targetWords = s.words.map(w => stripPunct(w).toLowerCase()).filter(Boolean);
+          let matched = 0;
+          els.dictationDiff.innerHTML = s.words.map((w, i) => {
+            const ok = typedWords[i] === targetWords[i];
+            if (ok) matched++;
+            return '<span class="diff-chip ' + (ok ? 'ok' : 'ng') + '">' + escapeHtml(typedWords[i] || '___') + (ok ? '' : ' → ' + escapeHtml(w)) + '</span>';
+          }).join('');
+          const okAll = typedWords.length === targetWords.length && matched === targetWords.length;
+          if (okAll) {
+            state.checkedStatus = 'correct';
+            if (!state.solvedIds[s.solvedKey]) { state.solvedIds[s.solvedKey] = true; state.stars += 15; }
+            state.streak += 1;
+            saveState();
+            launchConfetti();
+            safeSpeak(s.en, null, true);
+            showToast('받아쓰기 완벽 성공! +15⭐');
+          } else {
+            state.checkedStatus = 'wrong';
+            state.streak = 0;
+            saveState();
+          }
+          renderStats();
+          renderPractice();
+          renderSentenceGrid();
+          return;
+        }
+
+        if (state.selectedUids.length === 0) { showToast('먼저 아래 단어 블록을 눌러 문장을 만들어 주세요!'); return; }
+        const chosen = state.selectedUids.map(uid => (state.bankTokens.find(t => t.uid === uid) || {}).text || '');
+        const ok = chosen.length === s.words.length && chosen.every((w, i) => w === s.words[i]);
+        if (ok) {
+          state.checkedStatus = 'correct';
+          if (!state.solvedIds[s.solvedKey]) {
+            state.solvedIds[s.solvedKey] = true;
+            state.stars += 10;
+          }
+          state.streak += 1;
+          saveState();
+          launchConfetti();
+          safeSpeak(s.en, null, true);
+          showToast('정답이에요! +10⭐ 별을 모았어요!');
+        } else {
+          state.checkedStatus = 'wrong';
+          state.streak = 0;
+          saveState();
+        }
+        renderStats();
+        renderPractice();
+        renderSentenceGrid();
+      }
+
+      function handleAddDiary() {
+        const s = getCurrentActive();
+        const targetDate = state.diaryDate || todayIso;
+        if (state.diary.some(item => item.en === s.en && (item.date || targetDate) === targetDate)) {
+          showToast('이미 ' + targetDate + ' 일기장에 들어 있는 문장이에요!'); return;
+        }
+        state.diary.push({ uid: 'd_' + Date.now(), id: s.id, date: targetDate, en: s.en, ko: s.ko, vocabLevel: state.vocabLevel });
+        saveState();
+        renderDiaryList();
+        showToast('📅 ' + targetDate + ' 영어 일기장에 추가했어요! 📓');
+      }
+
+      async function handleSearch(overrideText) {
+        const query = (typeof overrideText === 'string' ? overrideText : els.searchInput.value).trim();
+        if (typeof overrideText === 'string') els.searchInput.value = overrideText;
+        if (!query) { showToast('한국어 일기 문장을 입력해 주세요!'); els.searchInput.focus(); return; }
+
+        // Split multi-sentence diary input by ., !, ?, or newline
+        const rawParts = query.split(/[\n.!?]+/).map(s => s.trim()).filter(s => s.length >= 2);
+        const parts = rawParts.length > 0 ? rawParts : [query];
+
+        // Single sentence exact match in built-in curated library -> instant curated 3-level
+        if (parts.length === 1) {
+          const scored = SENTENCES.map(item => ({ item, score: scoreSentenceMatch(parts[0], item) }))
+            .filter(x => x.score > 16).sort((a, b) => b.score - a.score);
+          if (scored.length > 0 && scored[0].score >= 88) {
+            const top = scored[0].item;
+            state.customSentence = null;
+            state.customQueue = [];
+            state.customIdx = 0;
+            state.category = 'all';
+            state.filteredList = SENTENCES.slice();
+            state.currentIndex = SENTENCES.findIndex(s => s.id === top.id);
+            setupWordBank();
+            let html = '✅ <strong>' + VLEVEL_META[state.vocabLevel].label + '</strong> 내장 추천 문장을 준비했어요: <strong>"' + escapeHtml(top.ko) + '"</strong>';
+            if (scored.length > 1) {
+              html += '<div class="match-chips">' + scored.slice(0, 4).map(m => '<button type="button" class="match-chip" data-pick-id="' + m.item.id + '">' + escapeHtml(m.item.ko) + '</button>').join('') + '</div>';
+            }
+            els.searchStatus.className = 'search-status show';
+            els.searchStatus.innerHTML = html;
+            bindMatchChips();
+            renderAll();
+            return;
+          }
+        }
+
+        // Universal Live Translation + 3-Level Upgrade (supports ANY Korean diary sentence & multi-sentence!)
+        els.btnSearch.disabled = true;
+        els.btnSearch.textContent = '변환 중...';
+        els.searchStatus.className = 'search-status show custom';
+        els.searchStatus.innerHTML = '⏳ 입력하신 일상 일기 ' + parts.length + '문장을 <strong>초등·중등·고등</strong> 영어 단어 블록으로 변환하고 있어요...';
+
+        try {
+          const builtList = [];
+          for (let i = 0; i < Math.min(parts.length, 6); i++) {
+            const item = await translateKoreanUniversal(parts[i]);
+            if (item) builtList.push(item);
+          }
+
+          if (builtList.length > 0) {
+            state.customQueue = builtList;
+            state.customIdx = 0;
+            state.customSentence = builtList[0];
+            setupWordBank();
+            const isLive = builtList.some(x => x.isLiveTranslated);
+            let html = (isLive ? '🌍 ' : '✨ ') +
+              '입력한 <strong>' + builtList.length + '문장</strong>을 <strong>' + VLEVEL_META[state.vocabLevel].label + '</strong> 영어 단어 블록으로 완성했어요! ' +
+              (builtList.length > 1 ? '아래 <strong>[← 이전 / 다음 →]</strong> 버튼으로 문장을 차례대로 조립해 보세요.' : '상단에서 초등·중등·고등 버튼을 바꾸면 같은 문장의 어휘 수준이 즉시 달라져요.');
+            els.searchStatus.className = 'search-status show custom';
+            els.searchStatus.innerHTML = html;
+            renderAll();
+            showToast('자유 일기 ' + builtList.length + '문장 변환 완료! ✨');
+          } else {
+            els.searchStatus.innerHTML = '😊 문장을 조금 더 완전하게(예: 주어 + 한 일) 입력해 보세요!';
+          }
+        } finally {
+          els.btnSearch.disabled = false;
+          els.btnSearch.textContent = '단어 블록 만들기';
+        }
+      }
+
+      function bindMatchChips() {
+        els.searchStatus.querySelectorAll('[data-pick-id]').forEach(chip => {
+          chip.addEventListener('click', () => {
+            const idx = SENTENCES.findIndex(s => s.id === chip.getAttribute('data-pick-id'));
+            if (idx !== -1) {
+              state.customSentence = null;
+              state.category = 'all';
+              state.filteredList = SENTENCES.slice();
+              state.currentIndex = idx;
+              setupWordBank();
+              renderAll();
+            }
+          });
+        });
+      }
+
+      /* ---------------- Event Binding ---------------- */
+      document.querySelectorAll('.vlevel-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.vocabLevel = btn.getAttribute('data-vlevel');
+          saveState();
+          setupWordBank();
+          renderAll();
+          showToast(VLEVEL_META[state.vocabLevel].label + ' 단어 블록으로 전환했어요!');
+        });
+      });
+
+      document.querySelectorAll('.ex-chip').forEach(btn => {
+        btn.addEventListener('click', () => handleSearch(btn.getAttribute('data-ex')));
+      });
+
+      els.btnSearch.addEventListener('click', () => handleSearch());
+      els.searchInput.addEventListener('keydown', e => { if (e.key === 'Enter') handleSearch(); });
+      els.btnClearSearch.addEventListener('click', () => {
+        els.searchInput.value = '';
+        state.customSentence = null;
+        state.customQueue = [];
+        state.customIdx = 0;
+        els.searchStatus.className = 'search-status';
+        els.searchStatus.innerHTML = '';
+        state.category = 'all';
+        state.filteredList = SENTENCES.slice();
+        state.currentIndex = 0;
+        setupWordBank();
+        renderAll();
+      });
+      els.btnRandom.addEventListener('click', () => {
+        state.customSentence = null;
+        state.customQueue = [];
+        state.customIdx = 0;
+        const pool = state.filteredList.length ? state.filteredList : SENTENCES;
+        state.currentIndex = Math.floor(Math.random() * pool.length);
+        setupWordBank();
+        renderAll();
+      });
+
+      document.querySelectorAll('.diff-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.difficulty = btn.getAttribute('data-diff');
+          saveState();
+          setupWordBank();
+          renderDifficultyButtons();
+          renderPractice();
+        });
+      });
+
+      els.btnPrev.addEventListener('click', () => {
+        if (state.customQueue.length > 0) {
+          if (state.customIdx > 0) { state.customIdx--; setupWordBank(); renderPractice(); }
+        } else if (state.currentIndex > 0) {
+          state.currentIndex--; setupWordBank(); renderPractice(); renderSentenceGrid();
+        }
+      });
+      els.btnNext.addEventListener('click', () => {
+        if (state.customQueue.length > 0) {
+          if (state.customIdx < state.customQueue.length - 1) { state.customIdx++; setupWordBank(); renderPractice(); }
+        } else if (state.currentIndex < state.filteredList.length - 1) {
+          state.currentIndex++; setupWordBank(); renderPractice(); renderSentenceGrid();
+        }
+      });
+      els.btnSpeak.addEventListener('click', () => safeSpeak(getCurrentActive().en));
+      if (els.btnSpeakSlow) els.btnSpeakSlow.addEventListener('click', () => safeSpeak(getCurrentActive().en, 0.65));
+      if (els.btnShadow) els.btnShadow.addEventListener('click', startShadowing);
+      if (els.chkTapSpeak) els.chkTapSpeak.addEventListener('change', () => { state.tapSpeak = els.chkTapSpeak.checked; saveState(); });
+      if (els.btnCompareLevels) els.btnCompareLevels.addEventListener('click', () => {
+        state.showCompare = !state.showCompare;
+        renderComparePanel();
+        setTimeout(notifyParentHeight, 60);
+      });
+      document.querySelectorAll('.mode-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.studyMode = btn.getAttribute('data-mode');
+          state.checkedStatus = null;
+          state.showDictSkeleton = false;
+          if (els.dictationInput) els.dictationInput.value = '';
+          if (els.dictationDiff) els.dictationDiff.innerHTML = '';
+          saveState();
+          renderPractice();
+          if (state.studyMode === 'dictation') {
+            safeSpeak(getCurrentActive().en);
+            setTimeout(() => els.dictationInput && els.dictationInput.focus(), 80);
+          }
+        });
+      });
+      if (els.btnDictReplay) els.btnDictReplay.addEventListener('click', () => safeSpeak(getCurrentActive().en));
+      if (els.btnDictSlow) els.btnDictSlow.addEventListener('click', () => safeSpeak(getCurrentActive().en, 0.65));
+      if (els.btnDictSkeleton) els.btnDictSkeleton.addEventListener('click', () => {
+        state.showDictSkeleton = !state.showDictSkeleton;
+        renderPractice();
+      });
+      if (els.btnSpeakAllDiary) els.btnSpeakAllDiary.addEventListener('click', () => {
+        const list = getFilteredDiary();
+        if (list.length === 0) { showToast('읽어 줄 일기 문장이 아직 없어요.'); return; }
+        safeSpeak(list.map(e => e.en).join(' '), null, true);
+        showToast('🔊 일기 ' + list.length + '문장을 차례대로 읽어 드려요!');
+      });
+      // Sync automatically when user logs in/out in DodamTalk parent tab
+      window.addEventListener('storage', (ev) => {
+        if (ev.key === 'dodam_persistent_session' || ev.key === 'dodam_current_user') {
+          const nextId = resolveUserIdentity();
+          if (nextId.uid !== currentUserIdentity.uid) {
+            currentUserIdentity = nextId;
+            loadStateFromDb().then(() => { setupWordBank(); renderAll(); });
+          }
+        }
+      });
+      if (els.dictationInput) els.dictationInput.addEventListener('keydown', e => { if (e.key === 'Enter') handleCheckAnswer(); });
+      if (els.btnSaveCurVocab) els.btnSaveCurVocab.addEventListener('click', saveCurrentSentenceVocab);
+      if (els.btnFlipAllVocab) els.btnFlipAllVocab.addEventListener('click', () => {
+        state.vocabAllFlipped = !state.vocabAllFlipped;
+        renderVocabNotebook();
+      });
+      els.btnCheck.addEventListener('click', handleCheckAnswer);
+      els.btnHint.addEventListener('click', () => {
+        state.hintStep = state.hintStep >= 2 ? 2 : state.hintStep + 1;
+        renderPractice();
+        showToast(state.hintStep === 1 ? '첫 단어와 단어 뜻을 열어 드렸어요! 💡' : '문장 앞부분과 표현 포인트를 열었어요! 🧩');
+      });
+      els.btnShuffle.addEventListener('click', () => { setupWordBank(); renderPractice(); });
+      els.btnAddDiary.addEventListener('click', handleAddDiary);
+      els.btnFeedbackAdd.addEventListener('click', handleAddDiary);
+      els.diaryDate.addEventListener('change', () => { state.diaryDate = els.diaryDate.value || todayIso; saveState(); renderPrintSheet(); });
+      els.diaryName.addEventListener('input', () => { state.diaryName = els.diaryName.value; saveState(); renderPrintSheet(); });
+      els.btnCopyDiary.addEventListener('click', () => {
+        if (state.diary.length === 0) { showToast('복사할 일기 문장이 아직 없어요.'); return; }
+        const wObj = WEATHER_OPTIONS.find(w => w.id === state.weather) || WEATHER_OPTIONS[0];
+        const mObj = MOOD_OPTIONS.find(m => m.id === state.mood) || MOOD_OPTIONS[0];
+        const lines = ['My English Diary (' + (state.diaryDate || todayIso) + ')', 'Weather: ' + wObj.icon + ' ' + wObj.label + ' | Mood: ' + mObj.icon + ' ' + mObj.label];
+        if (state.diaryName.trim()) lines.push('Name: ' + state.diaryName.trim());
+        lines.push('');
+        state.diary.forEach((e, i) => { lines.push((i + 1) + '. ' + e.en); lines.push('   (' + e.ko + ')'); });
+        safeCopyText(lines.join('\n'));
+      });
+      els.btnPrintDiary.addEventListener('click', safePrint);
+      els.btnClearDiary.addEventListener('click', () => {
+        if (state.diary.length === 0) { showToast('이미 일기장이 비어 있어요.'); return; }
+        els.confirmModal.classList.add('show');
+      });
+      els.modalCancel.addEventListener('click', () => els.confirmModal.classList.remove('show'));
+      els.modalConfirm.addEventListener('click', () => {
+        state.diary = []; saveState(); renderDiaryList(); els.confirmModal.classList.remove('show'); showToast('일기장을 비웠어요.');
+      });
+      els.confirmModal.addEventListener('click', e => { if (e.target === els.confirmModal) els.confirmModal.classList.remove('show'); });
+      window.addEventListener('resize', () => setTimeout(notifyParentHeight, 100));
+
+      /* ---------------- Boot ---------------- */
+      state.currentIndex = 0; // "나는 오늘 축구를 했다."
+      initFirestoreDb();
+      setupWordBank();
+      renderAll();
+      loadStateFromDb().then(() => {
+        setupWordBank();
+        renderAll();
+      });
+    })();
+  </script>
+</body>
+</html>
