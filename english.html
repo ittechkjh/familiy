@@ -820,7 +820,13 @@
         <input type="text" id="elem800-search" class="elem800-search" placeholder="🔍 영어 또는 한글 뜻 검색 (예: apple, 사과)..." />
       </div>
 
-      <div id="elem800-result-info" style="font-size:0.78rem;font-weight:700;color:#475569;"></div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+        <div id="elem800-result-info" style="font-size:0.78rem;font-weight:700;color:#475569;"></div>
+        <label class="elem800-check-label" id="elem800-select-all-label" style="padding:4px 10px;font-size:0.78rem;">
+          <input type="checkbox" class="elem800-check-input" id="elem800-select-all" />
+          <span id="elem800-select-all-text">현재 페이지 전체 선택</span>
+        </label>
+      </div>
       <div class="elem800-grid" id="elem800-grid"></div>
       <div class="elem800-pager" id="elem800-pager">
         <button type="button" class="btn btn-ghost btn-sm" id="btn-elem800-prev">◀ 이전</button>
@@ -3073,6 +3079,9 @@
         alphaSelect: document.getElementById('elem800-alpha-select'),
         searchInput: document.getElementById('elem800-search'),
         resultInfo: document.getElementById('elem800-result-info'),
+        selectAllInput: document.getElementById('elem800-select-all'),
+        selectAllLabel: document.getElementById('elem800-select-all-label'),
+        selectAllText: document.getElementById('elem800-select-all-text'),
         grid: document.getElementById('elem800-grid'),
         pager: document.getElementById('elem800-pager'),
         pageInfo: document.getElementById('elem800-page-info'),
@@ -3141,6 +3150,15 @@
 
         if (e8.resultInfo) {
           e8.resultInfo.textContent = '검색 결과: ' + filtered.length + '단어 (전체 ' + total + '단어 중 ' + masteredCount + '단어 암기 완료)';
+        }
+        if (e8.selectAllInput && e8.selectAllLabel && e8.selectAllText) {
+          const allPageMastered = pageItems.length > 0 && pageItems.every(it => !!masteredMap[it.w.toLowerCase()]);
+          e8.selectAllInput.checked = allPageMastered;
+          e8.selectAllInput.disabled = pageItems.length === 0;
+          e8.selectAllLabel.classList.toggle('checked', allPageMastered);
+          e8.selectAllText.textContent = allPageMastered
+            ? '현재 페이지 전체 해제 (' + pageItems.length + '개)'
+            : '현재 페이지 전체 선택 (' + pageItems.length + '개)';
         }
         if (e8.pageInfo) e8.pageInfo.textContent = elem800State.page + ' / ' + totalPages + ' 페이지';
         if (e8.btnPrev) e8.btnPrev.disabled = elem800State.page <= 1;
@@ -3293,6 +3311,22 @@
       if (e8.searchInput) e8.searchInput.addEventListener('input', () => { elem800State.query = e8.searchInput.value; elem800State.page = 1; renderElem800(); });
       if (e8.btnPrev) e8.btnPrev.addEventListener('click', () => { if (elem800State.page > 1) { elem800State.page--; renderElem800(); } });
       if (e8.btnNext) e8.btnNext.addEventListener('click', () => { elem800State.page++; renderElem800(); });
+      if (e8.selectAllInput) {
+        e8.selectAllInput.addEventListener('change', () => {
+          const filtered = getFilteredElem800();
+          const startIdx = (elem800State.page - 1) * elem800State.perPage;
+          const pageItems = filtered.slice(startIdx, startIdx + elem800State.perPage);
+          if (pageItems.length === 0) return;
+          if (!state.masteredElem800) state.masteredElem800 = {};
+          const checkAll = e8.selectAllInput.checked;
+          pageItems.forEach(it => {
+            state.masteredElem800[it.w.toLowerCase()] = checkAll;
+          });
+          saveState();
+          renderElem800();
+          showToast(checkAll ? '✅ 현재 페이지 ' + pageItems.length + '개 단어를 모두 외움 체크했어요!' : '⬜ 현재 페이지 ' + pageItems.length + '개 단어 체크를 해제했어요.');
+        });
+      }
       if (e8.btnHide) {
         e8.btnHide.addEventListener('click', () => {
           elem800State.hideMeaning = !elem800State.hideMeaning;
