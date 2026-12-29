@@ -398,6 +398,15 @@
     .elem800-quiz-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
     .btn-mic-listening { background: #ef4444 !important; border-color: #dc2626 !important; color: #fff !important; animation: pulseMic 1s infinite; }
     @keyframes pulseMic { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.45); } 50% { box-shadow: 0 0 0 8px rgba(239,68,68,0); } }
+    .readonly-banner { display: none; background: #fff7ed; border: 2px solid #fdba74; color: #9a3412; border-radius: 14px; padding: 9px 13px; margin-bottom: 10px; font-size: 0.82rem; font-weight: 800; align-items: center; gap: 6px; }
+    body.read-only .readonly-banner { display: flex; }
+    body.read-only #btn-add-diary,
+    body.read-only #btn-feedback-add,
+    body.read-only #btn-clear-diary,
+    body.read-only #btn-save-cur-vocab,
+    body.read-only [data-v-del],
+    body.read-only .elem800-select-all-label { display: none !important; }
+    body.read-only .elem800-check-label { opacity: 0.65; cursor: not-allowed; }
 
     /* View Mode Separation (Diary vs Vocab) */
     body.view-vocab .app-shell > section:not(#elem800-section),
@@ -568,6 +577,7 @@
 </head>
 <body>
   <div class="app-shell">
+    <div class="readonly-banner" id="readonly-banner">👀 읽기 전용 모드 — 다른 가족의 일기와 단어장은 볼 수만 있고 수정·퀴즈는 할 수 없어요.</div>
     <!-- Top Bar -->
     <header class="topbar">
       <div class="brand">
@@ -828,19 +838,12 @@
           <button type="button" class="elem800-quiz-pill" data-qscope="unmastered">⬜ 안 외운 단어</button>
           <button type="button" class="elem800-quiz-pill" data-qscope="all">📚 전체 800</button>
         </div>
-        <div class="elem800-quiz-bar" id="elem800-quiz-mode-bar">
-          <span class="elem800-quiz-bar-label">풀이 방식:</span>
-          <button type="button" class="elem800-quiz-pill mode-active" data-qmode="choice">👆 5지선다 + 말하기</button>
-          <button type="button" class="elem800-quiz-pill" data-qmode="speak_en">🎙️ 보고 영어로 말하기</button>
-        </div>
         <div style="text-align:center;padding:8px 0;">
           <div style="font-size:0.74rem;font-weight:800;color:#64748b;margin-bottom:2px;" id="elem800-quiz-prompt-label">영어 단어를 보고 뜻을 고르거나 말해 보세요</div>
           <div style="font-size:1.65rem;font-weight:900;color:#0f172a;word-break:keep-all;" id="elem800-quiz-word">apple</div>
           <div class="elem800-quiz-actions">
             <button type="button" class="btn btn-blue btn-sm" id="btn-elem800-quiz-speak">🔊 발음 듣기</button>
             <button type="button" class="btn btn-orange btn-sm" id="btn-elem800-quiz-mic">🎙️ 한글 뜻 말하기</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-elem800-quiz-hint" style="display:none;">💡 첫 글자 힌트</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-elem800-quiz-skip" style="display:none;">⏭️ 정답 보기</button>
           </div>
         </div>
         <div class="elem800-quiz-opts" id="elem800-quiz-opts"></div>
@@ -937,6 +940,9 @@
       let fsDb = null;
       let dbSaveTimer = null;
       let currentUserIdentity = { uid: 'child1', label: '김주원', isLoggedIn: true };
+      const isReadOnly = (() => {
+        try { return new URLSearchParams(window.location.search).get('readonly') === '1'; } catch (e) { return false; }
+      })();
 
       function resolveUserIdentity() {
         try {
@@ -2027,7 +2033,8 @@
         weather: 'sunny',
         mood: 'happy',
         masteredElem800: {},
-        vocabQuizScore: 0
+        vocabQuizScore: 0,
+        vocabQuizCurrent: null // { w, dir, opts: [w1..w5] }
       };
 
       async function loadStateFromDb() {
@@ -2043,6 +2050,13 @@
           const localS = window.localStorage && window.localStorage.getItem('family_elem800_score_' + getDbDocId());
           if (localS !== null && localS !== undefined && !isNaN(Number(localS))) {
             state.vocabQuizScore = Math.max(0, Number(localS));
+          }
+          const localQ = window.localStorage && window.localStorage.getItem('family_elem800_curq_' + getDbDocId());
+          if (localQ) {
+            const parsedQ = JSON.parse(localQ);
+            if (parsedQ && parsedQ.w && Array.isArray(parsedQ.opts) && parsedQ.opts.length === 5) {
+              state.vocabQuizCurrent = parsedQ;
+            }
           }
         } catch (e) {}
         if (!fsDb) return;
@@ -2067,6 +2081,9 @@
           if (saved.mood) state.mood = saved.mood;
           if (saved.masteredElem800 && typeof saved.masteredElem800 === 'object') state.masteredElem800 = saved.masteredElem800;
           if (typeof saved.vocabQuizScore === 'number' && !isNaN(saved.vocabQuizScore)) state.vocabQuizScore = Math.max(0, saved.vocabQuizScore);
+          if (saved.vocabQuizCurrent && saved.vocabQuizCurrent.w && Array.isArray(saved.vocabQuizCurrent.opts) && saved.vocabQuizCurrent.opts.length === 5) {
+            state.vocabQuizCurrent = saved.vocabQuizCurrent;
+          }
           const who = currentUserIdentity.label ? ' (' + currentUserIdentity.label + ')' : '';
           setDbBadge('☁️ DB 동기화 완료' + who, '#ecfdf5', '#a7f3d0', '#065f46');
         } catch (e) {
@@ -2076,10 +2093,16 @@
       }
 
       function saveState() {
+        if (isReadOnly) return;
         try {
           if (window.localStorage) {
             window.localStorage.setItem('family_elem800_' + getDbDocId(), JSON.stringify(state.masteredElem800 || {}));
             window.localStorage.setItem('family_elem800_score_' + getDbDocId(), String(Math.max(0, state.vocabQuizScore || 0)));
+            if (state.vocabQuizCurrent) {
+              window.localStorage.setItem('family_elem800_curq_' + getDbDocId(), JSON.stringify(state.vocabQuizCurrent));
+            } else {
+              window.localStorage.removeItem('family_elem800_curq_' + getDbDocId());
+            }
           }
         } catch (e) {}
         if (!fsDb) return;
@@ -2106,6 +2129,7 @@
               mood: state.mood,
               masteredElem800: state.masteredElem800 || {},
               vocabQuizScore: Math.max(0, state.vocabQuizScore || 0),
+              vocabQuizCurrent: state.vocabQuizCurrent || null,
               updatedAt: Date.now()
             };
             await fsDb.collection('family_english_diaries').doc(docId).set(dataObj, { merge: true });
@@ -2517,13 +2541,16 @@
       function renderDiaryMeta() {
         els.diaryDate.value = state.diaryDate;
         els.diaryName.value = state.diaryName;
+        els.diaryDate.disabled = isReadOnly;
+        els.diaryName.disabled = isReadOnly;
         els.weatherSelector.innerHTML = '';
         WEATHER_OPTIONS.forEach(w => {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'icon-opt' + (state.weather === w.id ? ' active' : '');
           btn.textContent = w.icon + ' ' + w.label;
-          btn.addEventListener('click', () => { state.weather = w.id; saveState(); renderDiaryMeta(); renderPrintSheet(); });
+          btn.disabled = isReadOnly;
+          btn.addEventListener('click', () => { if (isReadOnly) return; state.weather = w.id; saveState(); renderDiaryMeta(); renderPrintSheet(); });
           els.weatherSelector.appendChild(btn);
         });
         els.moodSelector.innerHTML = '';
@@ -2532,7 +2559,8 @@
           btn.type = 'button';
           btn.className = 'icon-opt' + (state.mood === m.id ? ' active' : '');
           btn.textContent = m.icon + ' ' + m.label;
-          btn.addEventListener('click', () => { state.mood = m.id; saveState(); renderDiaryMeta(); renderPrintSheet(); });
+          btn.disabled = isReadOnly;
+          btn.addEventListener('click', () => { if (isReadOnly) return; state.mood = m.id; saveState(); renderDiaryMeta(); renderPrintSheet(); });
           els.moodSelector.appendChild(btn);
         });
       }
@@ -2597,10 +2625,14 @@
             const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls + ' btn-sm';
             b.textContent = txt; b.disabled = disabled; b.addEventListener('click', fn); return b;
           };
-          actions.appendChild(mkBtn('btn-ghost', '↑', idx <= 0, () => { const t = state.diary[idx - 1]; state.diary[idx - 1] = state.diary[idx]; state.diary[idx] = t; saveState(); renderDiaryList(); }));
-          actions.appendChild(mkBtn('btn-ghost', '↓', idx >= state.diary.length - 1, () => { const t = state.diary[idx + 1]; state.diary[idx + 1] = state.diary[idx]; state.diary[idx] = t; saveState(); renderDiaryList(); }));
+          if (!isReadOnly) {
+            actions.appendChild(mkBtn('btn-ghost', '↑', idx <= 0, () => { const t = state.diary[idx - 1]; state.diary[idx - 1] = state.diary[idx]; state.diary[idx] = t; saveState(); renderDiaryList(); }));
+            actions.appendChild(mkBtn('btn-ghost', '↓', idx >= state.diary.length - 1, () => { const t = state.diary[idx + 1]; state.diary[idx + 1] = state.diary[idx]; state.diary[idx] = t; saveState(); renderDiaryList(); }));
+          }
           actions.appendChild(mkBtn('btn-purple', '🔊', false, () => safeSpeak(entry.en)));
-          actions.appendChild(mkBtn('btn-red-soft', '삭제', false, () => { state.diary.splice(idx, 1); saveState(); renderDiaryList(); showToast('문장을 삭제했어요.'); }));
+          if (!isReadOnly) {
+            actions.appendChild(mkBtn('btn-red-soft', '삭제', false, () => { state.diary.splice(idx, 1); saveState(); renderDiaryList(); showToast('문장을 삭제했어요.'); }));
+          }
           row.appendChild(actions);
           els.diaryList.appendChild(row);
         });
@@ -2653,6 +2685,7 @@
       }
 
       function addVocabWord(word, ko, ex) {
+        if (isReadOnly) { showToast('👀 읽기 전용 모드에서는 단어를 추가할 수 없어요.'); return; }
         const cleanW = stripPunct(word);
         if (!cleanW) return;
         if (state.savedVocab.some(v => v.word.toLowerCase() === cleanW.toLowerCase())) {
@@ -2666,6 +2699,7 @@
       }
 
       function saveCurrentSentenceVocab() {
+        if (isReadOnly) { showToast('👀 읽기 전용 모드에서는 단어를 저장할 수 없어요.'); return; }
         const s = getCurrentActive();
         const keys = Object.keys(s.vocab || {});
         let added = 0;
@@ -2859,6 +2893,7 @@
       }
 
       function handleAddDiary() {
+        if (isReadOnly) { showToast('👀 읽기 전용 모드에서는 일기를 추가할 수 없어요.'); return; }
         const s = getCurrentActive();
         const targetDate = state.diaryDate || todayIso;
         if (state.diary.some(item => item.en === s.en && (item.date || targetDate) === targetDate)) {
@@ -3118,11 +3153,11 @@
         quizActive: false,
         quizDeck: [],
         quizCurrent: null,
+        quizOpts: [],
         quizCount: 0,
         quizDir: 'en2ko', // 'en2ko' (뜻 찾기) | 'ko2en' (영단어 찾기)
         quizLocked: false,
         quizScope: 'mastered', // 'mastered' | 'unmastered' | 'all'
-        quizMode: 'choice', // 'choice' | 'speak_en'
         quizRecognition: null,
         quizListening: false
       };
@@ -3148,13 +3183,10 @@
         quizBox: document.getElementById('elem800-quiz-box'),
         quizStatus: document.getElementById('elem800-quiz-status'),
         quizScopeBar: document.getElementById('elem800-quiz-scope-bar'),
-        quizModeBar: document.getElementById('elem800-quiz-mode-bar'),
         quizPromptLabel: document.getElementById('elem800-quiz-prompt-label'),
         quizWord: document.getElementById('elem800-quiz-word'),
         quizSpeak: document.getElementById('btn-elem800-quiz-speak'),
         quizMic: document.getElementById('btn-elem800-quiz-mic'),
-        quizHint: document.getElementById('btn-elem800-quiz-hint'),
-        quizSkip: document.getElementById('btn-elem800-quiz-skip'),
         quizOpts: document.getElementById('elem800-quiz-opts'),
         quizFeedback: document.getElementById('elem800-quiz-feedback'),
         quizClose: document.getElementById('btn-elem800-quiz-close')
@@ -3205,9 +3237,13 @@
         if (e8.barFill) e8.barFill.style.width = pct + '%';
         if (e8.btnQuiz) {
           const curScore = Math.max(0, state.vocabQuizScore || 0);
-          e8.btnQuiz.textContent = masteredCount < 50
-            ? '🔒 퀴즈 (' + masteredCount + '/50단어)'
-            : '🎯 무한 퀴즈 (🏆 ' + curScore + '점)';
+          if (isReadOnly) {
+            e8.btnQuiz.textContent = '👀 퀴즈 점수: 🏆 ' + curScore + '점 (보기전용)';
+          } else {
+            e8.btnQuiz.textContent = masteredCount < 50
+              ? '🔒 퀴즈 (' + masteredCount + '/50단어)'
+              : '🎯 무한 퀴즈 (🏆 ' + curScore + '점)';
+          }
         }
 
         const filtered = getFilteredElem800();
@@ -3258,7 +3294,7 @@
             '<div class="elem800-foot">' +
               '<button type="button" class="elem800-mini-btn btn-e8-speak">🔊 발음</button>' +
               '<label class="elem800-check-label' + (isM ? ' checked' : '') + '">' +
-                '<input type="checkbox" class="elem800-check-input"' + (isM ? ' checked' : '') + ' />' +
+                '<input type="checkbox" class="elem800-check-input"' + (isM ? ' checked' : '') + (isReadOnly ? ' disabled' : '') + ' />' +
                 '<span>' + (isM ? '외움' : '외우기') + '</span>' +
               '</label>' +
             '</div>';
@@ -3281,6 +3317,11 @@
           const chkInput = card.querySelector('.elem800-check-input');
           chkInput.addEventListener('change', (ev) => {
             ev.stopPropagation();
+            if (isReadOnly) {
+              chkInput.checked = isM;
+              showToast('👀 읽기 전용 모드에서는 외움 체크를 변경할 수 없어요.');
+              return;
+            }
             if (!state.masteredElem800) state.masteredElem800 = {};
             if (chkInput.checked) {
               state.masteredElem800[key] = true;
@@ -3305,8 +3346,7 @@
         elem800State.quizListening = false;
         if (e8.quizMic) {
           e8.quizMic.classList.remove('btn-mic-listening');
-          const needEn = elem800State.quizMode === 'speak_en' || elem800State.quizDir === 'ko2en';
-          e8.quizMic.textContent = needEn ? '🎙️ 영어로 말하기' : '🎙️ 한글 뜻 말하기';
+          e8.quizMic.textContent = elem800State.quizDir === 'ko2en' ? '🎙️ 영어로 말하기' : '🎙️ 한글 뜻 말하기';
         }
       }
 
@@ -3323,11 +3363,6 @@
             else if (sc === 'all') btn.textContent = '📚 전체 ' + elem800List.length;
           });
         }
-        if (e8.quizModeBar) {
-          e8.quizModeBar.querySelectorAll('.elem800-quiz-pill').forEach(btn => {
-            btn.classList.toggle('mode-active', elem800State.quizMode === btn.dataset.qmode);
-          });
-        }
       }
 
       function getElem800QuizPool(scope) {
@@ -3335,6 +3370,20 @@
         if (scope === 'mastered') return elem800List.filter(it => !!masteredMap[it.w.toLowerCase()]);
         if (scope === 'unmastered') return elem800List.filter(it => !masteredMap[it.w.toLowerCase()]);
         return elem800List;
+      }
+
+      function restoreSavedQuizQuestion() {
+        const saved = state.vocabQuizCurrent;
+        if (!saved || !saved.w || !Array.isArray(saved.opts) || saved.opts.length !== 5) return false;
+        const qItem = elem800List.find(x => x.w === saved.w);
+        if (!qItem) return false;
+        const optItems = saved.opts.map(w => elem800List.find(x => x.w === w)).filter(Boolean);
+        if (optItems.length !== 5) return false;
+        elem800State.quizCurrent = qItem;
+        elem800State.quizDir = saved.dir === 'ko2en' ? 'ko2en' : 'en2ko';
+        elem800State.quizOpts = optItems;
+        if (elem800State.quizCount === 0) elem800State.quizCount = 1;
+        return true;
       }
 
       function drawNextElem800QuizItem() {
@@ -3347,15 +3396,24 @@
             elem800State.quizDeck.push(elem800State.quizDeck.shift());
           }
         }
-        elem800State.quizCurrent = elem800State.quizDeck.shift();
+        const qItem = elem800State.quizDeck.shift();
+        const dir = Math.random() < 0.5 ? 'en2ko' : 'ko2en';
+        const wrongPool = elem800List.filter(x => x.w !== qItem.w).sort(() => Math.random() - 0.5).slice(0, 4);
+        const options = [qItem, ...wrongPool].sort(() => Math.random() - 0.5);
+        elem800State.quizCurrent = qItem;
+        elem800State.quizDir = dir;
+        elem800State.quizOpts = options;
         elem800State.quizCount++;
-        elem800State.quizDir = elem800State.quizMode === 'speak_en'
-          ? 'ko2en'
-          : (Math.random() < 0.5 ? 'en2ko' : 'ko2en');
+        state.vocabQuizCurrent = { w: qItem.w, dir, opts: options.map(o => o.w) };
+        saveState();
       }
 
       function startElem800Quiz(explicitScope) {
         stopElem800QuizVoice();
+        if (isReadOnly) {
+          showToast('👀 다른 가족의 퀴즈는 볼 수만 있고 풀 수 없어요!');
+          return;
+        }
         const masteredCount = getElem800QuizPool('mastered').length;
         if (masteredCount < 50) {
           showToast('🔒 외운 단어가 50개 이상일 때부터 퀴즈를 풀 수 있어요! (현재 ' + masteredCount + ' / 50개)');
@@ -3363,22 +3421,35 @@
         }
         if (explicitScope) {
           elem800State.quizScope = explicitScope;
+          let scPool = getElem800QuizPool(elem800State.quizScope);
+          if (scPool.length === 0) {
+            showToast('선택한 범위에 단어가 없어 내가 외운 단어에서 출제할게요!');
+            elem800State.quizScope = 'mastered';
+            scPool = getElem800QuizPool('mastered');
+          }
+          elem800State.quizDeck = [...scPool].sort(() => Math.random() - 0.5);
+          updateElem800QuizControlsUI();
+          if (state.vocabQuizCurrent) {
+            showToast('출제 범위를 변경했어요! 현재 문제에 답하면 다음 문제부터 적용됩니다.');
+            return;
+          }
         }
         let source = getElem800QuizPool(elem800State.quizScope);
         if (source.length === 0) {
-          showToast('선택한 범위에 단어가 없어 내가 외운 단어에서 출제할게요!');
           elem800State.quizScope = 'mastered';
           source = getElem800QuizPool('mastered');
         }
         if (source.length === 0) return;
         elem800State.quizActive = true;
-        elem800State.quizDeck = [...source].sort(() => Math.random() - 0.5);
-        elem800State.quizCurrent = null;
-        elem800State.quizCount = 0;
+        if (elem800State.quizDeck.length === 0) {
+          elem800State.quizDeck = [...source].sort(() => Math.random() - 0.5);
+        }
         elem800State.quizLocked = false;
         e8.quizBox.classList.add('show');
         updateElem800QuizControlsUI();
-        drawNextElem800QuizItem();
+        if (!restoreSavedQuizQuestion()) {
+          drawNextElem800QuizItem();
+        }
         renderElem800QuizQuestion();
         setTimeout(notifyParentHeight, 60);
       }
@@ -3388,6 +3459,7 @@
         elem800State.quizLocked = true;
         stopElem800QuizVoice();
         state.vocabQuizScore = Math.max(0, (state.vocabQuizScore || 0) + 1);
+        state.vocabQuizCurrent = null;
         if (!state.masteredElem800) state.masteredElem800 = {};
         state.masteredElem800[qItem.w.toLowerCase()] = true;
         saveState();
@@ -3409,6 +3481,7 @@
         stopElem800QuizVoice();
         const prevScore = Math.max(0, state.vocabQuizScore || 0);
         state.vocabQuizScore = Math.max(0, prevScore - 1);
+        state.vocabQuizCurrent = null;
         saveState();
         renderElem800();
         e8.quizStatus.textContent = '🎯 무한 퀴즈 #' + elem800State.quizCount + ' · 🏆 점수 ' + state.vocabQuizScore + '점';
@@ -3455,7 +3528,7 @@
 
       function startElem800QuizVoice() {
         const qItem = elem800State.quizCurrent;
-        if (!qItem || elem800State.quizLocked) return;
+        if (!qItem || elem800State.quizLocked || isReadOnly) return;
         if (elem800State.quizListening) {
           stopElem800QuizVoice();
           return;
@@ -3468,7 +3541,7 @@
         }
         stopElem800QuizVoice();
         try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
-        const expectEnglish = elem800State.quizMode === 'speak_en' || elem800State.quizDir === 'ko2en';
+        const expectEnglish = elem800State.quizDir === 'ko2en';
         const rec = new SR();
         rec.lang = expectEnglish ? 'en-US' : 'ko-KR';
         rec.interimResults = false;
@@ -3504,7 +3577,7 @@
             handleElem800QuizCorrect(qItem, '🗣️ "' + heard + '" → 🎉 정답! (+1점 → ' + nextScore + '점)');
           } else {
             e8.quizFeedback.style.color = '#b45309';
-            e8.quizFeedback.textContent = '🗣️ "' + (heard || '인식 안됨') + '" — 아쉬워요! 다시 말하거나 ' + (elem800State.quizMode === 'speak_en' ? '힌트를 눌러 보세요.' : '보기를 눌러 보세요.');
+            e8.quizFeedback.textContent = '🗣️ "' + (heard || '인식 안됨') + '" — 아쉬워요! 다시 말하거나 아래 5개 보기에서 골라 보세요.';
           }
         };
         rec.onerror = (ev) => {
@@ -3529,8 +3602,7 @@
         const qItem = elem800State.quizCurrent;
         if (!qItem) return;
         elem800State.quizLocked = false;
-        const isSpeakEn = elem800State.quizMode === 'speak_en';
-        const isKo2En = isSpeakEn || elem800State.quizDir === 'ko2en';
+        const isKo2En = elem800State.quizDir === 'ko2en';
         const curScore = Math.max(0, state.vocabQuizScore || 0);
         e8.quizStatus.textContent = '🎯 무한 퀴즈 #' + elem800State.quizCount + ' · 🏆 점수 ' + curScore + '점';
         e8.quizFeedback.textContent = '';
@@ -3540,53 +3612,40 @@
           e8.quizMic.textContent = isKo2En ? '🎙️ 영어로 말하기' : '🎙️ 한글 뜻 말하기';
         }
 
-        if (isSpeakEn) {
-          if (e8.quizPromptLabel) e8.quizPromptLabel.textContent = '[영어로 말하기] 한글 뜻을 보고 영어 단어를 말해 보세요!';
+        if (isKo2En) {
+          if (e8.quizPromptLabel) e8.quizPromptLabel.textContent = '[영단어 찾기] 한글 뜻을 보고 알맞은 영어 단어를 고르거나 말해 보세요!';
           e8.quizWord.textContent = qItem.m;
           if (e8.quizSpeak) e8.quizSpeak.style.display = 'none';
-          if (e8.quizHint) e8.quizHint.style.display = 'inline-flex';
-          if (e8.quizSkip) {
-            e8.quizSkip.style.display = 'inline-flex';
-            e8.quizSkip.textContent = '⏭️ 정답 보기 (-1점)';
-          }
-          e8.quizOpts.innerHTML = '';
         } else {
-          if (isKo2En) {
-            if (e8.quizPromptLabel) e8.quizPromptLabel.textContent = '[영단어 찾기] 한글 뜻을 보고 알맞은 영어 단어를 고르거나 말해 보세요!';
-            e8.quizWord.textContent = qItem.m;
-            if (e8.quizSpeak) e8.quizSpeak.style.display = 'none';
-          } else {
-            if (e8.quizPromptLabel) e8.quizPromptLabel.textContent = '[뜻 찾기] 영어 단어를 보고 알맞은 한글 뜻을 고르거나 말해 보세요!';
-            e8.quizWord.textContent = qItem.w;
-            if (e8.quizSpeak) e8.quizSpeak.style.display = 'inline-flex';
-            speakText(qItem.w, true, 0.85);
-          }
-          if (e8.quizHint) e8.quizHint.style.display = 'none';
-          if (e8.quizSkip) e8.quizSkip.style.display = 'none';
-
-          const wrongPool = elem800List.filter(x => x.w !== qItem.w).sort(() => Math.random() - 0.5).slice(0, 4);
-          const options = [qItem, ...wrongPool].sort(() => Math.random() - 0.5);
-          e8.quizOpts.innerHTML = '';
-          options.forEach(opt => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'elem800-quiz-opt';
-            btn.textContent = isKo2En ? opt.w : opt.m;
-            btn.addEventListener('click', () => {
-              if (elem800State.quizLocked) return;
-              if (opt.w === qItem.w) {
-                btn.classList.add('correct');
-                if (isKo2En) speakText(qItem.w, true, 0.85);
-                handleElem800QuizCorrect(qItem);
-              } else {
-                btn.classList.add('wrong');
-                if (isKo2En) speakText(qItem.w, true, 0.85);
-                handleElem800QuizWrong(qItem);
-              }
-            });
-            e8.quizOpts.appendChild(btn);
-          });
+          if (e8.quizPromptLabel) e8.quizPromptLabel.textContent = '[뜻 찾기] 영어 단어를 보고 알맞은 한글 뜻을 고르거나 말해 보세요!';
+          e8.quizWord.textContent = qItem.w;
+          if (e8.quizSpeak) e8.quizSpeak.style.display = 'inline-flex';
+          speakText(qItem.w, true, 0.85);
         }
+
+        const options = (elem800State.quizOpts && elem800State.quizOpts.length === 5)
+          ? elem800State.quizOpts
+          : [qItem, ...elem800List.filter(x => x.w !== qItem.w).sort(() => Math.random() - 0.5).slice(0, 4)].sort(() => Math.random() - 0.5);
+        e8.quizOpts.innerHTML = '';
+        options.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'elem800-quiz-opt';
+          btn.textContent = isKo2En ? opt.w : opt.m;
+          btn.addEventListener('click', () => {
+            if (elem800State.quizLocked) return;
+            if (opt.w === qItem.w) {
+              btn.classList.add('correct');
+              if (isKo2En) speakText(qItem.w, true, 0.85);
+              handleElem800QuizCorrect(qItem);
+            } else {
+              btn.classList.add('wrong');
+              if (isKo2En) speakText(qItem.w, true, 0.85);
+              handleElem800QuizWrong(qItem);
+            }
+          });
+          e8.quizOpts.appendChild(btn);
+        });
         setTimeout(notifyParentHeight, 60);
       }
 
@@ -3608,6 +3667,7 @@
       if (e8.btnNext) e8.btnNext.addEventListener('click', () => { elem800State.page++; renderElem800(); });
       if (e8.selectAllInput) {
         e8.selectAllInput.addEventListener('change', () => {
+          if (isReadOnly) { e8.selectAllInput.checked = !e8.selectAllInput.checked; return; }
           const filtered = getFilteredElem800();
           const startIdx = (elem800State.page - 1) * elem800State.perPage;
           const pageItems = filtered.slice(startIdx, startIdx + elem800State.perPage);
@@ -3634,37 +3694,11 @@
       if (e8.quizClose) e8.quizClose.addEventListener('click', () => { stopElem800QuizVoice(); elem800State.quizActive = false; e8.quizBox.classList.remove('show'); setTimeout(notifyParentHeight, 60); });
       if (e8.quizSpeak) e8.quizSpeak.addEventListener('click', () => { const cur = elem800State.quizCurrent; if (cur) speakText(cur.w, true, 0.85); });
       if (e8.quizMic) e8.quizMic.addEventListener('click', startElem800QuizVoice);
-      if (e8.quizHint) e8.quizHint.addEventListener('click', () => {
-        const cur = elem800State.quizCurrent;
-        if (!cur) return;
-        const w = cur.w;
-        const hintStr = w[0] + ' ' + '_ '.repeat(Math.max(1, w.length - 1)).trim() + ' (' + w.length + '글자)';
-        e8.quizFeedback.style.color = '#0369a1';
-        e8.quizFeedback.textContent = '💡 힌트: ' + hintStr;
-      });
-      if (e8.quizSkip) e8.quizSkip.addEventListener('click', () => {
-        const cur = elem800State.quizCurrent;
-        if (!cur || elem800State.quizLocked) return;
-        speakText(cur.w, true, 0.85);
-        handleElem800QuizWrong(cur);
-      });
       if (e8.quizScopeBar) {
         e8.quizScopeBar.addEventListener('click', (ev) => {
           const btn = ev.target.closest('.elem800-quiz-pill');
           if (!btn || !btn.dataset.qscope) return;
           startElem800Quiz(btn.dataset.qscope);
-        });
-      }
-      if (e8.quizModeBar) {
-        e8.quizModeBar.addEventListener('click', (ev) => {
-          const btn = ev.target.closest('.elem800-quiz-pill');
-          if (!btn || !btn.dataset.qmode) return;
-          elem800State.quizMode = btn.dataset.qmode;
-          elem800State.quizDir = elem800State.quizMode === 'speak_en'
-            ? 'ko2en'
-            : (Math.random() < 0.5 ? 'en2ko' : 'ko2en');
-          updateElem800QuizControlsUI();
-          renderElem800QuizQuestion();
         });
       }
 
@@ -3673,6 +3707,13 @@
         try {
           if (window.parent && window.parent !== window) {
             document.body.classList.add('in-iframe');
+          }
+          if (isReadOnly) {
+            document.body.classList.add('read-only');
+            const roBanner = document.getElementById('readonly-banner');
+            const whoInfo = resolveUserIdentity();
+            const whoName = whoInfo.label || '다른 가족';
+            if (roBanner) roBanner.textContent = '👀 읽기 전용 모드 — [' + whoName + ']님의 영어 일기·단어장을 보고 있어요. 수정·체크·퀴즈는 본인만 할 수 있어요.';
           }
           const view = new URLSearchParams(window.location.search).get('view');
           const appShell = document.querySelector('.app-shell');

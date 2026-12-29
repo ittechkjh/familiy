@@ -11381,10 +11381,14 @@
 
       const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
       const [deviceControls, setDeviceControls] = useState({});
-      const [englishDiaryMemberId, setEnglishDiaryMemberId] = useState('child1');
+      const [englishDiaryMemberId, setEnglishDiaryMemberId] = useState('');
       const [englishSubView, setEnglishSubView] = useState('diary'); // 'diary' | 'vocab'
       const [englishIframeHeight, setEnglishIframeHeight] = useState(1100);
       const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+      useEffect(() => {
+        setEnglishDiaryMemberId('');
+      }, [currentMemberId]);
 
       useEffect(() => {
         const handleEngMsg = (e) => {
@@ -15152,9 +15156,10 @@
 
             {/* 신규: 주원·주아 영어 일기 조립소 & 초등 필수 800 단어장 탭 */}
             {mainTab === 'english' && (() => {
-              const targetMemberId = isParent ? englishDiaryMemberId : currentMember.id;
+              const targetMemberId = englishDiaryMemberId || (isParent ? 'child1' : currentMember.id);
               const targetMemberObj = FAMILY_MEMBERS.find(m => m.id === targetMemberId) || currentMember;
-              const diaryUrl = `english.html?uid=${encodeURIComponent(targetMemberObj.id)}&name=${encodeURIComponent(targetMemberObj.name)}&view=${englishSubView}&v=20261229i`;
+              const isEnglishReadOnly = !isParent && targetMemberObj.id !== currentMember.id;
+              const diaryUrl = `english.html?uid=${encodeURIComponent(targetMemberObj.id)}&name=${encodeURIComponent(targetMemberObj.name)}&view=${englishSubView}&readonly=${isEnglishReadOnly ? '1' : '0'}&v=20261229j`;
               return (
                 <section className="space-y-2">
                   <div className="bg-white rounded-2xl p-2 sm:p-3 border border-orange-200/80 shadow-xs space-y-1.5">
@@ -15194,40 +15199,44 @@
                       </a>
                     </div>
 
-                    {isParent && (
-                      <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-                        {KIDS_MEMBERS.map(kid => (
+                    <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                      {KIDS_MEMBERS.map(kid => {
+                        const isSelected = targetMemberObj.id === kid.id;
+                        const isViewOnlyKid = !isParent && kid.id !== currentMember.id;
+                        return (
                           <button
                             key={kid.id}
                             type="button"
                             onClick={() => setEnglishDiaryMemberId(kid.id)}
                             className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition shrink-0 ${
-                              englishDiaryMemberId === kid.id
-                                ? 'bg-slate-800 text-white shadow-xs'
+                              isSelected
+                                ? (isViewOnlyKid ? 'bg-amber-600 text-white shadow-xs' : 'bg-slate-800 text-white shadow-xs')
                                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                             }`}
                           >
-                            {kid.avatar} {kid.name}
+                            {kid.avatar} {kid.name}{isViewOnlyKid ? ' 👀' : ''}
                           </button>
-                        ))}
+                        );
+                      })}
+                      {isParent && (
                         <button
                           type="button"
                           onClick={() => setEnglishDiaryMemberId(currentMember.id)}
                           className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition shrink-0 ${
-                            englishDiaryMemberId === currentMember.id
+                            targetMemberObj.id === currentMember.id
                               ? 'bg-indigo-600 text-white shadow-xs'
                               : 'bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700'
                           }`}
                         >
                           {currentMember.avatar} 내 기록
                         </button>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
 
                   <div className="w-full overflow-hidden rounded-2xl">
                     <iframe
-                      key={`${targetMemberObj.id}_${englishSubView}`}
+                      key={`${targetMemberObj.id}_${englishSubView}_${isEnglishReadOnly ? 'ro' : 'rw'}`}
                       src={diaryUrl}
                       title={`${targetMemberObj.name} ${englishSubView === 'vocab' ? '단어장' : '영어 일기 조립소'}`}
                       className="w-full border-0 block"
