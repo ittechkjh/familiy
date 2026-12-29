@@ -389,6 +389,14 @@
     .elem800-quiz-opt:hover { border-color: #16a34a; background: #f0fdf4; }
     .elem800-quiz-opt.correct { background: #dcfce7; border-color: #16a34a; color: #166534; }
     .elem800-quiz-opt.wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+    .elem800-quiz-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+    .elem800-quiz-bar-label { font-size: 0.72rem; font-weight: 800; color: #475569; margin-right: 2px; }
+    .elem800-quiz-pill { border: 1.5px solid #cbd5e1; background: #fff; color: #334155; border-radius: 999px; padding: 4px 10px; font-size: 0.74rem; font-weight: 800; cursor: pointer; transition: all 0.12s; }
+    .elem800-quiz-pill.active { background: #16a34a; border-color: #15803d; color: #fff; }
+    .elem800-quiz-pill.mode-active { background: #2563eb; border-color: #1d4ed8; color: #fff; }
+    .elem800-quiz-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
+    .btn-mic-listening { background: #ef4444 !important; border-color: #dc2626 !important; color: #fff !important; animation: pulseMic 1s infinite; }
+    @keyframes pulseMic { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.45); } 50% { box-shadow: 0 0 0 8px rgba(239,68,68,0); } }
 
     /* View Mode Separation (Diary vs Vocab) */
     body.view-vocab .app-shell > section:not(#elem800-section),
@@ -809,13 +817,30 @@
 
       <!-- 랜덤 10문제 퀴즈 박스 -->
       <div class="elem800-quiz-box" id="elem800-quiz-box">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;">
           <span style="font-size:0.84rem;font-weight:900;color:#166534;" id="elem800-quiz-status">🎯 퀴즈 1 / 10</span>
           <button type="button" class="btn btn-ghost btn-sm" id="btn-elem800-quiz-close">✕ 퀴즈 닫기</button>
         </div>
+        <div class="elem800-quiz-bar" id="elem800-quiz-scope-bar">
+          <span class="elem800-quiz-bar-label">출제 범위:</span>
+          <button type="button" class="elem800-quiz-pill" data-qscope="mastered">✅ 내가 외운 단어</button>
+          <button type="button" class="elem800-quiz-pill" data-qscope="unmastered">⬜ 안 외운 단어</button>
+          <button type="button" class="elem800-quiz-pill" data-qscope="all">📚 전체 800</button>
+        </div>
+        <div class="elem800-quiz-bar" id="elem800-quiz-mode-bar">
+          <span class="elem800-quiz-bar-label">풀이 방식:</span>
+          <button type="button" class="elem800-quiz-pill mode-active" data-qmode="choice">👆 4지선다 + 뜻 말하기</button>
+          <button type="button" class="elem800-quiz-pill" data-qmode="speak_en">🎙️ 보고 영어로 말하기</button>
+        </div>
         <div style="text-align:center;padding:8px 0;">
-          <div style="font-size:1.7rem;font-weight:900;color:#0f172a;" id="elem800-quiz-word">apple</div>
-          <button type="button" class="btn btn-blue btn-sm" id="btn-elem800-quiz-speak" style="margin-top:6px;">🔊 발음 다시 듣기</button>
+          <div style="font-size:0.74rem;font-weight:800;color:#64748b;margin-bottom:2px;" id="elem800-quiz-prompt-label">영어 단어를 보고 뜻을 고르거나 말해 보세요</div>
+          <div style="font-size:1.65rem;font-weight:900;color:#0f172a;word-break:keep-all;" id="elem800-quiz-word">apple</div>
+          <div class="elem800-quiz-actions">
+            <button type="button" class="btn btn-blue btn-sm" id="btn-elem800-quiz-speak">🔊 발음 듣기</button>
+            <button type="button" class="btn btn-orange btn-sm" id="btn-elem800-quiz-mic">🎙️ 한글 뜻 말하기</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-elem800-quiz-hint" style="display:none;">💡 첫 글자 힌트</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-elem800-quiz-skip" style="display:none;">⏭️ 정답 보기</button>
+          </div>
         </div>
         <div class="elem800-quiz-opts" id="elem800-quiz-opts"></div>
         <div id="elem800-quiz-feedback" style="margin-top:10px;text-align:center;font-size:0.84rem;font-weight:800;min-height:20px;"></div>
@@ -3085,7 +3110,11 @@
         quizItems: [],
         quizIdx: 0,
         quizScore: 0,
-        quizLocked: false
+        quizLocked: false,
+        quizScope: 'mastered', // 'mastered' | 'unmastered' | 'all'
+        quizMode: 'choice', // 'choice' | 'speak_en'
+        quizRecognition: null,
+        quizListening: false
       };
 
       const e8 = {
@@ -3108,8 +3137,14 @@
         btnQuiz: document.getElementById('btn-elem800-quiz'),
         quizBox: document.getElementById('elem800-quiz-box'),
         quizStatus: document.getElementById('elem800-quiz-status'),
+        quizScopeBar: document.getElementById('elem800-quiz-scope-bar'),
+        quizModeBar: document.getElementById('elem800-quiz-mode-bar'),
+        quizPromptLabel: document.getElementById('elem800-quiz-prompt-label'),
         quizWord: document.getElementById('elem800-quiz-word'),
         quizSpeak: document.getElementById('btn-elem800-quiz-speak'),
+        quizMic: document.getElementById('btn-elem800-quiz-mic'),
+        quizHint: document.getElementById('btn-elem800-quiz-hint'),
+        quizSkip: document.getElementById('btn-elem800-quiz-skip'),
         quizOpts: document.getElementById('elem800-quiz-opts'),
         quizFeedback: document.getElementById('elem800-quiz-feedback'),
         quizClose: document.getElementById('btn-elem800-quiz-close')
@@ -3246,10 +3281,66 @@
         setTimeout(notifyParentHeight, 60);
       }
 
-      function startElem800Quiz() {
-        const pool = getFilteredElem800();
-        const source = pool.length >= 4 ? pool : elem800List;
-        if (source.length < 4) return;
+      function stopElem800QuizVoice() {
+        if (elem800State.quizRecognition) {
+          try { elem800State.quizRecognition.onend = null; elem800State.quizRecognition.onerror = null; elem800State.quizRecognition.onresult = null; elem800State.quizRecognition.stop(); } catch (e) {}
+          elem800State.quizRecognition = null;
+        }
+        elem800State.quizListening = false;
+        if (e8.quizMic) {
+          e8.quizMic.classList.remove('btn-mic-listening');
+          e8.quizMic.textContent = elem800State.quizMode === 'speak_en' ? '🎙️ 영어로 말하기' : '🎙️ 한글 뜻 말하기';
+        }
+      }
+
+      function updateElem800QuizControlsUI() {
+        const masteredMap = state.masteredElem800 || {};
+        const masteredCnt = elem800List.filter(it => !!masteredMap[it.w.toLowerCase()]).length;
+        const unmasteredCnt = elem800List.length - masteredCnt;
+        if (e8.quizScopeBar) {
+          e8.quizScopeBar.querySelectorAll('.elem800-quiz-pill').forEach(btn => {
+            const sc = btn.dataset.qscope;
+            btn.classList.toggle('active', elem800State.quizScope === sc);
+            if (sc === 'mastered') btn.textContent = '✅ 내가 외운 단어 (' + masteredCnt + ')';
+            else if (sc === 'unmastered') btn.textContent = '⬜ 안 외운 단어 (' + unmasteredCnt + ')';
+            else if (sc === 'all') btn.textContent = '📚 전체 ' + elem800List.length;
+          });
+        }
+        if (e8.quizModeBar) {
+          e8.quizModeBar.querySelectorAll('.elem800-quiz-pill').forEach(btn => {
+            btn.classList.toggle('mode-active', elem800State.quizMode === btn.dataset.qmode);
+          });
+        }
+      }
+
+      function getElem800QuizPool(scope) {
+        const masteredMap = state.masteredElem800 || {};
+        if (scope === 'mastered') return elem800List.filter(it => !!masteredMap[it.w.toLowerCase()]);
+        if (scope === 'unmastered') return elem800List.filter(it => !masteredMap[it.w.toLowerCase()]);
+        return elem800List;
+      }
+
+      function startElem800Quiz(explicitScope) {
+        stopElem800QuizVoice();
+        if (explicitScope) {
+          elem800State.quizScope = explicitScope;
+        } else {
+          const masteredPool = getElem800QuizPool('mastered');
+          if (elem800State.quizScope === 'mastered' && masteredPool.length === 0) {
+            elem800State.quizScope = 'all';
+          }
+        }
+        let source = getElem800QuizPool(elem800State.quizScope);
+        if (source.length === 0) {
+          if (elem800State.quizScope === 'mastered') {
+            showToast('먼저 [외우기] 체크박스로 외운 단어를 1개 이상 체크해 주세요!');
+          } else {
+            showToast('출제할 단어가 없어 전체 단어에서 출제할게요!');
+          }
+          elem800State.quizScope = 'all';
+          source = elem800List;
+        }
+        if (source.length === 0) return;
         const shuffled = [...source].sort(() => Math.random() - 0.5).slice(0, Math.min(10, source.length));
         elem800State.quizActive = true;
         elem800State.quizItems = shuffled;
@@ -3257,59 +3348,203 @@
         elem800State.quizScore = 0;
         elem800State.quizLocked = false;
         e8.quizBox.classList.add('show');
+        updateElem800QuizControlsUI();
         renderElem800QuizQuestion();
+        setTimeout(notifyParentHeight, 60);
+      }
+
+      function handleElem800QuizCorrect(qItem, detailMsg) {
+        if (elem800State.quizLocked) return;
+        elem800State.quizLocked = true;
+        stopElem800QuizVoice();
+        elem800State.quizScore++;
+        if (!state.masteredElem800) state.masteredElem800 = {};
+        state.masteredElem800[qItem.w.toLowerCase()] = true;
+        state.stars += 5;
+        saveState();
+        renderStats();
+        renderElem800();
+        updateElem800QuizControlsUI();
+        e8.quizFeedback.style.color = '#166534';
+        e8.quizFeedback.textContent = detailMsg || ('🎉 정답! [' + qItem.w + ' = ' + qItem.m + '] (+5점)');
+        setTimeout(() => {
+          elem800State.quizIdx++;
+          renderElem800QuizQuestion();
+        }, 1100);
+      }
+
+      function checkKoreanVoiceMatch(transcripts, meaningStr) {
+        const cleanKo = (s) => String(s || '').replace(/\(.*?\)/g, '').replace(/[~·,\.\!\?\-\s]/g, '').trim();
+        const rawTokens = String(meaningStr || '').split(/[,\/]/).map(t => cleanKo(t)).filter(Boolean);
+        const fullClean = cleanKo(meaningStr);
+        for (const tr of transcripts) {
+          const spoken = cleanKo(tr);
+          if (!spoken) continue;
+          if (spoken === fullClean) return true;
+          for (const tok of rawTokens) {
+            if (spoken === tok) return true;
+            if (tok.length >= 2 && spoken.includes(tok)) return true;
+            if (spoken.length >= 2 && tok.includes(spoken)) return true;
+          }
+        }
+        return false;
+      }
+
+      function checkEnglishVoiceMatch(transcripts, targetWord) {
+        const cleanEn = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+        const target = cleanEn(targetWord);
+        const targetCompact = target.replace(/\s+/g, '');
+        for (const tr of transcripts) {
+          const spoken = cleanEn(tr);
+          if (!spoken) continue;
+          if (spoken === target || spoken.replace(/\s+/g, '') === targetCompact) return true;
+          const words = spoken.split(' ');
+          if (words.includes(target)) return true;
+        }
+        return false;
+      }
+
+      function startElem800QuizVoice() {
+        const qItem = elem800State.quizItems[elem800State.quizIdx];
+        if (!qItem || elem800State.quizLocked) return;
+        if (elem800State.quizListening) {
+          stopElem800QuizVoice();
+          return;
+        }
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          e8.quizFeedback.style.color = '#991b1b';
+          e8.quizFeedback.textContent = '⚠️ 이 브라우저에서는 음성 인식을 지원하지 않아요. 크롬/사파리에서 이용해 주세요!';
+          return;
+        }
+        stopElem800QuizVoice();
+        try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+        const rec = new SR();
+        rec.lang = elem800State.quizMode === 'speak_en' ? 'en-US' : 'ko-KR';
+        rec.interimResults = false;
+        rec.maxAlternatives = 5;
+        elem800State.quizRecognition = rec;
+        elem800State.quizListening = true;
+        if (e8.quizMic) {
+          e8.quizMic.classList.add('btn-mic-listening');
+          e8.quizMic.textContent = '🔴 듣는 중... 말해 보세요!';
+        }
+        e8.quizFeedback.style.color = '#1d4ed8';
+        e8.quizFeedback.textContent = elem800State.quizMode === 'speak_en'
+          ? '🎙️ 영어 단어를 또박또박 말해 보세요!'
+          : '🎙️ 한글 뜻을 말해 보세요!';
+
+        rec.onresult = (ev) => {
+          const alts = [];
+          if (ev.results && ev.results[0]) {
+            for (let i = 0; i < ev.results[0].length; i++) {
+              if (ev.results[0][i] && ev.results[0][i].transcript) {
+                alts.push(ev.results[0][i].transcript.trim());
+              }
+            }
+          }
+          const heard = alts[0] || '';
+          stopElem800QuizVoice();
+          const isOk = elem800State.quizMode === 'speak_en'
+            ? checkEnglishVoiceMatch(alts, qItem.w)
+            : checkKoreanVoiceMatch(alts, qItem.m);
+          if (isOk) {
+            if (elem800State.quizMode === 'speak_en') speakText(qItem.w, true, 0.85);
+            handleElem800QuizCorrect(qItem, '🗣️ "' + heard + '" → 🎉 정답! [' + qItem.w + ' = ' + qItem.m + '] (+5점)');
+          } else {
+            e8.quizFeedback.style.color = '#b45309';
+            e8.quizFeedback.textContent = '🗣️ "' + (heard || '인식 안됨') + '" — 아쉬워요! 다시 말하거나 ' + (elem800State.quizMode === 'speak_en' ? '힌트를 눌러 보세요.' : '보기를 눌러 보세요.');
+          }
+        };
+        rec.onerror = (ev) => {
+          stopElem800QuizVoice();
+          e8.quizFeedback.style.color = '#991b1b';
+          if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+            e8.quizFeedback.textContent = '⚠️ 마이크 권한을 허용해 주셔야 말하기 체크가 가능해요!';
+          } else if (ev.error === 'no-speech') {
+            e8.quizFeedback.textContent = '🎙️ 목소리가 들리지 않았어요. 버튼을 다시 누르고 말해 보세요!';
+          } else {
+            e8.quizFeedback.textContent = '⚠️ 음성 인식 오류(' + ev.error + '). 다시 시도해 주세요.';
+          }
+        };
+        rec.onend = () => {
+          if (elem800State.quizListening) stopElem800QuizVoice();
+        };
+        try { rec.start(); } catch (e) { stopElem800QuizVoice(); }
       }
 
       function renderElem800QuizQuestion() {
+        stopElem800QuizVoice();
         const qItem = elem800State.quizItems[elem800State.quizIdx];
         if (!qItem) {
           e8.quizStatus.textContent = '🎉 퀴즈 완료! 점수: ' + elem800State.quizScore + ' / ' + elem800State.quizItems.length;
+          if (e8.quizPromptLabel) e8.quizPromptLabel.textContent = '퀴즈가 끝났어요!';
           e8.quizWord.textContent = '참 잘했어요! 👏';
-          e8.quizOpts.innerHTML = '<button type="button" class="btn btn-green" style="grid-column:1/-1;" id="btn-e8-retry">🔄 새 10문제 다시 도전</button>';
+          if (e8.quizSpeak) e8.quizSpeak.style.display = 'none';
+          if (e8.quizMic) e8.quizMic.style.display = 'none';
+          if (e8.quizHint) e8.quizHint.style.display = 'none';
+          if (e8.quizSkip) e8.quizSkip.style.display = 'none';
+          e8.quizOpts.innerHTML = '<button type="button" class="btn btn-green" style="grid-column:1/-1;" id="btn-e8-retry">🔄 새 문제 다시 도전</button>';
+          e8.quizFeedback.style.color = '#166534';
           e8.quizFeedback.textContent = '맞힌 단어는 자동으로 [✅ 외움] 체크되었어요!';
-          document.getElementById('btn-e8-retry').addEventListener('click', startElem800Quiz);
+          document.getElementById('btn-e8-retry').addEventListener('click', () => startElem800Quiz(elem800State.quizScope));
+          setTimeout(notifyParentHeight, 60);
           return;
         }
         elem800State.quizLocked = false;
+        const isSpeakEn = elem800State.quizMode === 'speak_en';
         e8.quizStatus.textContent = '🎯 퀴즈 ' + (elem800State.quizIdx + 1) + ' / ' + elem800State.quizItems.length + ' (맞힘 ' + elem800State.quizScore + ')';
-        e8.quizWord.textContent = qItem.w;
         e8.quizFeedback.textContent = '';
-        speakText(qItem.w, true, 0.85);
 
-        const wrongPool = elem800List.filter(x => x.w !== qItem.w).sort(() => Math.random() - 0.5).slice(0, 3);
-        const options = [qItem, ...wrongPool].sort(() => Math.random() - 0.5);
-        e8.quizOpts.innerHTML = '';
-        options.forEach(opt => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'elem800-quiz-opt';
-          btn.textContent = opt.m;
-          btn.addEventListener('click', () => {
-            if (elem800State.quizLocked) return;
-            elem800State.quizLocked = true;
-            if (opt.w === qItem.w) {
-              btn.classList.add('correct');
-              elem800State.quizScore++;
-              if (!state.masteredElem800) state.masteredElem800 = {};
-              state.masteredElem800[qItem.w.toLowerCase()] = true;
-              state.stars += 5;
-              saveState();
-              renderStats();
-              renderElem800();
-              e8.quizFeedback.style.color = '#166534';
-              e8.quizFeedback.textContent = '🎉 정답! (+5점 & 외움 자동 체크)';
-            } else {
-              btn.classList.add('wrong');
-              e8.quizFeedback.style.color = '#991b1b';
-              e8.quizFeedback.textContent = '💡 정답은 [' + qItem.m + '] 예요!';
-            }
-            setTimeout(() => {
-              elem800State.quizIdx++;
-              renderElem800QuizQuestion();
-            }, 950);
+        if (e8.quizMic) {
+          e8.quizMic.style.display = 'inline-flex';
+          e8.quizMic.textContent = isSpeakEn ? '🎙️ 영어로 말하기' : '🎙️ 한글 뜻 말하기';
+        }
+
+        if (isSpeakEn) {
+          if (e8.quizPromptLabel) e8.quizPromptLabel.textContent = '한글 뜻을 보고 영어로 말해 보세요!';
+          e8.quizWord.textContent = qItem.m;
+          if (e8.quizSpeak) e8.quizSpeak.style.display = 'none';
+          if (e8.quizHint) e8.quizHint.style.display = 'inline-flex';
+          if (e8.quizSkip) e8.quizSkip.style.display = 'inline-flex';
+          e8.quizOpts.innerHTML = '';
+        } else {
+          if (e8.quizPromptLabel) e8.quizPromptLabel.textContent = '영어 단어를 보고 뜻을 고르거나 말해 보세요!';
+          e8.quizWord.textContent = qItem.w;
+          if (e8.quizSpeak) e8.quizSpeak.style.display = 'inline-flex';
+          if (e8.quizHint) e8.quizHint.style.display = 'none';
+          if (e8.quizSkip) e8.quizSkip.style.display = 'none';
+          speakText(qItem.w, true, 0.85);
+
+          const wrongPool = elem800List.filter(x => x.w !== qItem.w).sort(() => Math.random() - 0.5).slice(0, 3);
+          const options = [qItem, ...wrongPool].sort(() => Math.random() - 0.5);
+          e8.quizOpts.innerHTML = '';
+          options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'elem800-quiz-opt';
+            btn.textContent = opt.m;
+            btn.addEventListener('click', () => {
+              if (elem800State.quizLocked) return;
+              if (opt.w === qItem.w) {
+                btn.classList.add('correct');
+                handleElem800QuizCorrect(qItem, '🎉 정답! (+5점 & 외움 자동 체크)');
+              } else {
+                elem800State.quizLocked = true;
+                stopElem800QuizVoice();
+                btn.classList.add('wrong');
+                e8.quizFeedback.style.color = '#991b1b';
+                e8.quizFeedback.textContent = '💡 정답은 [' + qItem.m + '] 예요!';
+                setTimeout(() => {
+                  elem800State.quizIdx++;
+                  renderElem800QuizQuestion();
+                }, 950);
+              }
+            });
+            e8.quizOpts.appendChild(btn);
           });
-          e8.quizOpts.appendChild(btn);
-        });
+        }
+        setTimeout(notifyParentHeight, 60);
       }
 
       if (e8.statusTabs) {
@@ -3352,9 +3587,47 @@
           renderElem800();
         });
       }
-      if (e8.btnQuiz) e8.btnQuiz.addEventListener('click', startElem800Quiz);
-      if (e8.quizClose) e8.quizClose.addEventListener('click', () => { elem800State.quizActive = false; e8.quizBox.classList.remove('show'); });
+      if (e8.btnQuiz) e8.btnQuiz.addEventListener('click', () => startElem800Quiz());
+      if (e8.quizClose) e8.quizClose.addEventListener('click', () => { stopElem800QuizVoice(); elem800State.quizActive = false; e8.quizBox.classList.remove('show'); setTimeout(notifyParentHeight, 60); });
       if (e8.quizSpeak) e8.quizSpeak.addEventListener('click', () => { const cur = elem800State.quizItems[elem800State.quizIdx]; if (cur) speakText(cur.w, true, 0.85); });
+      if (e8.quizMic) e8.quizMic.addEventListener('click', startElem800QuizVoice);
+      if (e8.quizHint) e8.quizHint.addEventListener('click', () => {
+        const cur = elem800State.quizItems[elem800State.quizIdx];
+        if (!cur) return;
+        const w = cur.w;
+        const hintStr = w[0] + ' ' + '_ '.repeat(Math.max(1, w.length - 1)).trim() + ' (' + w.length + '글자)';
+        e8.quizFeedback.style.color = '#0369a1';
+        e8.quizFeedback.textContent = '💡 힌트: ' + hintStr;
+      });
+      if (e8.quizSkip) e8.quizSkip.addEventListener('click', () => {
+        const cur = elem800State.quizItems[elem800State.quizIdx];
+        if (!cur || elem800State.quizLocked) return;
+        elem800State.quizLocked = true;
+        stopElem800QuizVoice();
+        speakText(cur.w, true, 0.85);
+        e8.quizFeedback.style.color = '#991b1b';
+        e8.quizFeedback.textContent = '💡 정답은 [' + cur.w + '] (' + cur.m + ') 예요!';
+        setTimeout(() => {
+          elem800State.quizIdx++;
+          renderElem800QuizQuestion();
+        }, 1250);
+      });
+      if (e8.quizScopeBar) {
+        e8.quizScopeBar.addEventListener('click', (ev) => {
+          const btn = ev.target.closest('.elem800-quiz-pill');
+          if (!btn || !btn.dataset.qscope) return;
+          startElem800Quiz(btn.dataset.qscope);
+        });
+      }
+      if (e8.quizModeBar) {
+        e8.quizModeBar.addEventListener('click', (ev) => {
+          const btn = ev.target.closest('.elem800-quiz-pill');
+          if (!btn || !btn.dataset.qmode) return;
+          elem800State.quizMode = btn.dataset.qmode;
+          updateElem800QuizControlsUI();
+          renderElem800QuizQuestion();
+        });
+      }
 
       /* ---------------- View Mode Filter (?view=diary | ?view=vocab) ---------------- */
       function applyViewModeFromUrl() {
