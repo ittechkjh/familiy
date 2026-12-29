@@ -391,11 +391,10 @@
     .elem800-quiz-opt.wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
 
     /* View Mode Separation (Diary vs Vocab) */
-    body.view-vocab .app-shell > section:not(#elem800-section):not(#vocab-section),
+    body.view-vocab .app-shell > section:not(#elem800-section),
     body.view-vocab .app-shell > main,
     body.view-vocab #practice-card { display: none !important; }
-    body.view-diary #elem800-section,
-    body.view-diary #vocab-section { display: none !important; }
+    body.view-diary #elem800-section { display: none !important; }
     body.in-iframe { background: transparent; overflow: hidden; }
     body.in-iframe .app-shell { padding: 8px 6px 18px; max-width: 100%; }
 
