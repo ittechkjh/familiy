@@ -1859,6 +1859,8 @@
       const [isRecommendedBooksOpen, setIsRecommendedBooksOpen] = useState(false);
       const [recommendedGradeFilter, setRecommendedGradeFilter] = useState('all'); // 'all', 'low', 'mid', 'high', 'month'
       const [recommendedSearchQuery, setRecommendedSearchQuery] = useState('');
+      const [isAnnualReportOpen, setIsAnnualReportOpen] = useState(false);
+      const [reportYear, setReportYear] = useState(() => currentSystemYear - 1);
 
       // 선택 가능한 연도 목록 (올해 ~ 최소 2035년 + 기록/선택된 연도 자동 포함)
       const availableReadingYears = useMemo(() => {
@@ -1908,6 +1910,152 @@
         const prefix = `${prevYearNum}-`;
         return readingLogs.filter(l => l.date && l.date.startsWith(prefix)).length;
       }, [readingLogs, prevYearNum]);
+
+      const openAnnualReport = (yr) => {
+        const targetYr = yr || (selectedReadingYear !== 'all' && Number(selectedReadingYear) < currentSystemYear
+          ? Number(selectedReadingYear)
+          : (prevYearLogCount > 0 ? prevYearNum : currentSystemYear));
+        setReportYear(targetYr);
+        setIsAnnualReportOpen(true);
+      };
+
+      // 연간 독서 보고서 집계 데이터
+      const annualReportData = useMemo(() => {
+        const prefix = `${reportYear}-`;
+        const yearLogs = readingLogs.filter(l => l.date && l.date.startsWith(prefix));
+        const totalMinutes = yearLogs.reduce((s, l) => s + (Number(l.minutes) || 0), 0);
+        const uniqueDays = new Set(yearLogs.map(l => l.date)).size;
+        const completedBooks = yearLogs
+          .filter(l => l.isCompleted && l.bookTitle)
+          .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+        const monthly = Array.from({ length: 12 }, (_, idx) => {
+          const m = idx + 1;
+          const mPrefix = `${reportYear}-${String(m).padStart(2, '0')}-`;
+          const mLogs = yearLogs.filter(l => l.date && l.date.startsWith(mPrefix));
+          const child1Min = mLogs.filter(l => l.childId === 'child1').reduce((s, l) => s + (Number(l.minutes) || 0), 0);
+          const child2Min = mLogs.filter(l => l.childId === 'child2').reduce((s, l) => s + (Number(l.minutes) || 0), 0);
+          return { month: m, child1Min, child2Min, totalMin: child1Min + child2Min };
+        });
+        const maxMonthMin = Math.max(1, ...monthly.map(m => m.totalMin));
+        const bestMonth = monthly.reduce((best, cur) => (cur.totalMin > best.totalMin ? cur : best), { month: 0, totalMin: 0 });
+
+        const kids = KIDS_MEMBERS.map(kid => {
+          const kLogs = yearLogs.filter(l => l.childId === kid.id);
+          const kTotalMin = kLogs.reduce((s, l) => s + (Number(l.minutes) || 0), 0);
+          const dailyMap = {};
+          kLogs.forEach(l => {
+            if (!l.date) return;
+            dailyMap[l.date] = (dailyMap[l.date] || 0) + (Number(l.minutes) || 0);
+          });
+          const activeDates = Object.keys(dailyMap).sort();
+          let bestDay = { date: '-', minutes: 0 };
+          activeDates.forEach(d => {
+            if (dailyMap[d] > bestDay.minutes) bestDay = { date: d, minutes: dailyMap[d] };
+          });
+          // 연간 최장 연속 독서일 (하루 20분 이상)
+          const qualifiedDates = activeDates.filter(d => dailyMap[d] >= 20);
+          let maxStreak = 0;
+          let curStreak = 0;
+          let prevDateMs = null;
+          qualifiedDates.forEach(d => {
+            const parts = d.split('-').map(Number);
+            const ms = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+            if (prevDateMs !== null && Math.round((ms - prevDateMs) / 86400000) === 1) {
+              curStreak += 1;
+            } else {
+              curStreak = 1;
+            }
+            if (curStreak > maxStreak) maxStreak = curStreak;
+            prevDateMs = ms;
+          });
+          const completedCount = kLogs.filter(l => l.isCompleted && l.bookTitle).length;
+          return {
+            kid,
+            totalMinutes: kTotalMin,
+            sessions: kLogs.length,
+            activeDays: activeDates.length,
+            avgPerDay: activeDates.length > 0 ? Math.round(kTotalMin / activeDates.length) : 0,
+            maxStreak,
+            bestDay,
+            completedCount,
+            levelInfo: getReadingLevelInfo(kTotalMin)
+          };
+        });
+
+        const sortedKids = [...kids].sort((a, b) => b.totalMinutes - a.totalMinutes);
+        const topReaderId = sortedKids[0] && sortedKids[0].totalMinutes > 0 ? sortedKids[0].kid.id : null;
+
+        return {
+          year: reportYear,
+          isFinished: reportYear < currentSystemYear,
+          totalMinutes,
+          totalHours: Math.floor(totalMinutes / 60),
+          remMinutes: totalMinutes % 60,
+          totalSessions: yearLogs.length,
+          uniqueDays,
+          completedBooks,
+          monthly,
+          maxMonthMin,
+          bestMonth,
+          kids,
+          topReaderId
+        };
+      }, [readingLogs, reportYear, currentSystemYear]);
+
+      const handlePrintAnnualReport = () => {
+        const d = annualReportData;
+        const win = window.open('', '_blank', 'width=860,height=920');
+        if (!win) return;
+        const kidCardsHtml = d.kids.map(k => `
+          <div style="flex:1;border:2px solid #e2e8f0;border-radius:14px;padding:14px;background:#f8fafc;">
+            <div style="font-size:16px;font-weight:900;margin-bottom:8px;">${k.kid.avatar} ${k.kid.name} ${d.topReaderId === k.kid.id ? '👑 올해의 독서왕' : ''}</div>
+            <div style="font-size:13px;line-height:1.8;color:#334155;">
+              <div>• 총 독서 시간: <b>${Math.floor(k.totalMinutes / 60)}시간 ${k.totalMinutes % 60}분</b> (${k.totalMinutes}분)</div>
+              <div>• 달성 등급: <b>${k.levelInfo.icon} Lv.${k.levelInfo.level} ${k.levelInfo.title}</b></div>
+              <div>• 독서 일수 / 횟수: <b>${k.activeDays}일 / ${k.sessions}회</b> (평균 ${k.avgPerDay}분/일)</div>
+              <div>• 연간 최장 연속 독서: <b>🔥 ${k.maxStreak}일 연속</b></div>
+              <div>• 완독한 책: <b>📚 ${k.completedCount}권</b></div>
+              <div>• 최고 독서일: <b>${k.bestDay.minutes > 0 ? `${k.bestDay.date} (${k.bestDay.minutes}분)` : '-'}</b></div>
+            </div>
+          </div>
+        `).join('');
+        const monthRowsHtml = d.monthly.map(m => `
+          <tr>
+            <td style="padding:6px;border-bottom:1px solid #e2e8f0;text-align:center;font-weight:700;">${m.month}월</td>
+            <td style="padding:6px;border-bottom:1px solid #e2e8f0;text-align:right;">${m.child1Min}분</td>
+            <td style="padding:6px;border-bottom:1px solid #e2e8f0;text-align:right;">${m.child2Min}분</td>
+            <td style="padding:6px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:800;">${m.totalMin}분</td>
+          </tr>
+        `).join('');
+        const booksHtml = d.completedBooks.length > 0
+          ? d.completedBooks.map((b, i) => `<li style="margin-bottom:4px;"><b>${i + 1}. ${b.bookTitle}</b> — ${b.childName || (b.childId === 'child1' ? '김주원' : '김주아')} (${b.date}, ${b.minutes}분)</li>`).join('')
+          : '<div style="color:#64748b;">완독 체크된 도서가 없습니다.</div>';
+        win.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>${d.year}년 우리집 연간 독서 보고서</title>
+          <style>body{font-family:'Malgun Gothic',sans-serif;padding:28px;color:#0f172a;max-width:780px;margin:0 auto;}h1{margin:0 0 6px;font-size:24px;}h2{font-size:16px;margin:20px 0 10px;border-bottom:2px solid #cbd5e1;padding-bottom:4px;}@media print{button{display:none;}}</style>
+          </head><body>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div><h1>🏆 ${d.year}년 우리집 연간 독서 보고서</h1><div style="font-size:12px;color:#64748b;">${d.isFinished ? '연간 결산 보고서' : '진행 중 보고서'} · 출력일 ${getTodayString()}</div></div>
+            <button onclick="window.print()" style="padding:8px 14px;border-radius:8px;border:none;background:#4f46e5;color:#fff;font-weight:800;cursor:pointer;">🖨️ 인쇄 / PDF 저장</button>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:16px;text-align:center;">
+            <div style="flex:1;background:#eef2ff;padding:12px;border-radius:12px;"><div style="font-size:11px;color:#4338ca;">가족 총 독서 시간</div><div style="font-size:18px;font-weight:900;">${d.totalHours}시간 ${d.remMinutes}분</div></div>
+            <div style="flex:1;background:#ecfdf5;padding:12px;border-radius:12px;"><div style="font-size:11px;color:#047857;">독서 일수 / 횟수</div><div style="font-size:18px;font-weight:900;">${d.uniqueDays}일 / ${d.totalSessions}회</div></div>
+            <div style="flex:1;background:#fffbeb;padding:12px;border-radius:12px;"><div style="font-size:11px;color:#b45309;">총 완독 권수</div><div style="font-size:18px;font-weight:900;">${d.completedBooks.length}권</div></div>
+            <div style="flex:1;background:#fdf2f8;padding:12px;border-radius:12px;"><div style="font-size:11px;color:#be185d;">최고 독서월</div><div style="font-size:18px;font-weight:900;">${d.bestMonth.totalMin > 0 ? `${d.bestMonth.month}월 (${d.bestMonth.totalMin}분)` : '-'}</div></div>
+          </div>
+          <h2>👦👧 자녀별 연간 성적표</h2>
+          <div style="display:flex;gap:12px;">${kidCardsHtml}</div>
+          <h2>📅 월별 독서 시간 요약</h2>
+          <table style="width:100%;border-collapse:collapse;font-size:13px;">
+            <thead><tr style="background:#f1f5f9;"><th style="padding:7px;">월</th><th style="padding:7px;text-align:right;">👦 김주원</th><th style="padding:7px;text-align:right;">👧 김주아</th><th style="padding:7px;text-align:right;">합계</th></tr></thead>
+            <tbody>${monthRowsHtml}</tbody>
+          </table>
+          <h2>📚 ${d.year}년 완독한 책 (${d.completedBooks.length}권)</h2>
+          <ul style="padding-left:18px;font-size:13px;line-height:1.7;">${booksHtml}</ul>
+          </body></html>`);
+        win.document.close();
+      };
 
       // 기준 주의 월요일 ~ 일요일 7일 계산
       const weekDays = useMemo(() => {
@@ -2466,6 +2614,14 @@
                 }`}
               >
                 📚 전체 누적
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openAnnualReport()}
+                className="px-3 py-1 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 shadow-sm transition active:scale-95"
+              >
+                📊 {selectedReadingYear !== 'all' && Number(selectedReadingYear) < currentSystemYear ? selectedReadingYear : (prevYearLogCount > 0 ? prevYearNum : currentSystemYear)}년 독서 보고서
               </button>
             </div>
             <span className="text-[11px] text-amber-200/75 font-medium">
@@ -4078,6 +4234,237 @@
                     className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs shadow-md transition"
                   >
                     추천도서 닫기
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 연간 독서 결산 보고서 모달 */}
+          {isAnnualReportOpen && (
+            <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+              <div className="bg-slate-900 border border-amber-400/35 rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col p-4 sm:p-5 shadow-2xl space-y-4 text-white">
+                {/* 헤더 */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10 shrink-0">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-base sm:text-lg font-black text-amber-300">
+                        🏆 {annualReportData.year}년 연간 독서 보고서
+                      </h3>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                        annualReportData.isFinished
+                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+                          : 'bg-sky-500/20 text-sky-300 border border-sky-400/40'
+                      }`}>
+                        {annualReportData.isFinished ? '✅ 결산 완료' : '🔄 진행 중'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      한 해 동안 주원·주아가 쌓은 독서 시간, 연속 기록, 완독 도서를 한눈에 확인해요.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <div className="inline-flex items-center rounded-xl bg-black/40 border border-white/15 p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setReportYear(y => y - 1)}
+                        className="px-2 py-1 text-xs font-black text-slate-300 hover:text-white"
+                      >
+                        ◀
+                      </button>
+                      <span className="px-2 text-xs font-black text-amber-300">{reportYear}년</span>
+                      <button
+                        type="button"
+                        onClick={() => setReportYear(y => y + 1)}
+                        className="px-2 py-1 text-xs font-black text-slate-300 hover:text-white"
+                      >
+                        ▶
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handlePrintAnnualReport}
+                      className="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black transition"
+                    >
+                      🖨️ 인쇄/PDF
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsAnnualReportOpen(false)}
+                      className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 flex items-center justify-center text-sm font-black"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+
+                {/* 본문 스크롤 영역 */}
+                <div className="overflow-y-auto space-y-4 pr-1 no-scrollbar">
+                  {annualReportData.totalSessions === 0 ? (
+                    <div className="text-center py-10 bg-white/5 rounded-2xl border border-dashed border-white/15 text-slate-400 text-xs font-bold space-y-2">
+                      <div>📭 {annualReportData.year}년에 기록된 독서 내역이 아직 없습니다.</div>
+                      {prevYearLogCount > 0 && annualReportData.year !== prevYearNum && (
+                        <button
+                          type="button"
+                          onClick={() => setReportYear(prevYearNum)}
+                          className="px-3 py-1.5 rounded-xl bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 text-xs font-black"
+                        >
+                          📜 {prevYearNum}년 결산 보고서 보기 ({prevYearLogCount}건)
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <>
+                      {/* 가족 전체 연간 요약 4칸 */}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <div className="bg-indigo-950/60 border border-indigo-400/30 rounded-2xl p-3 text-center">
+                          <div className="text-[10px] font-bold text-indigo-300">⏱️ 가족 총 독서</div>
+                          <div className="text-sm sm:text-base font-black text-white mt-0.5">
+                            {annualReportData.totalHours}시간 {annualReportData.remMinutes}분
+                          </div>
+                        </div>
+                        <div className="bg-emerald-950/60 border border-emerald-400/30 rounded-2xl p-3 text-center">
+                          <div className="text-[10px] font-bold text-emerald-300">📅 독서일 / 횟수</div>
+                          <div className="text-sm sm:text-base font-black text-white mt-0.5">
+                            {annualReportData.uniqueDays}일 / {annualReportData.totalSessions}회
+                          </div>
+                        </div>
+                        <div className="bg-amber-950/50 border border-amber-400/30 rounded-2xl p-3 text-center">
+                          <div className="text-[10px] font-bold text-amber-300">📚 총 완독 권수</div>
+                          <div className="text-sm sm:text-base font-black text-white mt-0.5">
+                            {annualReportData.completedBooks.length}권
+                          </div>
+                        </div>
+                        <div className="bg-rose-950/50 border border-rose-400/30 rounded-2xl p-3 text-center">
+                          <div className="text-[10px] font-bold text-rose-300">🌟 최고 독서월</div>
+                          <div className="text-sm sm:text-base font-black text-white mt-0.5">
+                            {annualReportData.bestMonth.totalMin > 0 ? `${annualReportData.bestMonth.month}월 (${annualReportData.bestMonth.totalMin}분)` : '-'}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 자녀별 연간 성적표 */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {annualReportData.kids.map(k => {
+                          const isTop = annualReportData.topReaderId === k.kid.id;
+                          return (
+                            <div
+                              key={k.kid.id}
+                              className={`rounded-2xl p-3.5 border space-y-2 ${
+                                k.kid.id === 'child1'
+                                  ? 'bg-indigo-950/40 border-indigo-400/35'
+                                  : 'bg-rose-950/40 border-rose-400/35'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className="text-sm font-black text-white">
+                                  {k.kid.avatar} {k.kid.name}
+                                </span>
+                                {isTop && (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-slate-950">
+                                    👑 올해의 독서왕
+                                  </span>
+                                )}
+                              </div>
+                              <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                                <div className="bg-black/25 rounded-xl p-2">
+                                  <div className="text-slate-400 text-[10px]">총 독서 시간</div>
+                                  <div className="font-black text-amber-300">{Math.floor(k.totalMinutes / 60)}시간 {k.totalMinutes % 60}분</div>
+                                </div>
+                                <div className="bg-black/25 rounded-xl p-2">
+                                  <div className="text-slate-400 text-[10px]">달성 등급</div>
+                                  <div className="font-black text-white">{k.levelInfo.icon} Lv.{k.levelInfo.level} {k.levelInfo.title}</div>
+                                </div>
+                                <div className="bg-black/25 rounded-xl p-2">
+                                  <div className="text-slate-400 text-[10px]">최장 연속 독서</div>
+                                  <div className="font-black text-orange-300">🔥 {k.maxStreak}일 연속</div>
+                                </div>
+                                <div className="bg-black/25 rounded-xl p-2">
+                                  <div className="text-slate-400 text-[10px]">완독 / 독서일</div>
+                                  <div className="font-black text-emerald-300">📚 {k.completedCount}권 · {k.activeDays}일</div>
+                                </div>
+                              </div>
+                              <div className="text-[10.5px] text-slate-300 flex items-center justify-between pt-1 border-t border-white/10">
+                                <span>일평균 {k.avgPerDay}분</span>
+                                <span>최고일: {k.bestDay.minutes > 0 ? `${k.bestDay.date} (${k.bestDay.minutes}분)` : '-'}</span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* 1월 ~ 12월 월별 막대 그래프 */}
+                      <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <h4 className="text-xs font-black text-amber-200">📊 {annualReportData.year}년 월별 독서 시간 (1월~12월)</h4>
+                          <div className="flex items-center gap-2 text-[10px] font-bold">
+                            <span className="text-indigo-300">■ 주원</span>
+                            <span className="text-rose-300">■ 주아</span>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-12 gap-1 items-end h-28 pt-3">
+                          {annualReportData.monthly.map(m => {
+                            const c1H = Math.round((m.child1Min / annualReportData.maxMonthMin) * 100);
+                            const c2H = Math.round((m.child2Min / annualReportData.maxMonthMin) * 100);
+                            return (
+                              <div key={m.month} className="flex flex-col items-center h-full justify-end">
+                                <div className="text-[9px] text-slate-400 font-bold mb-0.5">
+                                  {m.totalMin > 0 ? m.totalMin : ''}
+                                </div>
+                                <div className="w-full flex items-end justify-center gap-0.5 h-20">
+                                  <div
+                                    className="w-2 sm:w-2.5 bg-indigo-400 rounded-t-xs transition-all"
+                                    style={{ height: `${m.child1Min > 0 ? Math.max(8, c1H) : 0}%` }}
+                                    title={`주원 ${m.month}월: ${m.child1Min}분`}
+                                  />
+                                  <div
+                                    className="w-2 sm:w-2.5 bg-rose-400 rounded-t-xs transition-all"
+                                    style={{ height: `${m.child2Min > 0 ? Math.max(8, c2H) : 0}%` }}
+                                    title={`주아 ${m.month}월: ${m.child2Min}분`}
+                                  />
+                                </div>
+                                <div className="text-[9px] text-slate-300 font-extrabold mt-1">{m.month}월</div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* 올해 완독 도서 목록 */}
+                      <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 space-y-2">
+                        <h4 className="text-xs font-black text-emerald-300">
+                          📚 {annualReportData.year}년 완독한 책 ({annualReportData.completedBooks.length}권)
+                        </h4>
+                        {annualReportData.completedBooks.length === 0 ? (
+                          <div className="text-[11px] text-slate-400">완독 체크된 도서가 아직 없어요.</div>
+                        ) : (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-48 overflow-y-auto no-scrollbar">
+                            {annualReportData.completedBooks.map((b, idx) => (
+                              <div key={b.id || idx} className="bg-black/25 border border-white/10 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 text-[11px]">
+                                <div className="min-w-0">
+                                  <div className="font-black text-white truncate">📖 {b.bookTitle}</div>
+                                  <div className="text-[10px] text-slate-400">
+                                    {b.childId === 'child1' ? '👦 김주원' : '👧 김주아'} · {b.date}
+                                  </div>
+                                </div>
+                                <span className="shrink-0 font-black text-amber-300">{b.minutes}분</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {/* 하단 닫기 */}
+                <div className="pt-2 border-t border-white/10 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsAnnualReportOpen(false)}
+                    className="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs transition"
+                  >
+                    보고서 닫기
                   </button>
                 </div>
               </div>
