@@ -40,6 +40,25 @@
     body.in-iframe .app-header { position: static; border-radius: 16px; margin-bottom: 10px; }
     .readonly-banner { display: none; background: #fff7ed; border: 2px solid #fdba74; color: #9a3412; border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; font-size: 12.5px; font-weight: 800; }
     body.read-only .readonly-banner { display: block; }
+    .history-panel { background: #fff; border: 2px solid #bfdbfe; border-radius: 16px; padding: 14px; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(37,99,235,0.08); }
+    .history-panel.hidden { display: none; }
+    .history-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 10px; border-bottom: 1.5px dashed #cbd5e1; margin-bottom: 10px; }
+    .history-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .history-stat { background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 8px; text-align: center; }
+    .history-stat-label { font-size: 11px; font-weight: 700; color: #64748b; }
+    .history-stat-val { font-size: 15px; font-weight: 900; color: #1e293b; margin-top: 2px; }
+    .history-list { display: flex; flex-direction: column; gap: 8px; max-height: 540px; overflow-y: auto; }
+    .history-card { border: 1.5px solid #cbd5e1; border-radius: 12px; background: #f8fafc; overflow: hidden; }
+    .history-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 10px 12px; cursor: pointer; background: #fff; }
+    .history-card-head:hover { background: #eff6ff; }
+    .history-card-body { padding: 10px 12px; border-top: 1px dashed #cbd5e1; background: #f8fafc; display: none; }
+    .history-card.open .history-card-body { display: block; }
+    .history-item-row { background: #fff; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 9px 10px; margin-top: 7px; font-size: 12px; }
+    .history-item-row.ok { border-color: #86efac; background: #f0fdf4; }
+    .history-item-row.ng { border-color: #fca5a5; background: #fef2f2; }
+    .history-filter-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+    .history-pill { border: 1.5px solid #cbd5e1; background: #fff; color: #334155; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 800; cursor: pointer; }
+    .history-pill.active { background: #2563eb; border-color: #1d4ed8; color: #fff; }
 
     .app-header {
       position: sticky;
@@ -454,6 +473,7 @@
           <button id="btnTodayMission" type="button" class="btn btn-amber" title="오늘 날짜 기준 일일 수학 미션 시드로 이동">📅 오늘의 문제</button>
           <button id="btnNewSeed" type="button" class="btn btn-blue">↻ 다른 문제지</button>
           <button id="btnSolveMode" type="button" class="btn btn-violet">✍️ 바로 풀기</button>
+          <button id="btnHistory" type="button" class="btn btn-emerald">📋 풀이 기록 (0)</button>
           <button id="btnToggleAnswer" type="button" class="btn btn-teal">정답·해설 보기</button>
           <button id="btnPrint" type="button" class="btn btn-slate">🖨 A4 인쇄</button>
         </div>
@@ -572,6 +592,19 @@
         <button id="btnResetAllMode" type="button" class="btn-mini" style="display:none;">전체 문항 보기</button>
       </div>
     </div>
+
+    <!-- 온라인 풀이 채점 기록장 -->
+    <section id="historyPanel" class="no-print history-panel hidden" aria-label="온라인 풀이 기록장">
+      <div class="history-head">
+        <div>
+          <strong style="font-size:14.5px;color:#1e3a8a;" id="historyPanelTitle">📋 일일 수학 온라인 풀이 기록장</strong>
+          <div style="font-size:11.5px;color:#64748b;margin-top:2px;">온라인 바로 풀기로 채점한 날짜, 점수, 맞힌 문제·틀린 문제와 상세 풀이가 모두 자동 저장됩니다.</div>
+        </div>
+        <button id="btnCloseHistory" type="button" class="btn-mini">✕ 기록장 닫기</button>
+      </div>
+      <div class="history-summary" id="historySummary"></div>
+      <div class="history-list" id="historyList"></div>
+    </section>
 
     <div id="worksheetRoot"></div>
   </main>
@@ -2287,34 +2320,139 @@
         return '문제에서 주어진 조건과 구하려는 값을 먼저 정리한 뒤 순서대로 식을 세워 계산합니다.';
       }
 
+      function stripFormulaText(formulaHtml) {
+        if (!formulaHtml) return '';
+        return String(formulaHtml)
+          .replace(/<span[^>]*blank-box[^>]*><\/span>/gi, '□')
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function buildArithmeticBreakdown(formulaTxt) {
+        const extra = [];
+        if (!formulaTxt) return extra;
+        // 1) 빈칸(□) 역산 패턴
+        let m;
+        if ((m = formulaTxt.match(/^□\s*\+\s*(\d+)\s*=\s*(\d+)$/))) {
+          const b = Number(m[1]), s = Number(m[2]);
+          extra.push(`거꾸로 계산(역산): 어떤 수에 ${b}을(를) 더해 ${s}이(가) 되었으므로, ${s}에서 ${b}을(를) 빼야 합니다.`);
+          extra.push(`식 세우기: □ = ${s} − ${b} = ${s - b} (검산: ${s - b} + ${b} = ${s})`);
+          return extra;
+        }
+        if ((m = formulaTxt.match(/^(\d+)\s*\+\s*□\s*=\s*(\d+)$/))) {
+          const a = Number(m[1]), s = Number(m[2]);
+          extra.push(`거꾸로 계산(역산): ${a}에 어떤 수를 더해 ${s}이(가) 되었으므로, ${s}에서 ${a}을(를) 뺍니다.`);
+          extra.push(`식 세우기: □ = ${s} − ${a} = ${s - a} (검산: ${a} + ${s - a} = ${s})`);
+          return extra;
+        }
+        if ((m = formulaTxt.match(/^□\s*[−\-]\s*(\d+)\s*=\s*(\d+)$/))) {
+          const b = Number(m[1]), r = Number(m[2]);
+          extra.push(`거꾸로 계산(역산): 어떤 수에서 ${b}을(를) 빼서 ${r}이(가) 남았으므로, ${r}에 ${b}을(를) 다시 더합니다.`);
+          extra.push(`식 세우기: □ = ${r} + ${b} = ${r + b} (검산: ${r + b} − ${b} = ${r})`);
+          return extra;
+        }
+        if ((m = formulaTxt.match(/^(\d+)\s*[−\-]\s*□\s*=\s*(\d+)$/))) {
+          const a = Number(m[1]), r = Number(m[2]);
+          extra.push(`거꾸로 계산(역산): ${a}에서 어떤 수를 빼서 ${r}이(가) 남았으므로, ${a}에서 ${r}을(를) 뺍니다.`);
+          extra.push(`식 세우기: □ = ${a} − ${r} = ${a - r} (검산: ${a} − ${a - r} = ${r})`);
+          return extra;
+        }
+        // 2) 두 자리 이상 기본 사칙연산 자릿값 분해
+        if ((m = formulaTxt.match(/^(\d+)\s*\+\s*(\d+)\s*=\s*□$/))) {
+          const a = Number(m[1]), b = Number(m[2]);
+          if (a >= 10 && b >= 10 && a < 1000 && b < 1000) {
+            const a1 = a % 10, b1 = b % 10;
+            const aRest = a - a1, bRest = b - b1;
+            const ones = a1 + b1;
+            extra.push(`자릿값 나누기: (${aRest} + ${bRest})와 일의 자리 (${a1} + ${b1})로 나누어 계산해요.`);
+            if (ones >= 10) {
+              extra.push(`일의 자리 ${a1} + ${b1} = ${ones}에서 십의 자리로 10을 받아올림하면 ${aRest + bRest} + ${ones} = ${a + b}입니다.`);
+            } else {
+              extra.push(`앞자리 합 ${aRest + bRest}과 일의 자리 합 ${ones}을 더하면 ${a + b}입니다.`);
+            }
+          }
+          return extra;
+        }
+        if ((m = formulaTxt.match(/^(\d+)\s*[−\-]\s*(\d+)\s*=\s*□$/))) {
+          const a = Number(m[1]), b = Number(m[2]);
+          if (a >= 10 && b >= 10 && a > b && a < 1000) {
+            const a1 = a % 10, b1 = b % 10;
+            if (a1 < b1) {
+              extra.push(`받아내림: 일의 자리 ${a1}에서 ${b1}을 뺄 수 없으므로 십의 자리에서 10을 빌려와 (${a1 + 10} − ${b1} = ${a1 + 10 - b1})을 먼저 구해요.`);
+              extra.push(`남은 앞자리끼리 빼서 합치면 ${a - b}이며, 검산(${a - b} + ${b} = ${a})으로 확인할 수 있어요.`);
+            } else {
+              extra.push(`같은 자리끼리 빼기: 앞자리(${a - a1} − ${b - b1} = ${(a - a1) - (b - b1)})와 일의 자리(${a1} − ${b1} = ${a1 - b1})를 합치면 ${a - b}입니다.`);
+            }
+          }
+          return extra;
+        }
+        if ((m = formulaTxt.match(/^(\d+)\s*[×\*]\s*(\d+)\s*=\s*□$/))) {
+          const a = Number(m[1]), b = Number(m[2]);
+          if (a >= 10 && b >= 2 && a < 1000 && b < 100) {
+            const a1 = a % 10, a10 = a - a1;
+            if (a1 > 0) {
+              extra.push(`나누어 곱하기: ${a}을(를) ${a10}과 ${a1}로 나누어 각각 ${b}을(를) 곱합니다.`);
+              extra.push(`${a10} × ${b} = ${a10 * b}, ${a1} × ${b} = ${a1 * b}이므로 두 값을 더하면 ${a10 * b} + ${a1 * b} = ${a * b}입니다.`);
+            }
+          }
+          return extra;
+        }
+        if ((m = formulaTxt.match(/^(\d+)\s*÷\s*(\d+)\s*=\s*□$/))) {
+          const a = Number(m[1]), b = Number(m[2]);
+          if (b > 0 && a >= b) {
+            const q = Math.floor(a / b), r = a % b;
+            extra.push(`나눗셈 원리: ${a} 안에 ${b}이(가) 몇 번 들어가는지 구합니다. (${b} × ${q} = ${b * q})`);
+            if (r === 0) {
+              extra.push(`나머지가 0이므로 몫은 ${q}이고, 검산식 ${b} × ${q} = ${a}이(가) 성립합니다.`);
+            } else {
+              extra.push(`남은 수는 ${a} − ${b * q} = ${r}이므로 몫 ${q}, 나머지 ${r}입니다. (검산: ${b} × ${q} + ${r} = ${a})`);
+            }
+          }
+          return extra;
+        }
+        return extra;
+      }
+
       function enrichProblemExplanation(p, unitCode) {
         p.conceptTip = pickConceptTip(p, unitCode);
         const rawSteps = Array.isArray(p.solutionSteps)
           ? p.solutionSteps.map(s => String(s || '').trim()).filter(Boolean)
           : [];
         const steps = [];
-        // 1단계: 풀이가 너무 짧으면 주어진 식/조건 확인 안내를 추가
-        if (rawSteps.length <= 1) {
-          const cleanPrompt = String(p.prompt || '').replace(/^\[[^\]]+\]\s*/, '').trim();
-          if (cleanPrompt.length > 0 && cleanPrompt.length <= 58) {
-            steps.push(`문제 확인: "${cleanPrompt}" 조건에 맞추어 식을 세웁니다.`);
-          } else {
-            steps.push(`풀이 방향: 핵심 개념을 적용해 주어진 조건을 수식으로 정리합니다.`);
-          }
+        const formulaTxt = stripFormulaText(p.formulaHtml);
+        const cleanPrompt = String(p.prompt || '').replace(/^\[[^\]]+\]\s*/, '').trim();
+
+        // 1단계: 문제 조건 및 주어진 식 정리
+        if (formulaTxt) {
+          steps.push(`[문제 파악] 주어진 식 [${formulaTxt}]을(를) 차근차근 계산해 봅니다.`);
+        } else if (cleanPrompt.length > 0 && cleanPrompt.length <= 70) {
+          steps.push(`[문제 파악] "${cleanPrompt}"에서 주어진 조건과 구하려는 값을 먼저 정리합니다.`);
+        } else {
+          steps.push(`[문제 파악] 문장에서 주어진 숫자와 조건을 차례대로 식이나 그림으로 정리합니다.`);
         }
-        rawSteps.forEach((s) => {
-          // 너무 축약된 기호만 있는 단문 보완
+
+        // 2단계: 자동 자릿값/역산 분해 풀이 추가
+        const autoBreakdown = buildArithmeticBreakdown(formulaTxt);
+        autoBreakdown.forEach(line => steps.push(`[자세히 풀기] ${line}`));
+
+        // 3단계: 기존 핵심 풀이 단계를 읽기 쉽게 보강
+        rawSteps.forEach((s, idx) => {
           const pretty = s
             .replace(/→/g, ' → ')
             .replace(/\s+/g, ' ')
             .trim();
-          steps.push(pretty);
+          const alreadyCovered = autoBreakdown.some(ab => ab.includes(pretty));
+          if (!alreadyCovered) {
+            steps.push(`[풀이 ${idx + 1}] ${pretty}`);
+          }
         });
-        // 마지막 단계에 최종 정답 확인 문장이 없으면 추가
+
+        // 4단계: 최종 정답 확인
         const ansStr = String(p.answerDisplay || '').trim();
         const lastStep = steps[steps.length - 1] || '';
-        if (ansStr && !lastStep.includes('따라서') && !lastStep.includes('정답은')) {
-          steps.push(`따라서 구하는 정답은 ${ansStr}입니다.`);
+        if (ansStr && !lastStep.includes('정답은')) {
+          steps.push(`[정답 확인] 계산한 값을 문제 조건에 다시 대입해 확인하면, 최종 정답은 [${ansStr}]입니다.`);
         }
         p.solutionSteps = steps;
         return p;
@@ -2440,6 +2578,206 @@
       let mathUserName = '김주원';
       let mathReadOnly = false;
       let streakCache = { count: 0, lastDate: '' };
+      let mathHistoryRecords = [];
+      let historyPanelOpen = false;
+      const expandedHistoryIds = {};
+      const historyItemFilter = {}; // { [recId]: 'all' | 'wrong' | 'correct' }
+
+      function updateHistoryBtnLabel() {
+        const btn = document.getElementById('btnHistory');
+        if (btn) btn.textContent = `📋 풀이 기록 (${mathHistoryRecords.length})`;
+      }
+
+      function loadLocalMathHistory() {
+        try {
+          const raw = window.localStorage && window.localStorage.getItem('family_math_history_' + mathUid);
+          if (raw) {
+            const arr = JSON.parse(raw);
+            if (Array.isArray(arr)) mathHistoryRecords = arr;
+          }
+        } catch (e) {}
+        updateHistoryBtnLabel();
+      }
+
+      function saveMathHistoryRecord(record) {
+        if (mathReadOnly) return;
+        mathHistoryRecords = [record, ...mathHistoryRecords].slice(0, 60);
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem('family_math_history_' + mathUid, JSON.stringify(mathHistoryRecords));
+          }
+        } catch (e) {}
+        if (mathFsDb) {
+          mathFsDb.collection('family_math_history').doc(mathUid).set({
+            uid: mathUid,
+            name: mathUserName,
+            records: mathHistoryRecords,
+            updatedAt: Date.now()
+          }, { merge: true }).catch(() => {});
+        }
+        updateHistoryBtnLabel();
+        if (historyPanelOpen) renderMathHistoryPanel();
+      }
+
+      function deleteMathHistoryRecord(recId) {
+        if (mathReadOnly) return;
+        mathHistoryRecords = mathHistoryRecords.filter(r => r.id !== recId);
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem('family_math_history_' + mathUid, JSON.stringify(mathHistoryRecords));
+          }
+        } catch (e) {}
+        if (mathFsDb) {
+          mathFsDb.collection('family_math_history').doc(mathUid).set({
+            uid: mathUid,
+            name: mathUserName,
+            records: mathHistoryRecords,
+            updatedAt: Date.now()
+          }, { merge: true }).catch(() => {});
+        }
+        updateHistoryBtnLabel();
+        renderMathHistoryPanel();
+        showToast('풀이 기록을 삭제했어요.');
+      }
+
+      function renderMathHistoryPanel() {
+        const panel = document.getElementById('historyPanel');
+        const titleEl = document.getElementById('historyPanelTitle');
+        const sumEl = document.getElementById('historySummary');
+        const listEl = document.getElementById('historyList');
+        if (!panel || !sumEl || !listEl) return;
+        panel.classList.toggle('hidden', !historyPanelOpen);
+        if (!historyPanelOpen) { setTimeout(notifyParentHeight, 60); return; }
+        if (titleEl) titleEl.textContent = `📋 ${mathUserName}의 일일 수학 풀이 기록장 (${mathHistoryRecords.length}건)`;
+
+        const totalRuns = mathHistoryRecords.length;
+        const avgPct = totalRuns > 0 ? Math.round(mathHistoryRecords.reduce((s, r) => s + (Number(r.pct) || 0), 0) / totalRuns) : 0;
+        const perfectRuns = mathHistoryRecords.filter(r => r.pct === 100).length;
+        sumEl.innerHTML = `
+          <div class="history-stat"><div class="history-stat-label">총 채점 횟수</div><div class="history-stat-val">${totalRuns}회</div></div>
+          <div class="history-stat"><div class="history-stat-label">평균 점수</div><div class="history-stat-val" style="color:#2563eb;">${avgPct}점</div></div>
+          <div class="history-stat"><div class="history-stat-label">만점 달성</div><div class="history-stat-val" style="color:#16a34a;">🏆 ${perfectRuns}회</div></div>
+        `;
+
+        if (totalRuns === 0) {
+          listEl.innerHTML = '<div style="text-align:center;padding:20px;color:#64748b;font-size:12.5px;font-weight:700;">아직 채점된 온라인 풀이 기록이 없어요.<br/>[✍️ 바로 풀기]에서 문제를 풀고 [✓ 자동 채점하기]를 누르면 모든 기록이 여기에 저장됩니다!</div>';
+          setTimeout(notifyParentHeight, 60);
+          return;
+        }
+
+        listEl.innerHTML = mathHistoryRecords.map(rec => {
+          const isOpen = !!expandedHistoryIds[rec.id];
+          const curF = historyItemFilter[rec.id] || 'all';
+          const items = Array.isArray(rec.items) ? rec.items : [];
+          const wrongCnt = items.filter(it => !it.correct).length;
+          const okCnt = items.filter(it => it.correct).length;
+          const shownItems = curF === 'wrong' ? items.filter(it => !it.correct) : curF === 'correct' ? items.filter(it => it.correct) : items;
+          const mm = String(Math.floor((rec.elapsedSec || 0) / 60)).padStart(2, '0');
+          const ss = String((rec.elapsedSec || 0) % 60).padStart(2, '0');
+          const scoreColor = rec.pct === 100 ? '#16a34a' : rec.pct >= 80 ? '#2563eb' : '#dc2626';
+
+          const itemsHtml = shownItems.length === 0
+            ? '<div style="text-align:center;padding:10px;color:#64748b;font-size:12px;">해당 조건의 문제가 없습니다.</div>'
+            : shownItems.map(it => `
+              <div class="history-item-row ${it.correct ? 'ok' : 'ng'}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+                  <strong style="color:#0f172a;">${it.index}번 · ${escapeHtml(it.unitName || '')} (${LEVEL_LABELS[it.level] || ''})</strong>
+                  <span style="font-weight:900;color:${it.correct ? '#15803d' : '#b91c1c'};">${it.correct ? '⭕ 정답' : '❌ 오답'}</span>
+                </div>
+                <div style="color:#1e293b;font-weight:700;margin-bottom:4px;">${escapeHtml(it.prompt || '')}${it.formulaText ? ` <code style="background:#e2e8f0;padding:1px 5px;border-radius:4px;">${escapeHtml(it.formulaText)}</code>` : ''}</div>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;margin-bottom:5px;">
+                  <span>내가 쓴 답: <strong style="color:${it.correct ? '#15803d' : '#dc2626'};">${escapeHtml(it.userAnswer || '(미입력)')}</strong></span>
+                  <span>정답: <strong style="color:#0f766e;">${escapeHtml(it.answer || '')}</strong></span>
+                </div>
+                ${it.conceptTip ? `<div class="concept-tip" style="margin-top:3px;">💡 핵심 개념: ${escapeHtml(it.conceptTip)}</div>` : ''}
+                ${Array.isArray(it.steps) && it.steps.length ? `<ol class="steps-list">${it.steps.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ol>` : ''}
+              </div>
+            `).join('');
+
+          return `
+            <div class="history-card ${isOpen ? 'open' : ''}" data-rec-id="${escapeHtml(rec.id)}">
+              <div class="history-card-head" data-toggle-rec="${escapeHtml(rec.id)}">
+                <div>
+                  <div style="font-size:12.5px;font-weight:900;color:#0f172a;">
+                    📅 ${escapeHtml(rec.date || '')} ${escapeHtml(rec.time || '')} · 초${rec.grade} ${escapeHtml(rec.unitTitle || '')} (${escapeHtml(rec.levelLabel || '')})
+                  </div>
+                  <div style="font-size:11px;color:#64748b;margin-top:2px;">
+                    ⭕ 맞힘 ${okCnt}개 · ❌ 틀림 ${wrongCnt}개 · ⏱ ${mm}:${ss} · 시드 #${escapeHtml(rec.seed || '')}
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span style="font-size:14px;font-weight:900;color:${scoreColor};">${rec.score}/${rec.total} (${rec.pct}점)</span>
+                  <span style="font-size:11px;color:#64748b;font-weight:800;">${isOpen ? '▲ 접기' : '▼ 상세보기'}</span>
+                </div>
+              </div>
+              <div class="history-card-body">
+                <div class="history-filter-row">
+                  <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                    <button type="button" class="history-pill ${curF === 'all' ? 'active' : ''}" data-hfilter="${escapeHtml(rec.id)}" data-fval="all">전체 (${items.length})</button>
+                    <button type="button" class="history-pill ${curF === 'wrong' ? 'active' : ''}" data-hfilter="${escapeHtml(rec.id)}" data-fval="wrong">❌ 틀린 문제 (${wrongCnt})</button>
+                    <button type="button" class="history-pill ${curF === 'correct' ? 'active' : ''}" data-hfilter="${escapeHtml(rec.id)}" data-fval="correct">⭕ 맞은 문제 (${okCnt})</button>
+                  </div>
+                  <div style="display:flex;gap:5px;">
+                    <button type="button" class="btn-mini" data-hreplay="${escapeHtml(rec.id)}">🔄 이 문제지 다시 풀기</button>
+                    ${!mathReadOnly ? `<button type="button" class="btn-mini" style="color:#dc2626;" data-hdel="${escapeHtml(rec.id)}">🗑️ 삭제</button>` : ''}
+                  </div>
+                </div>
+                ${itemsHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-toggle-rec]').forEach(el => {
+          el.addEventListener('click', () => {
+            const id = el.getAttribute('data-toggle-rec');
+            expandedHistoryIds[id] = !expandedHistoryIds[id];
+            renderMathHistoryPanel();
+          });
+        });
+        listEl.querySelectorAll('[data-hfilter]').forEach(el => {
+          el.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            historyItemFilter[el.getAttribute('data-hfilter')] = el.getAttribute('data-fval');
+            renderMathHistoryPanel();
+          });
+        });
+        listEl.querySelectorAll('[data-hreplay]').forEach(el => {
+          el.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const rec = mathHistoryRecords.find(r => r.id === el.getAttribute('data-hreplay'));
+            if (!rec) return;
+            state.grade = Number(rec.grade) || 4;
+            state.semester = rec.semester || 'all';
+            state.unit = rec.unit || 'all';
+            state.level = rec.level || 'mix';
+            state.count = Number(rec.total) || 10;
+            const parsed = parseSeedHex(rec.seed);
+            if (parsed !== null) state.seed = parsed;
+            state.isDailyMission = false;
+            state.solveMode = true;
+            document.getElementById('selGrade').value = String(state.grade);
+            document.getElementById('selSemester').value = String(state.semester);
+            populateUnitSelect();
+            document.getElementById('selLevel').value = String(state.level);
+            document.getElementById('selCount').value = String(state.count);
+            resetGrading();
+            resetTimer();
+            toggleTimer();
+            historyPanelOpen = false;
+            renderMathHistoryPanel();
+            renderWorksheet();
+            showToast(`🔄 ${rec.date}에 풀었던 문제지(#${rec.seed})를 다시 불러왔어요!`);
+          });
+        });
+        listEl.querySelectorAll('[data-hdel]').forEach(el => {
+          el.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            deleteMathHistoryRecord(el.getAttribute('data-hdel'));
+          });
+        });
+        setTimeout(notifyParentHeight, 60);
+      }
 
       function initMathFirestore() {
         try {
@@ -2470,6 +2808,7 @@
               if (ld) streakCache = { count: Number(ld.count || 0), lastDate: ld.lastDate || '' };
             }
           } catch (e) {}
+          loadLocalMathHistory();
           if (typeof firebase !== 'undefined' && window.FAMILY_FIREBASE_CONFIG) {
             if (!firebase.apps || firebase.apps.length === 0) firebase.initializeApp(window.FAMILY_FIREBASE_CONFIG);
             mathFsDb = firebase.firestore();
@@ -2479,6 +2818,17 @@
                 streakCache = { count: Number(d.count || 0), lastDate: d.lastDate || '' };
                 try { if (window.localStorage) window.localStorage.setItem('family_math_streak_' + mathUid, JSON.stringify(streakCache)); } catch (e) {}
                 renderStreakBadge();
+              }
+            }).catch(() => {});
+            mathFsDb.collection('family_math_history').doc(mathUid).get().then(snap => {
+              if (snap.exists) {
+                const d = snap.data() || {};
+                if (Array.isArray(d.records)) {
+                  mathHistoryRecords = d.records;
+                  try { if (window.localStorage) window.localStorage.setItem('family_math_history_' + mathUid, JSON.stringify(mathHistoryRecords)); } catch (e) {}
+                  updateHistoryBtnLabel();
+                  if (historyPanelOpen) renderMathHistoryPanel();
+                }
               }
             }).catch(() => {});
           }
@@ -2644,7 +2994,7 @@
           const gradedState = state.graded ? state.graded.correctMap[p.index] : undefined;
           const cardCls = `problem-card ${isOly ? 'is-olympiad' : ''} ${gradedState === true ? 'graded-ok' : gradedState === false ? 'graded-ng' : ''}`;
           const uVal = state.userAnswers[p.index] || '';
-          const showInlineAns = state.showAnswers || (state.graded && gradedState === false);
+          const showInlineAns = state.showAnswers || !!state.graded;
 
           return `
             <article class="${cardCls}">
@@ -2805,9 +3155,52 @@
         if (timerId) toggleTimer();
         state.graded = { correctMap, score, total: problems.length };
         const st = recordTodayCompletion();
+
+        // 온라인 채점 전체 기록 저장 (언제, 무엇을, 몇 점, 문항별 O/X & 상세 풀이)
+        const unitObj = (UNITS_BY_GRADE[state.grade] || []).find(u => u.code === state.unit);
+        const unitTitle = unitObj ? `[${unitObj.sem}학기] ${unitObj.name}` : (state.semester === 'all' ? '전 학기 종합' : `${state.semester}학기 종합`);
+        const levelLabel = LEVEL_LABELS[state.level] || '혼합';
+        const nowObj = new Date();
+        const hhmm = `${String(nowObj.getHours()).padStart(2, '0')}:${String(nowObj.getMinutes()).padStart(2, '0')}`;
+        const pct = Math.round((score / Math.max(1, problems.length)) * 100);
+        const attemptRecord = {
+          id: 'mh_' + Date.now(),
+          uid: mathUid,
+          name: mathUserName,
+          date: getTodayDateKey(),
+          time: hhmm,
+          timestamp: Date.now(),
+          grade: state.grade,
+          semester: state.semester,
+          unit: state.unit,
+          unitTitle,
+          level: state.level,
+          levelLabel,
+          seed: formatSeedHex(state.seed),
+          score,
+          total: problems.length,
+          pct,
+          elapsedSec: timerSec,
+          items: problems.map(p => ({
+            index: p.index,
+            unitName: p.unitName || '',
+            level: p.level,
+            prompt: p.prompt || '',
+            formulaText: stripFormulaText(p.formulaHtml),
+            userAnswer: String(state.userAnswers[p.index] || '').trim(),
+            answer: p.answerDisplay || '',
+            correct: !!correctMap[p.index],
+            conceptTip: p.conceptTip || '',
+            steps: Array.isArray(p.solutionSteps) ? p.solutionSteps : []
+          }))
+        };
+        saveMathHistoryRecord(attemptRecord);
+
         renderStreakBadge();
         renderWorksheet();
-        showToast(`채점 완료! ${score}/${problems.length}점 · 🔥 연속 ${st.count}일 달성!`);
+        showToast(mathReadOnly
+          ? `채점 완료! ${score}/${problems.length}점 (읽기 전용이라 기록은 저장되지 않아요)`
+          : `채점 완료! ${score}/${problems.length}점 (${pct}점) · 풀이 기록장에 자동 저장됨!`);
       }
 
       function resetGrading() {
@@ -2902,6 +3295,14 @@
           state.solveMode = !state.solveMode;
           if (state.solveMode && !timerId && timerSec === 0) toggleTimer();
           renderWorksheet();
+        });
+        document.getElementById('btnHistory').addEventListener('click', () => {
+          historyPanelOpen = !historyPanelOpen;
+          renderMathHistoryPanel();
+        });
+        document.getElementById('btnCloseHistory').addEventListener('click', () => {
+          historyPanelOpen = false;
+          renderMathHistoryPanel();
         });
         document.getElementById('btnToggleAnswer').addEventListener('click', () => {
           state.showAnswers = !state.showAnswers;

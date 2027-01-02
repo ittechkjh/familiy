@@ -15696,7 +15696,7 @@
               const targetMemberId = mathMemberId || (isParent ? 'child1' : currentMember.id);
               const targetMemberObj = FAMILY_MEMBERS.find(m => m.id === targetMemberId) || currentMember;
               const isMathReadOnly = !isParent && targetMemberObj.id !== currentMember.id;
-              const mathUrl = `math.html?uid=${encodeURIComponent(targetMemberObj.id)}&name=${encodeURIComponent(targetMemberObj.name)}&readonly=${isMathReadOnly ? '1' : '0'}&v=20270102a`;
+              const mathUrl = `math.html?uid=${encodeURIComponent(targetMemberObj.id)}&name=${encodeURIComponent(targetMemberObj.name)}&readonly=${isMathReadOnly ? '1' : '0'}&v=20270102b`;
               return (
                 <section className="space-y-2">
                   <div className="bg-white rounded-2xl p-2 sm:p-3 border border-blue-200/80 shadow-xs flex items-center justify-between gap-2 flex-wrap">
