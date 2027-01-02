@@ -402,6 +402,11 @@
     .elem800-quiz-pill.active { background: #16a34a; border-color: #15803d; color: #fff; }
     .elem800-quiz-pill.mode-active { background: #2563eb; border-color: #1d4ed8; color: #fff; }
     .elem800-quiz-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
+    .vocab-deck-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .vocab-deck-tab { flex: 1; border: 2px solid #cbd5e1; background: #fff; color: #334155; border-radius: 14px; padding: 9px 10px; font-size: 0.85rem; font-weight: 900; cursor: pointer; transition: all 0.15s; text-align: center; }
+    .vocab-deck-tab.active-elem { background: #16a34a; border-color: #15803d; color: #fff; box-shadow: 0 3px 0 #166534; }
+    .vocab-deck-tab.active-mid { background: #2563eb; border-color: #1d4ed8; color: #fff; box-shadow: 0 3px 0 #1e40af; }
+    .btn-unmastered-active { background: #2563eb !important; border-color: #1d4ed8 !important; color: #fff !important; }
     .btn-mic-listening { background: #ef4444 !important; border-color: #dc2626 !important; color: #fff !important; animation: pulseMic 1s infinite; }
     @keyframes pulseMic { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.45); } 50% { box-shadow: 0 0 0 8px rgba(239,68,68,0); } }
     .readonly-banner { display: none; background: #fff7ed; border: 2px solid #fdba74; color: #9a3412; border-radius: 14px; padding: 9px 13px; margin-bottom: 10px; font-size: 0.82rem; font-weight: 800; align-items: center; gap: 6px; }
@@ -812,19 +817,24 @@
       <div class="vocab-grid" id="vocab-grid"></div>
     </section>
 
-    <!-- Elementary 800 Essential Vocabulary Master -->
-    <section class="card elem800-section" id="elem800-section" aria-label="초등 필수 영단어 800 마스터 단어장">
+    <!-- Elementary 800 & Middle 1000 Essential Vocabulary Master -->
+    <section class="card elem800-section" id="elem800-section" aria-label="초등·중등 필수 영단어 마스터 단어장">
+      <div class="vocab-deck-tabs" id="vocab-deck-tabs" role="tablist" aria-label="단어장 수준 선택">
+        <button type="button" class="vocab-deck-tab active-elem" data-deck="elem">🌱 초등 필수 800</button>
+        <button type="button" class="vocab-deck-tab" data-deck="mid">📘 중등 필수 1000</button>
+      </div>
       <div class="diary-header" style="border-bottom-color:#86efac;">
-        <h2 style="color:#166534;">🎓 교육부 초등 필수 영단어 800 마스터</h2>
+        <h2 style="color:#166534;" id="elem800-section-title">🎓 교육부 초등 필수 영단어 800 마스터</h2>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn btn-green btn-sm" id="btn-elem800-quiz">🎯 무한 퀴즈 (50단어 이상)</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-elem800-unmastered-only">⬜ 안 외운 단어만</button>
           <button type="button" class="btn btn-ghost btn-sm" id="btn-elem800-hide">🙈 뜻 가리기</button>
         </div>
       </div>
 
       <div class="elem800-progress-wrap">
         <div class="elem800-progress-top">
-          <span>🏆 초등 필수 800단어 암기 진도율 (클라우드 자동 저장)</span>
+          <span id="elem800-progress-label">🏆 초등 필수 800단어 암기 진도율 (클라우드 자동 저장)</span>
           <span id="elem800-progress-text">0 / 800 (0%)</span>
         </div>
         <div class="elem800-bar-bg">
@@ -930,6 +940,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
   <script src="elem_vocab_800.js"></script>
+  <script src="mid_vocab_1000.js"></script>
   <script>
     window.FAMILY_FIREBASE_CONFIG = {
       apiKey: ["AIzaSyC6OW9ACw4L", "YewILAcZlE3jxhNX5KzmS7w"].join(""),
@@ -2173,8 +2184,9 @@
         weather: 'sunny',
         mood: 'happy',
         masteredElem800: {},
+        masteredMid1000: {},
         vocabQuizScore: 0,
-        vocabQuizCurrent: null // { w, dir, opts: [w1..w5] }
+        vocabQuizCurrent: null // { deck, w, dir, opts: [w1..w5] }
       };
 
       async function loadStateFromDb() {
@@ -2186,6 +2198,11 @@
           if (localM) {
             const parsedM = JSON.parse(localM);
             if (parsedM && typeof parsedM === 'object') state.masteredElem800 = parsedM;
+          }
+          const localMid = window.localStorage && window.localStorage.getItem('family_mid1000_' + getDbDocId());
+          if (localMid) {
+            const parsedMid = JSON.parse(localMid);
+            if (parsedMid && typeof parsedMid === 'object') state.masteredMid1000 = parsedMid;
           }
           const localS = window.localStorage && window.localStorage.getItem('family_elem800_score_' + getDbDocId());
           if (localS !== null && localS !== undefined && !isNaN(Number(localS))) {
@@ -2220,6 +2237,7 @@
           if (saved.weather) state.weather = saved.weather;
           if (saved.mood) state.mood = saved.mood;
           if (saved.masteredElem800 && typeof saved.masteredElem800 === 'object') state.masteredElem800 = saved.masteredElem800;
+          if (saved.masteredMid1000 && typeof saved.masteredMid1000 === 'object') state.masteredMid1000 = saved.masteredMid1000;
           if (typeof saved.vocabQuizScore === 'number' && !isNaN(saved.vocabQuizScore)) state.vocabQuizScore = Math.max(0, saved.vocabQuizScore);
           if (saved.vocabQuizCurrent && saved.vocabQuizCurrent.w && Array.isArray(saved.vocabQuizCurrent.opts) && saved.vocabQuizCurrent.opts.length === 5) {
             state.vocabQuizCurrent = saved.vocabQuizCurrent;
@@ -2237,6 +2255,7 @@
         try {
           if (window.localStorage) {
             window.localStorage.setItem('family_elem800_' + getDbDocId(), JSON.stringify(state.masteredElem800 || {}));
+            window.localStorage.setItem('family_mid1000_' + getDbDocId(), JSON.stringify(state.masteredMid1000 || {}));
             window.localStorage.setItem('family_elem800_score_' + getDbDocId(), String(Math.max(0, state.vocabQuizScore || 0)));
             if (state.vocabQuizCurrent) {
               window.localStorage.setItem('family_elem800_curq_' + getDbDocId(), JSON.stringify(state.vocabQuizCurrent));
@@ -2268,6 +2287,7 @@
               weather: state.weather,
               mood: state.mood,
               masteredElem800: state.masteredElem800 || {},
+              masteredMid1000: state.masteredMid1000 || {},
               vocabQuizScore: Math.max(0, state.vocabQuizScore || 0),
               vocabQuizCurrent: state.vocabQuizCurrent || null,
               updatedAt: Date.now()
@@ -3279,9 +3299,11 @@
       els.confirmModal.addEventListener('click', e => { if (e.target === els.confirmModal) els.confirmModal.classList.remove('show'); });
       window.addEventListener('resize', () => setTimeout(notifyParentHeight, 100));
 
-      /* ---------------- Elementary 800 Essential Vocabulary Trainer ---------------- */
+      /* ---------------- Elementary 800 & Middle 1000 Essential Vocabulary Trainer ---------------- */
       const elem800List = Array.isArray(window.ELEM_ESSENTIAL_800) ? window.ELEM_ESSENTIAL_800 : [];
+      const mid1000List = Array.isArray(window.MID_ESSENTIAL_1000) ? window.MID_ESSENTIAL_1000 : [];
       const elem800State = {
+        deck: 'elem', // 'elem' (초등 800) | 'mid' (중등 1000)
         status: 'all', // 'all' | 'unmastered' | 'mastered'
         cat: 'all',
         alpha: 'all',
@@ -3302,7 +3324,22 @@
         quizListening: false
       };
 
+      function getActiveVocabList() {
+        return elem800State.deck === 'mid' ? mid1000List : elem800List;
+      }
+      function getActiveMasteredMap() {
+        if (elem800State.deck === 'mid') {
+          if (!state.masteredMid1000) state.masteredMid1000 = {};
+          return state.masteredMid1000;
+        }
+        if (!state.masteredElem800) state.masteredElem800 = {};
+        return state.masteredElem800;
+      }
+
       const e8 = {
+        deckTabs: document.getElementById('vocab-deck-tabs'),
+        sectionTitle: document.getElementById('elem800-section-title'),
+        progressLabel: document.getElementById('elem800-progress-label'),
         progressText: document.getElementById('elem800-progress-text'),
         barFill: document.getElementById('elem800-bar-fill'),
         statusTabs: document.getElementById('elem800-status-tabs'),
@@ -3318,6 +3355,7 @@
         pageInfo: document.getElementById('elem800-page-info'),
         btnPrev: document.getElementById('btn-elem800-prev'),
         btnNext: document.getElementById('btn-elem800-next'),
+        btnUnmasteredOnly: document.getElementById('btn-elem800-unmastered-only'),
         btnHide: document.getElementById('btn-elem800-hide'),
         btnQuiz: document.getElementById('btn-elem800-quiz'),
         quizBox: document.getElementById('elem800-quiz-box'),
@@ -3335,15 +3373,18 @@
 
       function initElem800Filters() {
         if (!e8.catSelect || !e8.alphaSelect) return;
-        const cats = Array.from(new Set(elem800List.map(it => it.c)));
+        const list = getActiveVocabList();
+        const cats = Array.from(new Set(list.map(it => it.c)));
+        e8.catSelect.innerHTML = '<option value="all">📂 전체 주제 (' + cats.length + '개)</option>';
         cats.forEach(c => {
           const opt = document.createElement('option');
           opt.value = c;
-          opt.textContent = c + ' (' + elem800List.filter(x => x.c === c).length + ')';
+          opt.textContent = c + ' (' + list.filter(x => x.c === c).length + ')';
           e8.catSelect.appendChild(opt);
         });
+        e8.alphaSelect.innerHTML = '<option value="all">🔤 A~Z 전체</option>';
         'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(ch => {
-          const cnt = elem800List.filter(x => x.w[0].toUpperCase() === ch).length;
+          const cnt = list.filter(x => x.w[0].toUpperCase() === ch).length;
           if (cnt > 0) {
             const opt = document.createElement('option');
             opt.value = ch;
@@ -3355,8 +3396,9 @@
 
       function getFilteredElem800() {
         const q = elem800State.query.trim().toLowerCase();
-        const masteredMap = state.masteredElem800 || {};
-        return elem800List.filter(it => {
+        const list = getActiveVocabList();
+        const masteredMap = getActiveMasteredMap();
+        return list.filter(it => {
           const isM = !!masteredMap[it.w.toLowerCase()];
           if (elem800State.status === 'mastered' && !isM) return false;
           if (elem800State.status === 'unmastered' && isM) return false;
@@ -3367,15 +3409,49 @@
         });
       }
 
+      function syncStatusFilterUI(total, masteredCount) {
+        const unmasteredCount = total - masteredCount;
+        if (e8.statusTabs) {
+          e8.statusTabs.querySelectorAll('.elem800-tab').forEach(b => {
+            const st = b.dataset.st;
+            b.classList.toggle('active', elem800State.status === st);
+            if (st === 'all') b.textContent = '전체 (' + total + ')';
+            else if (st === 'unmastered') b.textContent = '⬜ 안 외움 (' + unmasteredCount + ')';
+            else if (st === 'mastered') b.textContent = '✅ 외움 (' + masteredCount + ')';
+          });
+        }
+        if (e8.btnUnmasteredOnly) {
+          const isOnly = elem800State.status === 'unmastered';
+          e8.btnUnmasteredOnly.classList.toggle('btn-unmastered-active', isOnly);
+          e8.btnUnmasteredOnly.textContent = isOnly
+            ? '✅ 안 외운 단어만 (' + unmasteredCount + ')'
+            : '⬜ 안 외운 단어만';
+        }
+      }
+
       function renderElem800() {
         if (!e8.grid) return;
-        const masteredMap = state.masteredElem800 || {};
-        const total = elem800List.length;
-        const masteredCount = elem800List.filter(it => !!masteredMap[it.w.toLowerCase()]).length;
+        const list = getActiveVocabList();
+        const masteredMap = getActiveMasteredMap();
+        const total = list.length;
+        const masteredCount = list.filter(it => !!masteredMap[it.w.toLowerCase()]).length;
         const pct = total > 0 ? Math.round((masteredCount / total) * 1000) / 10 : 0;
+        const isMid = elem800State.deck === 'mid';
 
+        if (e8.sectionTitle) {
+          e8.sectionTitle.textContent = isMid
+            ? '📘 교육부 중등 필수 영단어 ' + total + ' 마스터'
+            : '🎓 교육부 초등 필수 영단어 ' + total + ' 마스터';
+          e8.sectionTitle.style.color = isMid ? '#1e40af' : '#166534';
+        }
+        if (e8.progressLabel) {
+          e8.progressLabel.textContent = isMid
+            ? '🏆 중등 필수 ' + total + '단어 암기 진도율 (클라우드 자동 저장)'
+            : '🏆 초등 필수 ' + total + '단어 암기 진도율 (클라우드 자동 저장)';
+        }
         if (e8.progressText) e8.progressText.textContent = masteredCount + ' / ' + total + ' (' + pct + '%)';
         if (e8.barFill) e8.barFill.style.width = pct + '%';
+        syncStatusFilterUI(total, masteredCount);
         if (e8.btnQuiz) {
           const curScore = Math.max(0, state.vocabQuizScore || 0);
           if (isReadOnly) {
@@ -3463,12 +3539,12 @@
               showToast('👀 읽기 전용 모드에서는 외움 체크를 변경할 수 없어요.');
               return;
             }
-            if (!state.masteredElem800) state.masteredElem800 = {};
+            const activeMap = getActiveMasteredMap();
             if (chkInput.checked) {
-              state.masteredElem800[key] = true;
+              activeMap[key] = true;
               showToast('✅ [' + it.w + '] 외웠어요 체크 완료!');
             } else {
-              state.masteredElem800[key] = false;
+              activeMap[key] = false;
             }
             saveState();
             renderElem800();
@@ -3492,33 +3568,37 @@
       }
 
       function updateElem800QuizControlsUI() {
-        const masteredMap = state.masteredElem800 || {};
-        const masteredCnt = elem800List.filter(it => !!masteredMap[it.w.toLowerCase()]).length;
-        const unmasteredCnt = elem800List.length - masteredCnt;
+        const list = getActiveVocabList();
+        const masteredMap = getActiveMasteredMap();
+        const masteredCnt = list.filter(it => !!masteredMap[it.w.toLowerCase()]).length;
+        const unmasteredCnt = list.length - masteredCnt;
         if (e8.quizScopeBar) {
           e8.quizScopeBar.querySelectorAll('.elem800-quiz-pill').forEach(btn => {
             const sc = btn.dataset.qscope;
             btn.classList.toggle('active', elem800State.quizScope === sc);
             if (sc === 'mastered') btn.textContent = '✅ 내가 외운 단어 (' + masteredCnt + ')';
             else if (sc === 'unmastered') btn.textContent = '⬜ 안 외운 단어 (' + unmasteredCnt + ')';
-            else if (sc === 'all') btn.textContent = '📚 전체 ' + elem800List.length;
+            else if (sc === 'all') btn.textContent = '📚 전체 ' + list.length;
           });
         }
       }
 
       function getElem800QuizPool(scope) {
-        const masteredMap = state.masteredElem800 || {};
-        if (scope === 'mastered') return elem800List.filter(it => !!masteredMap[it.w.toLowerCase()]);
-        if (scope === 'unmastered') return elem800List.filter(it => !masteredMap[it.w.toLowerCase()]);
-        return elem800List;
+        const list = getActiveVocabList();
+        const masteredMap = getActiveMasteredMap();
+        if (scope === 'mastered') return list.filter(it => !!masteredMap[it.w.toLowerCase()]);
+        if (scope === 'unmastered') return list.filter(it => !masteredMap[it.w.toLowerCase()]);
+        return list;
       }
 
       function restoreSavedQuizQuestion() {
         const saved = state.vocabQuizCurrent;
         if (!saved || !saved.w || !Array.isArray(saved.opts) || saved.opts.length !== 5) return false;
-        const qItem = elem800List.find(x => x.w === saved.w);
+        if (saved.deck && saved.deck !== elem800State.deck) return false;
+        const list = getActiveVocabList();
+        const qItem = list.find(x => x.w === saved.w);
         if (!qItem) return false;
-        const optItems = saved.opts.map(w => elem800List.find(x => x.w === w)).filter(Boolean);
+        const optItems = saved.opts.map(w => list.find(x => x.w === w)).filter(Boolean);
         if (optItems.length !== 5) return false;
         elem800State.quizCurrent = qItem;
         elem800State.quizDir = saved.dir === 'ko2en' ? 'ko2en' : 'en2ko';
@@ -3528,8 +3608,9 @@
       }
 
       function drawNextElem800QuizItem() {
+        const list = getActiveVocabList();
         let source = getElem800QuizPool(elem800State.quizScope);
-        if (source.length === 0) source = elem800List;
+        if (source.length === 0) source = list;
         if (elem800State.quizDeck.length === 0) {
           const prevW = elem800State.quizCurrent ? elem800State.quizCurrent.w : null;
           elem800State.quizDeck = [...source].sort(() => Math.random() - 0.5);
@@ -3539,13 +3620,13 @@
         }
         const qItem = elem800State.quizDeck.shift();
         const dir = Math.random() < 0.5 ? 'en2ko' : 'ko2en';
-        const wrongPool = elem800List.filter(x => x.w !== qItem.w).sort(() => Math.random() - 0.5).slice(0, 4);
+        const wrongPool = list.filter(x => x.w !== qItem.w).sort(() => Math.random() - 0.5).slice(0, 4);
         const options = [qItem, ...wrongPool].sort(() => Math.random() - 0.5);
         elem800State.quizCurrent = qItem;
         elem800State.quizDir = dir;
         elem800State.quizOpts = options;
         elem800State.quizCount++;
-        state.vocabQuizCurrent = { w: qItem.w, dir, opts: options.map(o => o.w) };
+        state.vocabQuizCurrent = { deck: elem800State.deck, w: qItem.w, dir, opts: options.map(o => o.w) };
         saveState();
       }
 
@@ -3603,8 +3684,7 @@
         try { launchConfetti(); } catch (e) {}
         state.vocabQuizScore = Math.max(0, (state.vocabQuizScore || 0) + 1);
         state.vocabQuizCurrent = null;
-        if (!state.masteredElem800) state.masteredElem800 = {};
-        state.masteredElem800[qItem.w.toLowerCase()] = true;
+        getActiveMasteredMap()[qItem.w.toLowerCase()] = true;
         saveState();
         renderElem800();
         updateElem800QuizControlsUI();
@@ -3772,7 +3852,7 @@
 
         const options = (elem800State.quizOpts && elem800State.quizOpts.length === 5)
           ? elem800State.quizOpts
-          : [qItem, ...elem800List.filter(x => x.w !== qItem.w).sort(() => Math.random() - 0.5).slice(0, 4)].sort(() => Math.random() - 0.5);
+          : [qItem, ...getActiveVocabList().filter(x => x.w !== qItem.w).sort(() => Math.random() - 0.5).slice(0, 4)].sort(() => Math.random() - 0.5);
         e8.quizOpts.innerHTML = '';
         options.forEach(opt => {
           const btn = document.createElement('button');
@@ -3800,12 +3880,40 @@
         setTimeout(notifyParentHeight, 60);
       }
 
+      if (e8.deckTabs) {
+        e8.deckTabs.addEventListener('click', (ev) => {
+          const btn = ev.target.closest('.vocab-deck-tab');
+          if (!btn || !btn.dataset.deck || btn.dataset.deck === elem800State.deck) return;
+          stopElem800QuizVoice();
+          elem800State.quizActive = false;
+          elem800State.quizDeck = [];
+          elem800State.quizCurrent = null;
+          if (e8.quizBox) e8.quizBox.classList.remove('show');
+          elem800State.deck = btn.dataset.deck;
+          elem800State.cat = 'all';
+          elem800State.alpha = 'all';
+          elem800State.page = 1;
+          e8.deckTabs.querySelectorAll('.vocab-deck-tab').forEach(b => {
+            b.classList.remove('active-elem', 'active-mid');
+            if (b.dataset.deck === elem800State.deck) {
+              b.classList.add(elem800State.deck === 'mid' ? 'active-mid' : 'active-elem');
+            }
+          });
+          initElem800Filters();
+          renderElem800();
+        });
+      }
+      if (e8.btnUnmasteredOnly) {
+        e8.btnUnmasteredOnly.addEventListener('click', () => {
+          elem800State.status = elem800State.status === 'unmastered' ? 'all' : 'unmastered';
+          elem800State.page = 1;
+          renderElem800();
+        });
+      }
       if (e8.statusTabs) {
         e8.statusTabs.addEventListener('click', (ev) => {
           const btn = ev.target.closest('.elem800-tab');
           if (!btn) return;
-          e8.statusTabs.querySelectorAll('.elem800-tab').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
           elem800State.status = btn.dataset.st;
           elem800State.page = 1;
           renderElem800();
@@ -3823,10 +3931,10 @@
           const startIdx = (elem800State.page - 1) * elem800State.perPage;
           const pageItems = filtered.slice(startIdx, startIdx + elem800State.perPage);
           if (pageItems.length === 0) return;
-          if (!state.masteredElem800) state.masteredElem800 = {};
+          const activeMap = getActiveMasteredMap();
           const checkAll = e8.selectAllInput.checked;
           pageItems.forEach(it => {
-            state.masteredElem800[it.w.toLowerCase()] = checkAll;
+            activeMap[it.w.toLowerCase()] = checkAll;
           });
           saveState();
           renderElem800();
