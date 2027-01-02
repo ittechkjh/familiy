@@ -9561,6 +9561,7 @@
       timetablePeriods = TIMETABLE_PERIODS,
       onSaveCell,
       onSavePeriods,
+      onCopyFromMonday,
       onResetToDefault,
       onResetPeriodsToDefault,
       currentMember,
@@ -9634,6 +9635,11 @@
       // 교시별 시간대 전체 수정 모달 상태
       const [isPeriodModalOpen, setIsPeriodModalOpen] = useState(false);
       const [tempPeriods, setTempPeriods] = useState(() => periods);
+
+      // 월요일 -> 화~금 복사 모달 상태
+      const [isCopyMonModalOpen, setIsCopyMonModalOpen] = useState(false);
+      const [copyTargetKids, setCopyTargetKids] = useState(['child1', 'child2']);
+      const [copyTargetDays, setCopyTargetDays] = useState(['tue', 'wed', 'thu', 'fri']);
 
       const buildNewPeriod = (baseList) => {
         const last = baseList[baseList.length - 1];
@@ -9773,7 +9779,20 @@
               </div>
 
               {/* 우측 상단 액션 버튼 */}
-              <div className="flex items-center space-x-1.5 self-end sm:self-auto">
+              <div className="flex flex-wrap items-center gap-1.5 self-end sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCopyTargetKids(viewMode === 'child1' ? ['child1'] : viewMode === 'child2' ? ['child2'] : ['child1', 'child2']);
+                    setCopyTargetDays(['tue', 'wed', 'thu', 'fri']);
+                    setIsCopyMonModalOpen(true);
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition flex items-center space-x-1"
+                  title="월요일 시간표를 화~금요일로 복사하기"
+                >
+                  <span>📋</span>
+                  <span>월→화~금 복사</span>
+                </button>
                 <button
                   type="button"
                   onClick={handleOpenPeriodModal}
@@ -10647,6 +10666,112 @@
                     className="flex-1 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-md"
                   >
                     기본값으로 복원
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 신규: 월요일 기준 화~금 반복 복사 모달 */}
+          {isCopyMonModalOpen && (
+            <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
+              <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-100">
+                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <div className="flex items-center space-x-2">
+                    <span className="text-2xl">📋</span>
+                    <div>
+                      <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
+                        월요일 시간표 → 화~금 복사
+                      </h3>
+                      <p className="text-[11px] text-slate-500 font-medium">
+                        월요일에 입력된 모든 교시 일정을 선택한 요일에 그대로 복사합니다.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsCopyMonModalOpen(false)}
+                    className="text-xs font-bold text-slate-400 hover:text-slate-600 p-1"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-extrabold text-slate-700 mb-1.5">1. 복사할 자녀 선택</label>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {[
+                        { label: '👦👧 모두', ids: ['child1', 'child2'] },
+                        { label: '👦 주원만', ids: ['child1'] },
+                        { label: '👧 주아만', ids: ['child2'] }
+                      ].map(opt => {
+                        const active = copyTargetKids.length === opt.ids.length && opt.ids.every(id => copyTargetKids.includes(id));
+                        return (
+                          <button
+                            key={opt.label}
+                            type="button"
+                            onClick={() => setCopyTargetKids(opt.ids)}
+                            className={`py-2 rounded-xl text-xs font-extrabold border transition ${
+                              active ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-extrabold text-slate-700 mb-1.5">2. 복사 붙여넣기할 요일 선택</label>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {[
+                        { key: 'tue', label: '화요일' },
+                        { key: 'wed', label: '수요일' },
+                        { key: 'thu', label: '목요일' },
+                        { key: 'fri', label: '금요일' }
+                      ].map(d => {
+                        const checked = copyTargetDays.includes(d.key);
+                        return (
+                          <button
+                            key={d.key}
+                            type="button"
+                            onClick={() => {
+                              setCopyTargetDays(prev =>
+                                prev.includes(d.key) ? prev.filter(k => k !== d.key) : [...prev, d.key]
+                              );
+                            }}
+                            className={`py-2 rounded-xl text-xs font-extrabold border transition ${
+                              checked ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
+                            }`}
+                          >
+                            {checked ? '✅ ' : ''}{d.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-2 flex items-center space-x-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setIsCopyMonModalOpen(false)}
+                    className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs"
+                  >
+                    취소
+                  </button>
+                  <button
+                    type="button"
+                    disabled={copyTargetKids.length === 0 || copyTargetDays.length === 0}
+                    onClick={() => {
+                      if (onCopyFromMonday) onCopyFromMonday(copyTargetKids, copyTargetDays);
+                      setIsCopyMonModalOpen(false);
+                    }}
+                    className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-extrabold text-xs shadow-md transition"
+                  >
+                    📋 월요일 일정 복사하기
                   </button>
                 </div>
               </div>
@@ -14757,6 +14882,48 @@
         }
       };
 
+      // 신규: 월요일 시간표를 화~금으로 일괄 복사 저장 핸들러
+      const handleCopyTimetableFromMonday = async (targetChildIds = ['child1', 'child2'], targetDayKeys = ['tue', 'wed', 'thu', 'fri']) => {
+        const updatedCells = { ...timetableCells };
+        const now = Date.now();
+        targetChildIds.forEach(childId => {
+          timetablePeriods.forEach(period => {
+            const monKey = `${childId}_mon_${period.id}`;
+            const monCell = timetableCells[monKey] || { subject: '', note: '', color: childId === 'child1' ? 'sky' : 'amber', isSchool: false };
+            targetDayKeys.forEach(dayKey => {
+              const dstKey = `${childId}_${dayKey}_${period.id}`;
+              updatedCells[dstKey] = {
+                ...monCell,
+                updatedAt: now,
+                updatedBy: currentMember.name
+              };
+            });
+          });
+        });
+
+        setTimetableCells(updatedCells);
+        try { localStorage.setItem('family_timetables_backup', JSON.stringify(updatedCells)); } catch (e) {}
+
+        const dayLabels = targetDayKeys.map(k => ({ tue: '화', wed: '수', thu: '목', fri: '금' }[k] || k)).join('·');
+        const kidLabels = targetChildIds.length === 2 ? '주원·주아' : (targetChildIds[0] === 'child1' ? '주원' : '주아');
+
+        if (dbRef.current) {
+          try {
+            await dbRef.current.collection('family_timetables').doc('main').set({
+              cells: updatedCells,
+              updatedAt: now,
+              updatedBy: currentMember.name
+            }, { merge: true });
+            showToast(`📋 ${kidLabels} 월요일 시간표를 ${dayLabels}요일에 복사했어요!`);
+          } catch (err) {
+            console.error("Failed to copy Monday timetable to Firestore:", err);
+            showToast('⚠️ 시간표 복사 저장 중 오류가 발생했습니다.');
+          }
+        } else {
+          showToast(`📋 ${kidLabels} 월요일 시간표를 ${dayLabels}요일에 복사했어요!`);
+        }
+      };
+
       // 신규: 사진 시간표 기본값으로 전체 복원 핸들러
       const handleResetTimetableToDefault = async () => {
         setTimetableCells(DEFAULT_TIMETABLE_CELLS);
@@ -15639,6 +15806,7 @@
                 timetablePeriods={timetablePeriods}
                 onSaveCell={handleSaveTimetableCell}
                 onSavePeriods={handleSaveTimetablePeriods}
+                onCopyFromMonday={handleCopyTimetableFromMonday}
                 onResetToDefault={handleResetTimetableToDefault}
                 onResetPeriodsToDefault={handleResetPeriodsToDefault}
                 currentMember={currentMember}
