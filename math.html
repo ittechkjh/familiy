@@ -47,7 +47,10 @@
     .history-stat { background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 8px; text-align: center; }
     .history-stat-label { font-size: 11px; font-weight: 700; color: #64748b; }
     .history-stat-val { font-size: 15px; font-weight: 900; color: #1e293b; margin-top: 2px; }
-    .history-list { display: flex; flex-direction: column; gap: 8px; max-height: 540px; overflow-y: auto; }
+    .history-list { display: flex; flex-direction: column; gap: 8px; }
+    body.child-role #btnToggleAnswer,
+    body.child-role #chkPrintAnswerLabel,
+    body.child-role .qr-box { display: none !important; }
     .history-card { border: 1.5px solid #cbd5e1; border-radius: 12px; background: #f8fafc; overflow: hidden; }
     .history-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 10px 12px; cursor: pointer; background: #fff; }
     .history-card-head:hover { background: #eff6ff; }
@@ -555,7 +558,7 @@
 
       <div class="status-bar">
         <div class="status-left">
-          <label class="chk-label"><input id="chkPrintAnswer" type="checkbox" checked /><span>정답지 분리 인쇄</span></label>
+          <label class="chk-label" id="chkPrintAnswerLabel"><input id="chkPrintAnswer" type="checkbox" checked /><span>정답지 분리 인쇄</span></label>
           <label class="chk-label"><input id="chkShowSteps" type="checkbox" checked /><span>단계별 해설 포함</span></label>
           <span class="timer-box">
             <span>⏱ <span id="timerText">00:00</span></span>
@@ -2577,6 +2580,7 @@
       let mathUid = 'child1';
       let mathUserName = '김주원';
       let mathReadOnly = false;
+      let isParentRole = false;
       let streakCache = { count: 0, lastDate: '' };
       let mathHistoryRecords = [];
       let historyPanelOpen = false;
@@ -2785,6 +2789,10 @@
           const qUid = params.get('uid');
           const qName = params.get('name');
           mathReadOnly = params.get('readonly') === '1';
+          isParentRole = params.get('role') === 'parent';
+          if (!isParentRole) {
+            document.body.classList.add('child-role');
+          }
           if (qUid) {
             mathUid = String(qUid).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48);
           }
@@ -3030,7 +3038,7 @@
           `;
         }).join('');
 
-        const answerSheetHtml = (state.showAnswers || state.printAnswer) ? `
+        const answerSheetHtml = (isParentRole && (state.showAnswers || state.printAnswer)) ? `
           <section class="a4-sheet page-break-before ${!state.showAnswers ? 'print-only-sheet' : ''}" style="${!state.showAnswers ? 'display:none;' : ''}" id="answerSheetSection">
             <div class="sheet-header">
               <div>
@@ -3145,6 +3153,25 @@
       function gradeWorksheet() {
         if (!currentWorksheet) return;
         const { problems } = currentWorksheet;
+        const displayedProblems = (state.retryWrongOnly && state.graded)
+          ? problems.filter(p => !state.graded.correctMap[p.index])
+          : problems;
+
+        // 자녀 계정은 모든 문제의 답을 작성해야 채점 및 정답·해설 확인 가능
+        if (!isParentRole) {
+          const unanswered = displayedProblems.filter(p => !String(state.userAnswers[p.index] || '').trim());
+          if (unanswered.length > 0) {
+            const nums = unanswered.slice(0, 5).map(p => `${p.index}번`).join(', ');
+            showToast(`✍️ 아직 답을 안 적은 문제가 ${unanswered.length}개 있어요! (${nums}) 모두 적은 뒤 채점해 주세요.`);
+            const firstInp = document.querySelector(`.solve-input[data-qidx="${unanswered[0].index}"]`);
+            if (firstInp) {
+              firstInp.focus();
+              firstInp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            return;
+          }
+        }
+
         const correctMap = {};
         let score = 0;
         problems.forEach(p => {
@@ -3226,7 +3253,13 @@
           state.seed = getDailyMissionSeed(state.grade, state.unit, state.level);
           state.isDailyMission = true;
         }
-        if (q.get('ans') === '1') state.showAnswers = true;
+        if (q.get('ans') === '1' && isParentRole) state.showAnswers = true;
+        if (!isParentRole) {
+          state.showAnswers = false;
+          state.printAnswer = false;
+          const chkPA = document.getElementById('chkPrintAnswer');
+          if (chkPA) chkPA.checked = false;
+        }
 
         document.getElementById('selGrade').value = String(state.grade);
         document.getElementById('selSemester').value = String(state.semester);
@@ -3305,6 +3338,10 @@
           renderMathHistoryPanel();
         });
         document.getElementById('btnToggleAnswer').addEventListener('click', () => {
+          if (!isParentRole) {
+            showToast('🔒 정답·해설 보기는 엄마·아빠만 바로 볼 수 있어요! [✍️ 바로 풀기]에서 답을 모두 적고 채점하면 풀이가 열립니다.');
+            return;
+          }
           state.showAnswers = !state.showAnswers;
           renderWorksheet();
         });
